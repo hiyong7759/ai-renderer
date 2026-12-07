@@ -188,7 +188,6 @@ export async function runGen(caller: ModelCaller, args: Args) {
       principles: cfg.principles.version,
       prompt: cfg.principles.model.prompt_version,
       model: cfg.principles.model.expression_model,
-      temperature: cfg.principles.model.temperature,
     },
     args,
     totals: {

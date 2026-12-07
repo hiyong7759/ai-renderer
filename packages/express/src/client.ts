@@ -28,7 +28,7 @@ export class ModelError extends Error {
   }
 }
 
-/** temperature·모델 ID·상한은 모두 config 에서 읽는다 (하드코딩 금지). */
+/** 모델 ID·상한은 모두 config 에서 읽는다 (하드코딩 금지). 샘플링 파라미터는 싣지 않는다. */
 export function anthropicCaller(cfg: GenesisConfig, opts: { apiKey?: string; baseUrl?: string } = {}): ModelCaller {
   const apiKey = opts.apiKey ?? process.env['ANTHROPIC_API_KEY'];
   const baseUrl = (opts.baseUrl ?? process.env['ANTHROPIC_BASE_URL'] ?? 'https://api.anthropic.com').replace(/\/$/, '');
@@ -47,7 +47,6 @@ export function anthropicCaller(cfg: GenesisConfig, opts: { apiKey?: string; bas
       body: JSON.stringify({
         model,
         max_tokens: cfg.principles.model.max_output_tokens,
-        temperature: cfg.principles.model.temperature,
         system: call.system,
         messages: call.messages,
         tools: [

@@ -28,9 +28,8 @@ describe('config 로더', () => {
     }
   });
 
-  it('모델 ID·온도·프롬프트 버전은 설정에서 온다', () => {
+  it('모델 ID·프롬프트 버전은 설정에서 온다', () => {
     expect(cfg.principles.model.expression_model).toBeTruthy();
-    expect(cfg.principles.model.temperature).toBe(0);
     expect(cfg.principles.model.prompt_version).toBeTruthy();
   });
 

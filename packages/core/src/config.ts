@@ -20,7 +20,6 @@ export interface Principles {
   model: {
     expression_model: string;
     judge_model: string;
-    temperature: number;
     prompt_version: string;
     max_retries: number;
     max_output_tokens: number;

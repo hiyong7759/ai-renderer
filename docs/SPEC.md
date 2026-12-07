@@ -177,7 +177,7 @@ genesis/
   "utterance"(선택), "selected"(선택) }
 ```
 - tool `emit_expression`의 input_schema = expression.schema.json, `tool_choice` 강제
-- temperature 0, model_id / prompt_version은 config에서
+- 샘플링 파라미터(temperature 등)는 요청에 싣지 않는다. model_id / prompt_version은 config에서
 - 데이터 값 대신 구조와 요약 통계(개수, 최소·최대, 분포 모양)만 전달
 
 ### 5.3 검증과 대체
