@@ -219,6 +219,10 @@ export function baseCss(cfg: RenderConfig): string {
       `font:600 clamp(4px,min(26cqh,22cqw),13px)/1.1 system-ui,sans-serif;` +
       `color:hsl(var(--hue,220) 24% 12%);text-align:center}`,
     `.u:has(>.t){padding:0 1px}`,
+    // 읽히지 않을 글자는 보이지 않는 편이 낫다. "저…" 한 글자는 뜻을 전하지 못하고
+    // 형태만 어지럽힌다. 칸이 글자를 담을 만큼일 때에만 드러낸다.
+    `@container (max-width:26px){.t{display:none}}`,
+    `@container (max-height:15px){.t{display:none}}`,
     `.handle{width:calc(62% * var(--k,1));height:calc(62% * var(--k,1));cursor:pointer}`,
     `.flow{width:calc(92% * var(--k,1));height:max(2px,calc(36% * var(--k,1)));opacity:var(--open,1)}`,
     `.is-selected{outline:2px solid hsl(0 0% 100%/.85);outline-offset:-2px}`,
