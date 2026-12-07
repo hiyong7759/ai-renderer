@@ -1,0 +1,9 @@
+version: personas-0.1
+# 가상 관찰자: 사용자 풀이 작을 때의 임시 방편. 사람처럼 사고하고 사람과 같은 원인만 생성
+personas:
+  - id: quick_checker
+    desc: 이동 중 폰으로 상태만 빠르게 확인하는 사람. 길게 읽지 않음
+  - id: deep_analyst
+    desc: 큰 화면에서 비교·원인을 깊게 파고드는 사람
+  - id: novice
+    desc: 데이터에 익숙하지 않고 숫자보다 느낌으로 이해하는 사람

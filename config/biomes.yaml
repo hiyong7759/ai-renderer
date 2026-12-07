@@ -1,0 +1,5 @@
+version: biomes-0.1
+biomes:
+  phone_quick:  { device: 0.0, space_room: 0.2, view_distance: 0.3, purpose: check }
+  desktop_deep: { device: 1.0, space_room: 0.9, view_distance: 0.6, purpose: analyze }
+  extreme:      { device: 0.0, space_room: 0.05, view_distance: 0.9, purpose: check, note: 아주 작은 공간 + 대량 데이터 }

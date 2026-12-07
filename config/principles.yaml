@@ -1,0 +1,39 @@
+version: principles-0.1   # 수치는 모두 초기값. replay로 비교하며 조정
+
+model:
+  expression_model: claude-haiku-5-5
+  judge_model: claude-haiku-5-5     # 가상 관찰자 판정용, 다른 계열로 교체 실험 대상
+  temperature: 0
+  prompt_version: p-0.1
+  max_retries: 1
+
+environment_axes: [space_room, view_distance, device, cycle_phase, purpose, data_kind]
+
+adapt: {}                  # 적응: 수식 고정, 파라미터 없음
+
+competition:
+  capacity: { phone: 1.0, tablet: 1.6, desktop: 2.4 }
+  min_scale: 0.35          # 이하이면 receded
+
+propagation:
+  decay: 0.6
+  threshold: 0.15
+  max_hops: 3
+
+inheritance:
+  w_env: 0.6
+  w_rel: 0.4
+  tie_break: [descendants_desc, last_expressed_desc, id_asc]
+
+mutation:
+  threshold: 0.25          # 축별 환경 차이가 이보다 크면 적응 대상
+
+forgetting:
+  tau_hours: 168
+  boost: 0.3
+  extinct_threshold: 0.05
+  extinct_after_hours: 720
+
+observation:
+  observe_debounce_ms: 600
+  influence_threshold: 0.15

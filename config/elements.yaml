@@ -1,0 +1,59 @@
+version: elements-0.1   # 목록은 진행하며 식별·갱신. 변경 시 버전 올림
+
+acts:            # 행위 (무엇을 하려는가)
+  - hold         # 담다: 흩어진 것을 하나로 묶어 지님
+  - grasp        # 잡다: 조작할 지점을 쥠
+  - compare      # 비교하다
+  - gauge        # 가늠하다: 양·정도를 숫자 없이 앎
+  - find         # 찾다: 방향과 거리
+  - open         # 감춘 것을 열다
+  - wait         # 기다리다: 진행·시간
+  - warn         # 알리다: 주의가 필요한 상태
+
+primitives:      # 그리기 단위 (웹 컴포넌트 아님)
+  - region       # 경계가 있는 영역
+  - mark         # 점·덩어리
+  - path         # 선·흐름
+  - glyph        # 글자·기호
+  - handle       # 쥘 수 있는 지점
+  - flow         # 움직임이 있는 연결
+
+perception:      # 지각 단위 (0~1 정규화)
+  - size
+  - distance
+  - density
+  - motion
+  - texture
+  - warmth       # 색의 온도
+  - emphasis
+  - opening      # 열림 정도
+
+materials:      # 재질 (지구의 모든 것: 자연 + 가공물). 진행하며 추가, AI 제안 가능
+  - ground       # 땅: 높이 = 양
+  - water        # 물: 흐름, 수위 = 한도
+  - sky          # 하늘: 상태·시간
+  - paper        # 종이: 기록, 접기 = 감추기, 쌓기 = 묶음
+  - glass        # 유리: 겹쳐 보기, 투명
+  - thread       # 실·끈: 관계, 연결의 세기
+
+relations:
+  - contain
+  - order
+  - compare
+  - cause
+
+forbidden:       # 기존 웹 UI 어휘 (출력·프롬프트 금지, 유사도 지표에 사용)
+  - card
+  - button
+  - table
+  - list
+  - tab
+  - modal
+  - dropdown
+  - navbar
+  - 카드
+  - 버튼
+  - 표
+  - 리스트
+  - 탭
+  - 모달
