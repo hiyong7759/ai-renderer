@@ -142,7 +142,8 @@ export interface ValidationIssue {
     | 'relation'
     | 'interaction'
     | 'forbidden'
-    | 'value_literal';
+    | 'value_literal'
+    | 'inert';
   message: string;
 }
 

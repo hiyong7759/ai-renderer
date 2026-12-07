@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { forbiddenHits, loadConfig, type Expression } from '@genesis/core';
 import { buildSystemPrompt, buildUserMessage, toolInputSchema } from '../src/prompt.js';
-import { coreFingerprint } from '../src/express.js';
+import { coreFingerprint, express } from '../src/express.js';
 import { coreFingerprint, express } from '../src/express.js';
 import type { ModelCaller } from '../src/client.js';
 
@@ -219,5 +219,69 @@ describe('지문의 데이터 연결 정의', () => {
       bind: [{ primitive_id: 'x2', path: 'items[].amount', channel: 'size' as const }],
     };
     expect(coreFingerprint(b)).toBe(coreFingerprint(a));
+  });
+});
+
+describe('적응하지 않은 자식은 엔진이 되돌린다', () => {
+  const parentExpr = {
+    act: 'gauge',
+    form: [{ id: 'a', primitive: 'region' as const, material: 'ground' }],
+    perception: { size: 0.5 },
+    bind: [{ primitive_id: 'a', path: 'items[].amount', channel: 'size' as const }],
+    genes_used: [],
+  };
+  const parentReq = {
+    act_hint: 'gauge',
+    data_shape: req.data_shape,
+    binds: req.binds,
+    environment: req.environment,
+    parents: [{ gene_id: 'g1', act: 'gauge', form_spec: parentExpr }],
+    adapt_axes: [{ axis: 'space_room', from: 0.2, to: 0.9 }],
+  };
+
+  it('부모와 똑같이 내면 다시 부른다', async () => {
+    let calls = 0;
+    const caller: ModelCaller = async () => {
+      calls++;
+      // 1차는 부모를 그대로, 2차는 지각 값을 움직인다.
+      const perception = calls === 1 ? { size: 0.5 } : { size: 0.9 };
+      return {
+        tool_input: { ...parentExpr, perception },
+        stop_reason: 'tool_use',
+        usage: { input_tokens: 1, output_tokens: 1 },
+        model_id: 'stub',
+      };
+    };
+    const out = await express(cfg, caller, parentReq);
+    expect(calls).toBe(2);
+    expect(out.ok).toBe(true);
+    expect(out.source).toBe('retry');
+    expect(out.attempts[0]!.issues.map((i) => i.code)).toEqual(['inert']);
+    expect(out.expression!.perception.size).toBe(0.9);
+  });
+
+  it('지각 값 하나만 움직여도 그대로 받는다', async () => {
+    const caller: ModelCaller = async () => ({
+      tool_input: { ...parentExpr, perception: { size: 0.51 } },
+      stop_reason: 'tool_use',
+      usage: { input_tokens: 1, output_tokens: 1 },
+      model_id: 'stub',
+    });
+    const out = await express(cfg, caller, parentReq);
+    expect(out.ok).toBe(true);
+    expect(out.source).toBe('model');
+    expect(out.attempts).toHaveLength(1);
+  });
+
+  it('바꿀 축이 없으면(창세) 똑같아도 걸지 않는다', async () => {
+    const caller: ModelCaller = async () => ({
+      tool_input: parentExpr,
+      stop_reason: 'tool_use',
+      usage: { input_tokens: 1, output_tokens: 1 },
+      model_id: 'stub',
+    });
+    const out = await express(cfg, caller, { ...parentReq, adapt_axes: [] });
+    expect(out.ok).toBe(true);
+    expect(out.attempts).toHaveLength(1);
   });
 });

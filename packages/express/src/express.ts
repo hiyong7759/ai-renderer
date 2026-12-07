@@ -41,6 +41,49 @@ function issueText(issues: ValidationIssue[]): string {
   return issues.map((i) => `- [${i.code}] ${i.message}`).join('\n');
 }
 
+/**
+ * 환경이 달라졌는데 부모와 완전히 똑같이 낸 자식을 걸러낸다.
+ *
+ * adapt_axes 가 비어 있지 않다는 것은 엔진이 "이 축들이 이만큼 달라졌다" 고 알려준 것이다.
+ * 그런데 구조도 지각도 그대로면 이어받은 것이 아니라 베낀 것이다. 양식 위반과 같은 급으로
+ * 다루어 다시 부른다. 모델이 어떤 호출에서는 적응하고 어떤 호출에서는 안 하는 흔들림을
+ * 엔진이 결정적으로 흡수한다 (절대원칙 4).
+ */
+function inertIssues(req: ExpressRequest, child: Expression): ValidationIssue[] {
+  if (req.adapt_axes.length === 0 || req.parents.length === 0) return [];
+  for (const parent of req.parents) {
+    const v = validateParentSpec(parent);
+    if (!v) continue;
+    const sameCore = coreFingerprint(child) === coreFingerprint(v);
+    const samePerception = canonical(child.perception) === canonical(v.perception);
+    if (sameCore && samePerception) {
+      const moved = req.adapt_axes.map((a) => `${a.axis} ${a.from}→${a.to}`).join(', ');
+      return [
+        {
+          code: 'inert',
+          message: `환경이 달라졌는데(${moved}) 부모와 똑같이 냈다. 달라진 축이 드러나도록 지각 값을 바꾼다.`,
+        },
+      ];
+    }
+  }
+  return [];
+}
+
+/** 부모 유전자를 구성안으로 읽는다. 읽히지 않으면 비교하지 않는다. */
+function validateParentSpec(parent: ParentForm): Expression | null {
+  const spec = (parent.form_spec ?? {}) as Record<string, unknown>;
+  const form = spec['form'];
+  const perception = spec['perception'];
+  if (!Array.isArray(form) || !perception || typeof perception !== 'object') return null;
+  return {
+    act: (spec['act'] as string | undefined) ?? parent.act,
+    form: form as Expression['form'],
+    perception: perception as Expression['perception'],
+    bind: (Array.isArray(spec['bind']) ? spec['bind'] : []) as Expression['bind'],
+    genes_used: [],
+  };
+}
+
 /** 부모 유전자 그대로 발현 (변이 없음). SPEC 5.3 */
 function parentFallback(parent: ParentForm): unknown {
   const spec = (parent.form_spec ?? {}) as Record<string, unknown>;
@@ -77,8 +120,9 @@ export async function express(
       continue;
     }
     const v = validateExpression(raw, ctx);
-    attempts.push({ kind, raw, issues: v.issues, usage });
-    if (v.ok) {
+    const issues = v.ok ? inertIssues(req, v.value) : v.issues;
+    attempts.push({ kind, raw, issues, usage });
+    if (v.ok && issues.length === 0) {
       return {
         ok: true,
         expression: v.value,
