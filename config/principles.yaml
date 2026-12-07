@@ -3,7 +3,7 @@ version: principles-0.2   # 수치는 모두 초기값. replay로 비교하며 �
 model:
   expression_model: claude-haiku-5-5
   judge_model: claude-haiku-5-5     # 가상 관찰자 판정용, 다른 계열로 교체 실험 대상
-  prompt_version: p-0.3
+  prompt_version: p-0.4
   max_retries: 1
   max_output_tokens: 2000
 
