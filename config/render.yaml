@@ -5,10 +5,10 @@ version: render-0.1
 # 인터페이스 시안의 세계에서 가져오지 않는다.
 
 box:                    # 개체 하나가 차지하는 네모
-  base: 96              # 기본 한 변
+  base: 120             # 기본 한 변
   min: 40
-  max: 460
-  per_item: 14          # 형태 항목 하나가 더하는 길이
+  max: 620
+  per_item: 22          # 조각 하나가 더하는 길이 (제곱근에 따라 커진다)
   size_gain: 1.2        # 지각 size 가 1 일 때 더해지는 배수
 
 layout:
@@ -56,7 +56,7 @@ material:               # 재질 -> 색상환 위치와 선명도
 default_material: { hue: 220, sat: 10 }
 
 bind:                   # 데이터 경로를 결(channel)로 풀 때의 한계
-  max_repeat: 32        # 값이 여럿인 경로를 몇 개까지 되풀이해 그릴지
+  max_repeat: 96        # 값이 여럿인 경로를 몇 개까지 되풀이해 그릴지 (90일치 같은 흐름이 잘리지 않게)
   max_label: 12         # 글자 결로 보여줄 때 자르는 길이
 
 perception:             # 지각 -> CSS 로 옮길 때의 범위

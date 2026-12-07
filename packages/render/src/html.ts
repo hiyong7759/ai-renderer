@@ -202,7 +202,8 @@ export function baseCss(cfg: RenderConfig): string {
     `.e{position:absolute;overflow:hidden;place-content:center}`,
     // 안쪽은 격자로 나눈다. 백분율로 겹쳐 놓으면 형제가 둘만 되어도 부모를 넘쳐 잘린다.
     // 모든 조각은 제 칸 안에서만 자라므로 잘림이 생기지 않는다.
-    `.u{min-width:0;min-height:0;max-width:100%;max-height:100%;place-self:center;` +
+    // container-type:size 는 글자가 제 칸 크기에 맞춰 줄어들게 한다.
+    `.u{min-width:0;min-height:0;max-width:100%;max-height:100%;place-self:center;container-type:size;` +
       `place-content:center;gap:var(--gap,0);` +
       `background:hsl(var(--hue) var(--sat) var(--light)/var(--alpha));` +
       `border-radius:var(--radius);` +
@@ -215,7 +216,8 @@ export function baseCss(cfg: RenderConfig): string {
     `.glyph{width:96%;max-height:100%;padding:0 1px}`,
     // 글자 틀: 칸보다 길면 끊지 않고 줄여 보여준다.
     `.t{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;` +
-      `font:600 10px/1.15 system-ui,sans-serif;color:hsl(var(--hue,220) 22% 14%);text-align:center}`,
+      `font:600 clamp(4px,min(26cqh,22cqw),13px)/1.1 system-ui,sans-serif;` +
+      `color:hsl(var(--hue,220) 24% 12%);text-align:center}`,
     `.u:has(>.t){padding:0 1px}`,
     `.handle{width:calc(62% * var(--k,1));height:calc(62% * var(--k,1));cursor:pointer}`,
     `.flow{width:calc(92% * var(--k,1));height:max(2px,calc(36% * var(--k,1)));opacity:var(--open,1)}`,
