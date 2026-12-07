@@ -6,6 +6,10 @@ model:
   prompt_version: p-0.5
   max_retries: 1
   max_output_tokens: 2000
+  # 도구 입력이 스키마를 정확히 지키도록 API 가 강제한다 (additionalProperties:false + required 필요).
+  strict_tool_input: true
+  # 생각의 깊이. low|medium|high|xhigh|max. 명시하지 않으면 모델 기본값(medium)이 쓰인다.
+  effort: low
 
 express:                   # 발현 호출 입력 한계 (코드에 숫자를 두지 않기 위함)
   max_bind_paths: 60       # 모델에 넘길 데이터 경로 수 상한

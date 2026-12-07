@@ -23,6 +23,8 @@ export interface Principles {
     prompt_version: string;
     max_retries: number;
     max_output_tokens: number;
+    strict_tool_input: boolean;
+    effort: string;
   };
   express: {
     max_bind_paths: number;

@@ -28,7 +28,11 @@ export class ModelError extends Error {
   }
 }
 
-/** 모델 ID·상한은 모두 config 에서 읽는다 (하드코딩 금지). 샘플링 파라미터는 싣지 않는다. */
+/**
+ * 모델 ID·상한·effort 는 모두 config 에서 읽는다 (하드코딩 금지).
+ * 샘플링 파라미터(temperature/top_p/top_k)는 싣지 않는다 — 이 모델은 기본값 외의 값을 거부한다.
+ * strict 는 도구 입력이 스키마를 정확히 지키도록 API 가 강제하게 한다.
+ */
 export function anthropicCaller(cfg: GenesisConfig, opts: { apiKey?: string; baseUrl?: string } = {}): ModelCaller {
   const apiKey = opts.apiKey ?? process.env['ANTHROPIC_API_KEY'];
   const baseUrl = (opts.baseUrl ?? process.env['ANTHROPIC_BASE_URL'] ?? 'https://api.anthropic.com').replace(/\/$/, '');
@@ -49,11 +53,13 @@ export function anthropicCaller(cfg: GenesisConfig, opts: { apiKey?: string; bas
         max_tokens: cfg.principles.model.max_output_tokens,
         system: call.system,
         messages: call.messages,
+        output_config: { effort: cfg.principles.model.effort },
         tools: [
           {
             name: TOOL_NAME,
             description: '행위에 맞는 형태의 구성안을 낸다.',
             input_schema: schema,
+            strict: cfg.principles.model.strict_tool_input,
           },
         ],
         tool_choice: { type: 'tool', name: TOOL_NAME },
