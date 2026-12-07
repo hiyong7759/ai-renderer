@@ -31,7 +31,7 @@ async function main() {
   console.log(`모델 ${report.versions.model} / 프롬프트 ${report.versions.prompt} / 이상향 ${report.versions.ideal}`);
   console.log(`입력 ${report.totals.units}건 × ${args.repeat}회 = ${report.totals.runs}회`);
   console.log(`스키마 유효율   ${pct(m.schema_valid_rate)}  (기준 95%)`);
-  console.log(`반복 일치율     ${pct(m.repeat_consistency)}  (기준 80%, 5회 전부 같음 ${pct(m.all_same_share)})`);
+  console.log(`반복 일치율     ${pct(m.repeat_consistency)}  (진단용, 통과 기준 아님 — 안정성은 pnpm eval:inherit)`);
   console.log(`금지 어휘       ${m.forbidden_hits}건  (기준 0)`);
   console.log(`재시도 후 성공  ${pct(m.final_ok_rate)} / 실패 ${m.failed_runs}회 / 평균 형태 ${m.avg_form_size.toFixed(1)}개`);
   console.log(`토큰 입력 ${report.totals.input_tokens} 출력 ${report.totals.output_tokens}`);

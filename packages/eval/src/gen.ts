@@ -290,8 +290,15 @@ export async function runGen(caller: ModelCaller, args: Args) {
     },
     gates: {
       schema_valid_rate: { need: 0.95, got: total ? firstValid / total : 0 },
-      repeat_consistency: { need: 0.8, got: meanConsistency },
       forbidden_hits: { need: 0, got: forbiddenTotal },
+    },
+    // 같은 입력에 모델을 여러 번 부르는 일은 설계상 일어나지 않는다 (유전자를 물려받는다).
+    // 반복 일치율은 통과 기준이 아니라 모델이 얼마나 흔들리는지 보는 진단 지표로 남긴다.
+    // M1 의 안정성 기준은 pnpm eval:inherit (부모 -> 자식 유지율) 이 맡는다.
+    diagnostics: {
+      repeat_consistency: meanConsistency,
+      repeat_consistency_valid_only: meanValidConsistency,
+      note: '진단용. 통과 기준 아님. 안정성은 pnpm eval:inherit 으로 잰다.',
     },
     issue_counts: Object.fromEntries([...issueCounts].sort((a, b) => b[1] - a[1])),
     act_counts: Object.fromEntries([...actCounts].sort((a, b) => b[1] - a[1])),
@@ -308,7 +315,6 @@ export async function runGen(caller: ModelCaller, args: Args) {
 
   const pass =
     report.gates.schema_valid_rate.got >= report.gates.schema_valid_rate.need &&
-    report.gates.repeat_consistency.got >= report.gates.repeat_consistency.need &&
     report.gates.forbidden_hits.got === 0;
 
   return { report, pass };

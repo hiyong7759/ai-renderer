@@ -26,6 +26,17 @@ export interface Principles {
     strict_tool_input: boolean;
     effort: string;
   };
+  inherit: {
+    parent_biome: string;
+    child_biomes: string[];
+    repeat: number;
+    gates: {
+      act_kept: number;
+      bind_path_kept: number;
+      primitive_kept: number;
+      tree_edge_kept: number;
+    };
+  };
   express: {
     max_bind_paths: number;
     max_shape_depth: number;

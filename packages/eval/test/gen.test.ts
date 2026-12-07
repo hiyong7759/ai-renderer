@@ -48,7 +48,7 @@ describe('M1 평가 하네스', () => {
     expect(pass).toBe(true);
   });
 
-  it('매번 뼈대가 달라지면 일치율이 떨어지고 미달 처리된다', async () => {
+  it('매번 뼈대가 달라져도 M1 을 떨어뜨리지 않는다 (진단 지표)', async () => {
     const { report, pass } = await runGen(
       callerFrom((b, n) =>
         shaped(b, {
@@ -62,7 +62,10 @@ describe('M1 평가 하네스', () => {
       args,
     );
     expect(report.metrics.repeat_consistency).toBeLessThan(0.8);
-    expect(pass).toBe(false);
+    expect(report.diagnostics.repeat_consistency).toBeLessThan(0.8);
+    // 같은 입력에 모델을 다시 부르는 일은 설계상 없다. 안정성은 eval:inherit 이 맡는다.
+    expect(report.gates).not.toHaveProperty('repeat_consistency');
+    expect(pass).toBe(true);
   });
 
   it('일치율이 어느 성분에서 깨지는지 가른다', async () => {

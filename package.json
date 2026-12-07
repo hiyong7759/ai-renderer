@@ -10,7 +10,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "eval:gen": "tsx packages/eval/src/cli.ts",
-    "eval:why": "tsx packages/eval/src/analyze.ts"
+    "eval:why": "tsx packages/eval/src/analyze.ts",
+    "eval:inherit": "tsx packages/eval/src/cli-inherit.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

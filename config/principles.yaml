@@ -11,6 +11,16 @@ model:
   # 생각의 깊이. low|medium|high|xhigh|max. 명시하지 않으면 모델 기본값(medium)이 쓰인다.
   effort: low
 
+inherit:                   # M1 상속 연속성. 같은 입력 반복이 아니라 부모 -> 자식 유지율을 본다.
+  parent_biome: phone_quick        # 부모를 낳는 기후대 (창세)
+  child_biomes: [desktop_deep, extreme]   # 환경을 바꿔 자식을 낳는 기후대
+  repeat: 2                        # 자식을 몇 번 낳아 볼지
+  gates:                           # 잠정값. 첫 측정 분포를 보고 정한다.
+    act_kept: 1.0                  # 행위는 이어받아야 한다
+    bind_path_kept: 0.8            # 부모가 잇던 데이터 경로 중 자식이 지킨 비율
+    primitive_kept: 0.8            # 부모가 쓰던 그리기 단위 중 자식이 지킨 비율
+    tree_edge_kept: 0.6            # 부모의 포함 관계 중 자식이 지킨 비율
+
 express:                   # 발현 호출 입력 한계 (코드에 숫자를 두지 않기 위함)
   max_bind_paths: 60       # 모델에 넘길 데이터 경로 수 상한
   max_shape_depth: 4       # 구조 요약 깊이
