@@ -159,20 +159,40 @@ export async function runGen(caller: ModelCaller, args: Args) {
   const byKey = new Map<string, RunRecord[]>();
   for (const r of records) (byKey.get(r.key) ?? byKey.set(r.key, []).get(r.key)!).push(r);
 
+  // 지문이 없는(= 양식이 틀린) 실행은 서로 같은 답으로 세지 않는다.
+  // 하나의 'INVALID' 로 묶으면 틀린 답끼리 일치하는 것으로 집계되어 일치율이 부풀려진다.
   const consistency = [...byKey.entries()]
     .map(([key, rs]) => {
       const counts = new Map<string, number>();
+      const validCounts = new Map<string, number>();
+      let invalidSeq = 0;
       for (const r of rs) {
-        const fp = r.fingerprint ?? 'INVALID';
+        const fp = r.fingerprint ?? `INVALID#${invalidSeq++}`;
         counts.set(fp, (counts.get(fp) ?? 0) + 1);
+        if (r.fingerprint) validCounts.set(fp, (validCounts.get(fp) ?? 0) + 1);
       }
       const modal = Math.max(...counts.values());
-      return { key, share: modal / rs.length, distinct: counts.size, runs: rs.length };
+      const validRuns = [...validCounts.values()].reduce((a, b) => a + b, 0);
+      const validModal = validRuns ? Math.max(...validCounts.values()) : 0;
+      return {
+        key,
+        share: modal / rs.length,
+        valid_share: validRuns ? validModal / validRuns : null,
+        distinct: counts.size,
+        runs: rs.length,
+        valid_runs: validRuns,
+      };
     })
     .sort((a, b) => a.share - b.share || a.key.localeCompare(b.key));
 
   const meanConsistency =
     consistency.reduce((a, c) => a + c.share, 0) / Math.max(1, consistency.length);
+
+  // 양식이 맞은 출력끼리만 본 일치율. 양식 통과율이 오르내려도 흔들리지 않는 진단용 수치다.
+  const scored = consistency.filter((c) => c.valid_share !== null);
+  const meanValidConsistency = scored.length
+    ? scored.reduce((a, c) => a + (c.valid_share ?? 0), 0) / scored.length
+    : 0;
 
   const issueCounts = new Map<string, number>();
   for (const r of records) for (const i of r.issues) issueCounts.set(i.code, (issueCounts.get(i.code) ?? 0) + 1);
@@ -200,6 +220,7 @@ export async function runGen(caller: ModelCaller, args: Args) {
       schema_valid_rate: total ? firstValid / total : 0,
       final_ok_rate: total ? finalOk / total : 0,
       repeat_consistency: meanConsistency,
+      repeat_consistency_valid_only: meanValidConsistency,
       all_same_share: consistency.length
         ? consistency.filter((c) => c.share === 1).length / consistency.length
         : 0,

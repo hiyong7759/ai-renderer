@@ -65,6 +65,26 @@ describe('M1 평가 하네스', () => {
     expect(pass).toBe(false);
   });
 
+  it('양식이 틀린 실행끼리는 같은 답으로 세지 않는다', async () => {
+    const { report, pass } = await runGen(callerFrom(() => ({ nope: true })), args);
+    expect(report.metrics.schema_valid_rate).toBe(0);
+    // 예전에는 틀린 답을 모두 'INVALID' 하나로 묶어 일치율이 1 로 부풀려졌다.
+    expect(report.metrics.repeat_consistency).toBeLessThan(1);
+    expect(report.metrics.repeat_consistency_valid_only).toBe(0);
+    expect(pass).toBe(false);
+  });
+
+  it('유효 출력만 본 일치율은 틀린 실행에 흔들리지 않는다', async () => {
+    const { report } = await runGen(
+      callerFrom((b, n) => (n === 0 ? shaped(b) : { nope: true })),
+      args,
+    );
+    // 3회 중 1회만 양식을 지켰다. 전체 일치율은 떨어지지만,
+    expect(report.metrics.repeat_consistency).toBeLessThan(1);
+    // 양식을 지킨 출력끼리는 어긋난 적이 없다.
+    expect(report.metrics.repeat_consistency_valid_only).toBe(1);
+  });
+
   it('금지 어휘가 나오면 세어서 미달 처리된다', async () => {
     const { report, pass } = await runGen(
       callerFrom((b) => shaped(b, { why: '지출을 카드로 묶어 보여준다' })),

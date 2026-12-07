@@ -28,16 +28,48 @@ function pick(node: unknown, key: string): unknown {
   return node && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined;
 }
 
-/** bind 의 channel 목록은 스키마가 유일한 출처다 (하드코딩 금지). */
-export function bindChannels(cfg: GenesisConfig): string[] {
-  let node: unknown = cfg.expressionSchema;
-  for (const key of ['properties', 'bind', 'items', 'properties', 'channel', 'enum']) {
-    node = pick(node, key);
+function at(schema: unknown, path: readonly string[]): unknown {
+  let node = schema;
+  for (const key of path) node = pick(node, key);
+  return node;
+}
+
+/** 스키마의 어떤 묶음에 들어갈 수 있는 칸 이름들. */
+function keysAt(cfg: GenesisConfig, path: readonly string[], label: string): string[] {
+  const node = at(cfg.expressionSchema, path);
+  if (!node || typeof node !== 'object' || Array.isArray(node)) {
+    throw new Error(`expression.schema.json: ${label} 을 찾지 못했다`);
   }
+  const keys = Object.keys(node as Record<string, unknown>);
+  if (keys.length === 0) throw new Error(`expression.schema.json: ${label} 이 비어 있다`);
+  return keys;
+}
+
+/** 스키마에 적힌 문자열 목록 (enum, required 등). */
+function listAt(cfg: GenesisConfig, path: readonly string[], label: string): string[] {
+  const node = at(cfg.expressionSchema, path);
   if (!Array.isArray(node) || node.length === 0) {
-    throw new Error('expression.schema.json: bind.channel 목록을 찾지 못했다');
+    throw new Error(`expression.schema.json: ${label} 을 찾지 못했다`);
   }
   return node.map(String);
+}
+
+/**
+ * 프롬프트에 넣을 어휘는 모두 스키마에서 뽑는다 (하드코딩 금지).
+ * 스키마가 바뀌면 설명문도 따라 바뀐다.
+ */
+export function schemaVocab(cfg: GenesisConfig): Record<string, string> {
+  const join = (xs: string[]) => xs.join(', ');
+  return {
+    root_keys: join(keysAt(cfg, ['properties'], '최상위 칸 목록')),
+    required_keys: join(listAt(cfg, ['required'], '필수 칸 목록')),
+    form_keys: join(keysAt(cfg, ['properties', 'form', 'items', 'properties'], 'form 항목 칸 목록')),
+    bind_keys: join(keysAt(cfg, ['properties', 'bind', 'items', 'properties'], 'bind 항목 칸 목록')),
+    bind_channels: join(
+      listAt(cfg, ['properties', 'bind', 'items', 'properties', 'channel', 'enum'], 'channel 목록'),
+    ),
+    perception_keys: join(keysAt(cfg, ['$defs', 'perception', 'properties'], 'perception 칸 목록')),
+  };
 }
 
 /** output_rules.md 의 {{자리표시}} 를 채운다. 모르는 자리표시는 오류로 드러낸다. */
@@ -62,7 +94,7 @@ export function buildSystemPrompt(cfg: GenesisConfig): string {
     list('관계(relation)', e.relations),
     '',
     '## 출력 규칙',
-    fillTemplate(cfg.outputRules.body, { bind_channels: bindChannels(cfg).join(', ') }),
+    fillTemplate(cfg.outputRules.body, schemaVocab(cfg)),
     `- 다음 낱말은 쓰지 않는다: ${e.forbidden.join(', ')}`,
     '',
     `버전: ideal=${cfg.ideal.version} elements=${e.version} output=${cfg.outputRules.version} prompt=${cfg.principles.model.prompt_version}`,
