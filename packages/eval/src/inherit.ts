@@ -13,7 +13,7 @@
  * 3) 부모의 무엇이 자식에 남았는지 센다.
  */
 import type { Expression, GenesisConfig, ValidationIssue } from '@genesis/core';
-import { forbiddenHits, loadConfig } from '@genesis/core';
+import { forbiddenHitsDeep, loadConfig } from '@genesis/core';
 import {
   bindPaths,
   coreFingerprint,
@@ -219,7 +219,7 @@ export async function runInherit(caller: ModelCaller, args: InheritArgs) {
     const child = out.expression;
     const hits = new Set<string>();
     for (const a of out.attempts) {
-      for (const h of forbiddenHits(JSON.stringify(a.raw ?? ''), cfg.elements.forbidden)) hits.add(h);
+      for (const h of forbiddenHitsDeep(a.raw, cfg.elements.forbidden)) hits.add(h);
     }
     children[i] = {
       key: `${job.seed.key}/${job.biome}`,

@@ -2,7 +2,7 @@
  * M1 평가: 고정 세트로 생성 안정성을 잰다.
  * 통과 기준 (SPEC 10): 스키마 유효율 ≥95%, 같은 입력 5회 핵심 구조 일치 ≥80%, 금지 어휘 0.
  */
-import { forbiddenHits, loadConfig, type Expression, type ValidationIssue } from '@genesis/core';
+import { forbiddenHitsDeep, loadConfig, type Expression, type ValidationIssue } from '@genesis/core';
 import {
   bindPaths,
   coreFingerprint,
@@ -52,6 +52,12 @@ interface RunRecord {
   source: string;
   first_attempt_valid: boolean;
   fingerprint: string | null;
+  /**
+   * 1차 시도가 어긋나 다시 부른 건지.
+   * 재시도는 앞선 오류 문구를 덧붙여 보내므로 입력이 1차와 다르다.
+   * 그래서 같은 key 의 5회가 모두 같은 입력이었다고 말하려면 이 값이 전부 false 여야 한다.
+   */
+  retried: boolean;
   /** 지문 성분별 해시. 일치율이 어느 성분에서 깨지는지 가른다. */
   parts: Record<string, string> | null;
   /** 구성안 원본. 모델을 다시 부르지 않고 재분석하려고 남긴다. */
@@ -60,7 +66,8 @@ interface RunRecord {
   forbidden: string[];
   form_size: number | null;
   act: string | null;
-  primitives: string[];
+  /** 쓰인 그리기 단위의 종류 (중복 제거). 지문의 primitive_bag 은 개수까지 세므로 다른 값이다. */
+  primitive_kinds: string[];
   proposal: string | null;
   input_tokens: number;
   output_tokens: number;
@@ -129,8 +136,9 @@ export async function runGen(caller: ModelCaller, args: Args) {
     const first = out.attempts[0];
     const expr = out.expression;
     const hits = new Set<string>();
+    // 값만 본다. JSON.stringify 로 검사하면 칸 이름까지 걸려 검증과 기준이 어긋난다.
     for (const a of out.attempts) {
-      for (const h of forbiddenHits(JSON.stringify(a.raw ?? ''), cfg.elements.forbidden)) hits.add(h);
+      for (const h of forbiddenHitsDeep(a.raw, cfg.elements.forbidden)) hits.add(h);
     }
     records[i] = {
       key: u.key,
@@ -138,6 +146,7 @@ export async function runGen(caller: ModelCaller, args: Args) {
       ok: out.ok,
       source: out.source,
       first_attempt_valid: Boolean(first && !first.error && first.issues.length === 0),
+      retried: out.attempts.length > 1,
       fingerprint: expr ? coreFingerprint(expr) : null,
       parts: expr ? partFingerprints(expr) : null,
       expression: expr ?? null,
@@ -145,7 +154,7 @@ export async function runGen(caller: ModelCaller, args: Args) {
       forbidden: [...hits],
       form_size: expr ? expr.form.length : null,
       act: expr ? expr.act : null,
-      primitives: expr ? [...new Set(expr.form.map((f) => f.primitive))].sort() : [],
+      primitive_kinds: expr ? [...new Set(expr.form.map((f) => f.primitive))].sort() : [],
       proposal: expr?.proposal?.name ?? null,
       input_tokens: out.attempts.reduce((a, b) => a + (b.usage?.input_tokens ?? 0), 0),
       output_tokens: out.attempts.reduce((a, b) => a + (b.usage?.output_tokens ?? 0), 0),
@@ -298,7 +307,11 @@ export async function runGen(caller: ModelCaller, args: Args) {
     diagnostics: {
       repeat_consistency: meanConsistency,
       repeat_consistency_valid_only: meanValidConsistency,
-      note: '진단용. 통과 기준 아님. 안정성은 pnpm eval:inherit 으로 잰다.',
+      retried_runs: records.filter((r) => r.retried).length,
+      note:
+        '진단용. 통과 기준 아님. 안정성은 pnpm eval:inherit 으로 잰다. ' +
+        'schema_valid_rate 는 1차 시도만 보고, 지문은 재시도까지 거친 최종 결과로 낸다. ' +
+        'retried_runs 가 0 이 아니면 그만큼은 1차와 다른 입력에서 나온 지문이다.',
     },
     issue_counts: Object.fromEntries([...issueCounts].sort((a, b) => b[1] - a[1])),
     act_counts: Object.fromEntries([...actCounts].sort((a, b) => b[1] - a[1])),

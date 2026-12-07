@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { forbiddenHits, loadConfig, type Expression } from '@genesis/core';
 import { buildSystemPrompt, buildUserMessage, toolInputSchema } from '../src/prompt.js';
+import { coreFingerprint } from '../src/express.js';
 import { coreFingerprint, express } from '../src/express.js';
 import type { ModelCaller } from '../src/client.js';
 
@@ -175,5 +176,48 @@ describe('프롬프트', () => {
     expect(s['$id']).toBeUndefined();
     expect(s['type']).toBe('object');
     expect(s['$defs']).toBeDefined();
+  });
+});
+
+describe('지문의 데이터 연결 정의', () => {
+  const base = {
+    act: 'gauge',
+    form: [
+      { id: 'area', primitive: 'region' as const },
+      { id: 'lump', primitive: 'mark' as const, parent: 'area' },
+    ],
+    perception: { size: 0.5 },
+    genes_used: [],
+  };
+
+  it('같은 연결을 두 번 적어도 다른 구성안으로 세지 않는다', () => {
+    const once = { ...base, bind: [{ primitive_id: 'lump', path: 'items[].amount', channel: 'size' as const }] };
+    const twice = {
+      ...base,
+      bind: [
+        { primitive_id: 'lump', path: 'items[].amount', channel: 'size' as const },
+        { primitive_id: 'lump', path: 'items[].amount', channel: 'size' as const },
+      ],
+    };
+    expect(coreFingerprint(twice)).toBe(coreFingerprint(once));
+  });
+
+  it('같은 데이터라도 붙는 자리가 다르면 다른 구성안이다', () => {
+    const onLump = { ...base, bind: [{ primitive_id: 'lump', path: 'items[].amount', channel: 'size' as const }] };
+    const onArea = { ...base, bind: [{ primitive_id: 'area', path: 'items[].amount', channel: 'size' as const }] };
+    expect(coreFingerprint(onArea)).not.toBe(coreFingerprint(onLump));
+  });
+
+  it('id 이름만 바꾸는 것은 같은 구성안이다', () => {
+    const a = { ...base, bind: [{ primitive_id: 'lump', path: 'items[].amount', channel: 'size' as const }] };
+    const b = {
+      ...base,
+      form: [
+        { id: 'x1', primitive: 'region' as const },
+        { id: 'x2', primitive: 'mark' as const, parent: 'x1' },
+      ],
+      bind: [{ primitive_id: 'x2', path: 'items[].amount', channel: 'size' as const }],
+    };
+    expect(coreFingerprint(b)).toBe(coreFingerprint(a));
   });
 });

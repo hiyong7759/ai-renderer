@@ -118,17 +118,35 @@ function versions(cfg: GenesisConfig) {
 
 /**
  * 핵심 구조 지문: 행위 + 프리미티브 중첩 구조 + 데이터 연결 + 인터랙션 종류.
- * id 이름, 지각 값, why 같은 표면 차이는 빼고 같은 뼈대인지만 본다 (M1 반복 일치율용).
- */
-/**
- * 지문을 이루는 네 성분. 어느 성분이 흔들리는지 따로 재려고 나눠 둔다.
- * 키 순서는 지문 해시에 들어가므로 바꾸지 않는다.
+ * id 이름, 지각 값, why 같은 표면 차이는 빼고 같은 뼈대인지만 본다.
+ *
+ * 데이터 연결을 "어느 종류의 형태에 / 어느 결로 / 어느 경로를" 로 적는다.
+ * - 붙는 자리를 넣는다: 같은 경로라도 영역에 붙이는 것과 덩어리에 붙이는 것은 다른 구성안이다.
+ *   id 이름(a, heap)은 모델이 임의로 짓는 것이라 쓰지 않고 그 항목의 프리미티브 종류를 쓴다.
+ * - 중복은 센다고 달라질 것이 없으므로 걷어낸다: 같은 연결을 두 번 적었는지는 구조의 차이가 아니다.
  */
 export interface FingerprintParts {
   act: string;
   tree: unknown[];
   binds: string[];
   interactions: string[];
+}
+
+/** bind 가 붙은 항목의 프리미티브 종류. 없는 id 를 가리키면 '?'. */
+function targetPrimitive(expr: Expression, primitiveId: string): string {
+  return expr.form.find((f) => f.id === primitiveId)?.primitive ?? '?';
+}
+
+/** 데이터 연결의 지문 조각. 중복을 걷어내고 정해진 순서로 둔다. */
+export function bindKeys(expr: Expression): string[] {
+  return [
+    ...new Set(expr.bind.map((b) => `${targetPrimitive(expr, b.primitive_id)}:${b.channel}:${b.path}`)),
+  ].sort();
+}
+
+/** 결을 뺀 경로만. 중복을 걷어낸다. */
+export function bindPathKeys(expr: Expression): string[] {
+  return [...new Set(expr.bind.map((b) => b.path))].sort();
 }
 
 export function fingerprintParts(expr: Expression): FingerprintParts {
@@ -143,8 +161,8 @@ export function fingerprintParts(expr: Expression): FingerprintParts {
   return {
     act: expr.act,
     tree: children(undefined),
-    binds: expr.bind.map((b) => `${b.channel}:${b.path}`).sort(),
-    interactions: (expr.interactions ?? []).map((i) => `${i.gesture}:${i.effect.kind}`).sort(),
+    binds: bindKeys(expr),
+    interactions: [...new Set((expr.interactions ?? []).map((i) => `${i.gesture}:${i.effect.kind}`))].sort(),
   };
 }
 
@@ -161,9 +179,9 @@ export function partFingerprints(expr: Expression): Record<string, string> {
     tree: h(p.tree),
     binds: h(p.binds),
     interactions: h(p.interactions),
-    // 데이터 경로만 (어느 결로 드러낼지는 뺀다)
-    bind_paths: h(p.binds.map((b) => b.slice(b.indexOf(':') + 1)).sort()),
-    // 쓰인 그리기 단위의 多重집합 (중첩 구조는 뺀다)
+    // 데이터 경로만 (붙는 자리와 결은 뺀다)
+    bind_paths: h(bindPathKeys(expr)),
+    // 쓰인 그리기 단위의 모둠 (중첩 구조는 뺀다). 같은 단위를 몇 개 썼는지도 센다.
     primitive_bag: h([...expr.form.map((f) => f.primitive)].sort()),
     // 항목 수
     form_size: h(expr.form.length),

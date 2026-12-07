@@ -4,6 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import type { Expression } from '@genesis/core';
+import { bindKeys, bindPathKeys } from '@genesis/express';
 
 interface Rec {
   key: string;
@@ -42,8 +43,9 @@ export function analyze(path: string): void {
 
   for (const key of keys) {
     const runs = byKey.get(key)!.sort((a, b) => a.run - b.run);
-    const paths = runs.map((r) => [...new Set(r.expression!.bind.map((b) => b.path))].sort());
-    const pairs = runs.map((r) => [...new Set(r.expression!.bind.map((b) => `${b.channel}:${b.path}`))].sort());
+    // 평가 본체와 같은 정의를 쓴다. 각자 세면 두 수치가 비교되지 않는다.
+    const paths = runs.map((r) => bindPathKeys(r.expression!));
+    const pairs = runs.map((r) => bindKeys(r.expression!));
     const prims = runs.map((r) => [...new Set(r.expression!.form.map((f) => f.primitive))].sort());
 
     const op = overlap(paths);
@@ -72,7 +74,7 @@ export function analyze(path: string): void {
 
     rows.push(
       `  ${key.padEnd(26)} 경로 고정 ${String(op.core).padStart(2)}/${String(op.union).padStart(2)}` +
-        `  (${pct(op.jaccard).padStart(6)})   결까지 ${String(oq.core).padStart(2)}/${String(oq.union).padStart(2)}` +
+        `  (${pct(op.jaccard).padStart(6)})   자리·결까지 ${String(oq.core).padStart(2)}/${String(oq.union).padStart(2)}` +
         `  단위 ${String(or_.core).padStart(2)}/${String(or_.union).padStart(2)}`,
     );
   }
@@ -81,7 +83,7 @@ export function analyze(path: string): void {
   console.log(`대상: ${keys.length}개 입력 × 5회\n`);
   console.log('## 1. 같은 입력에서 고른 데이터 경로가 얼마나 겹치나');
   console.log(`  경로만 비교        평균 ${pct(mean(pathJac))}  (5회 모두 쓴 경로 / 한 번이라도 쓴 경로)`);
-  console.log(`  경로+결 비교       평균 ${pct(mean(pairJac))}`);
+  console.log(`  붙는 자리+결+경로  평균 ${pct(mean(pairJac))}  (지문의 bind 성분과 같은 정의)`);
   console.log(`  그리기 단위 비교   평균 ${pct(mean(primJac))}`);
   console.log(`  한 번에 잇는 경로 수  평균 ${mean(counts).toFixed(2)}개  (최소 ${Math.min(...counts)}, 최대 ${Math.max(...counts)})`);
   console.log(

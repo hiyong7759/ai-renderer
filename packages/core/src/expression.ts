@@ -168,6 +168,18 @@ export function forbiddenHits(text: string, forbidden: readonly string[]): strin
   return hits;
 }
 
+/**
+ * 출력 안의 모든 문자열 "값"을 모은다. 칸 이름(키)은 모으지 않는다.
+ * 금지 어휘는 사람이 읽을 값에만 걸리는 규칙이므로, 집계와 검증이 같은 기준을 써야 한다.
+ */
+export function forbiddenHitsDeep(value: unknown, forbidden: readonly string[]): string[] {
+  const strings: string[] = [];
+  collectStrings(value, strings);
+  const hits = new Set<string>();
+  for (const s of strings) for (const h of forbiddenHits(s, forbidden)) hits.add(h);
+  return [...hits].sort();
+}
+
 function collectStrings(value: unknown, out: string[]): void {
   if (typeof value === 'string') out.push(value);
   else if (Array.isArray(value)) for (const v of value) collectStrings(v, out);
@@ -272,11 +284,9 @@ export function validateExpression(raw: unknown, ctx: ValidateContext): Validati
     }
   }
 
-  const strings: string[] = [];
-  collectStrings(expr, strings);
-  const hits = new Set<string>();
-  for (const s of strings) for (const h of forbiddenHits(s, ctx.elements.forbidden)) hits.add(h);
-  for (const h of hits) issues.push({ code: 'forbidden', message: `금지 어휘 "${h}"` });
+  for (const h of forbiddenHitsDeep(expr, ctx.elements.forbidden)) {
+    issues.push({ code: 'forbidden', message: `금지 어휘 "${h}"` });
+  }
 
   return issues.length === 0
     ? { ok: true, value: expr, issues: [] }

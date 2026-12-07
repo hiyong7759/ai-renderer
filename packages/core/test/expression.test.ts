@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forbiddenHits, loadConfig, validateExpression, type Expression } from '../src/index.js';
+import { forbiddenHits, loadConfig, validateExpression, type Expression, forbiddenHitsDeep } from '../src/index.js';
 
 const cfg = loadConfig();
 const ctx = { elements: cfg.elements, binds: ['spend.items[].amount', 'spend.total'], maxPrimitives: 24 };
@@ -103,5 +103,17 @@ describe('금지 어휘 탐지', () => {
     expect(forbiddenHits('표를 그린다', cfg.elements.forbidden)).toContain('표');
     expect(forbiddenHits('표현과 지표, 목표', cfg.elements.forbidden)).toEqual([]);
     expect(forbiddenHits('탭하면 열린다', cfg.elements.forbidden)).toContain('탭');
+  });
+});
+
+describe('금지 어휘 검사 기준', () => {
+  it('값만 본다. 데이터 경로에 섞인 칸 이름은 걸지 않는다', () => {
+    const forbidden = ['list', 'table', '표'];
+    // 값에 있으면 잡는다
+    expect(forbiddenHitsDeep({ why: 'a list of things' }, forbidden)).toEqual(['list']);
+    // 칸 이름(키)에만 있으면 잡지 않는다. 사용자 데이터 경로가 그런 이름일 수 있다.
+    expect(forbiddenHitsDeep({ list: 1, table: { 표: 2 } }, forbidden)).toEqual([]);
+    // 중첩된 값도 본다
+    expect(forbiddenHitsDeep({ a: [{ b: ['table'] }] }, forbidden)).toEqual(['table']);
   });
 });
