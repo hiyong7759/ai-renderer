@@ -15,6 +15,7 @@
 import type { Expression, GenesisConfig, ValidationIssue } from '@genesis/core';
 import { forbiddenHitsDeep, loadConfig } from '@genesis/core';
 import {
+  type AdaptAxis,
   bindPaths,
   coreFingerprint,
   describe as describeShape,
@@ -46,9 +47,15 @@ export function parseInheritArgs(argv: string[], cfg: GenesisConfig): InheritArg
 
 type Env = Record<string, number | string>;
 
-/** 두 환경에서 값이 다른 축. 엔진이 결정적으로 정한다. */
-export function changedAxes(parent: Env, child: Env, axes: readonly string[]): string[] {
-  return axes.filter((axis) => parent[axis] !== child[axis]).sort();
+/**
+ * 두 환경에서 값이 다른 축과, 그 값이 무엇에서 무엇으로 갔는지.
+ * 엔진이 결정적으로 정한다 (모델이 고르지 않는다).
+ */
+export function changedAxes(parent: Env, child: Env, axes: readonly string[]): AdaptAxis[] {
+  return axes
+    .filter((axis) => parent[axis] !== child[axis] && parent[axis] !== undefined && child[axis] !== undefined)
+    .sort()
+    .map((axis) => ({ axis, from: parent[axis]!, to: child[axis]! }));
 }
 
 /** 포함 관계를 "부모단위>자식단위" 조각으로 편다. 뿌리는 ROOT 로 둔다. */
@@ -92,7 +99,7 @@ interface ChildRecord {
   request: string;
   child_biome: string;
   run: number;
-  adapt_axes: string[];
+  adapt_axes: AdaptAxis[];
   ok: boolean;
   issues: ValidationIssue[];
   act_kept: boolean | null;
@@ -103,6 +110,8 @@ interface ChildRecord {
   unchanged: boolean | null;
   /** adapt_axes 를 받아 지각 값이 얼마나 움직였는지. 0 이면 전혀 안 움직였다. */
   perception_shift: number | null;
+  /** 환경이 달라졌는데 구조도 지각도 전혀 안 바뀐 자식. 이어받은 게 아니라 베낀 것이다. */
+  inert: boolean | null;
   parent_act: string | null;
   child_act: string | null;
   parent_form_size: number | null;
@@ -236,6 +245,11 @@ export async function runInherit(caller: ModelCaller, args: InheritArgs) {
       tree_edge_kept: child ? kept(treeEdges(parent), treeEdges(child)) : null,
       unchanged: child ? coreFingerprint(child) === coreFingerprint(parent) : null,
       perception_shift: child ? perceptionShift(parent.perception, child.perception) : null,
+      inert: child
+        ? axes.length > 0 &&
+          coreFingerprint(child) === coreFingerprint(parent) &&
+          (perceptionShift(parent.perception, child.perception) ?? 0) === 0
+        : null,
       parent_act: parent.act,
       child_act: child ? child.act : null,
       parent_form_size: parent.form.length,
@@ -267,6 +281,9 @@ export async function runInherit(caller: ModelCaller, args: InheritArgs) {
     perception_moved_share: valid.length
       ? valid.filter((c) => (c.perception_shift ?? 0) > 0).length / valid.length
       : 0,
+    // 환경이 달라졌는데 아무것도 안 바꾼 비율. 값 하나라도 의미 있게 바뀌면 되고,
+    // 아예 똑같은 것은 이어받은 게 아니라 베낀 것이다.
+    inert_share: valid.length ? valid.filter((c) => c.inert).length / valid.length : 0,
     failed_children: done.filter((c) => !c.ok).length,
   };
 
@@ -277,7 +294,10 @@ export async function runInherit(caller: ModelCaller, args: InheritArgs) {
     primitive_kept: { need: g.primitive_kept, got: metrics.primitive_kept },
     tree_edge_kept: { need: g.tree_edge_kept, got: metrics.tree_edge_kept },
   };
-  const pass = Object.values(gates).every((x) => x.got >= x.need);
+  // 유지율만 보면 "부모를 그대로 베끼면 만점" 이 된다. 아무것도 안 한 자식에 상한을 둔다.
+  const inertGate = { allow: inh.max_inert_share, got: metrics.inert_share };
+  const pass =
+    Object.values(gates).every((x) => x.got >= x.need) && inertGate.got <= inertGate.allow;
 
   // 유지율이 낮은 순. 어디가 끊기는지 본다.
   const worst = [...valid]
@@ -321,6 +341,7 @@ export async function runInherit(caller: ModelCaller, args: InheritArgs) {
     },
     metrics,
     gates,
+    inert_gate: inertGate,
     worst_retention: worst,
     records: done,
   };

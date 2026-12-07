@@ -3,7 +3,7 @@ version: principles-0.2   # 수치는 모두 초기값. replay로 비교하며 �
 model:
   expression_model: claude-haiku-5-5
   judge_model: claude-haiku-5-5     # 가상 관찰자 판정용, 다른 계열로 교체 실험 대상
-  prompt_version: p-0.5
+  prompt_version: p-0.6
   max_retries: 1
   max_output_tokens: 2000
   # 도구 입력이 스키마를 정확히 지키도록 API 가 강제한다 (additionalProperties:false + required 필요).
@@ -15,11 +15,15 @@ inherit:                   # M1 상속 연속성. 같은 입력 반복이 아니
   parent_biome: phone_quick        # 부모를 낳는 기후대 (창세)
   child_biomes: [desktop_deep, extreme]   # 환경을 바꿔 자식을 낳는 기후대
   repeat: 2                        # 자식을 몇 번 낳아 볼지
-  gates:                           # 잠정값. 첫 측정 분포를 보고 정한다.
-    act_kept: 1.0                  # 행위는 이어받아야 한다
-    bind_path_kept: 0.8            # 부모가 잇던 데이터 경로 중 자식이 지킨 비율
-    primitive_kept: 0.8            # 부모가 쓰던 그리기 단위 중 자식이 지킨 비율
-    tree_edge_kept: 0.6            # 부모의 포함 관계 중 자식이 지킨 비율
+  gates:                           # 측정 분포(100건)를 보고 정했다. 회귀를 잡되 현재는 여유 있게.
+    act_kept: 1.0                  # 행위는 이어받아야 한다 (측정 100%)
+    bind_path_kept: 0.95           # 데이터 경로 유지 (측정 99.4%, 97/100 이 만점)
+    primitive_kept: 0.95           # 그리기 단위 유지 (측정 100%)
+    tree_edge_kept: 0.90           # 포함 관계 유지 (측정 99.3%, 99/100 이 만점)
+  # 환경이 달라졌는데 구조도 지각도 전혀 안 바꾼 자식의 상한.
+  # 값 하나라도 의미 있게 바뀌면 되고, 아예 똑같은 것은 이어받은 게 아니라 베낀 것이다.
+  # 유지율만으로는 "그대로 베끼면 만점" 이 되므로 이 상한이 관문을 지탱한다.
+  max_inert_share: 0.0
 
 express:                   # 발현 호출 입력 한계 (코드에 숫자를 두지 않기 위함)
   max_bind_paths: 60       # 모델에 넘길 데이터 경로 수 상한

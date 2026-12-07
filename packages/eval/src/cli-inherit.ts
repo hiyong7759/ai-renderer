@@ -37,7 +37,9 @@ async function main() {
   console.log(`포함 관계 유지   ${pct(m.tree_edge_kept)}  (기준 ${pct(g.tree_edge_kept.need)})  ${mark(m.tree_edge_kept, g.tree_edge_kept.need)}`);
   console.log('');
   console.log(`부모와 핵심 구조가 같은 비율 ${pct(m.unchanged_share)}  (기준 아님, 관찰용)`);
-  console.log(`지각 값이 움직인 비율 ${pct(m.perception_moved_share)} / 평균 이동폭 ${m.perception_shift.toFixed(3)}  (0 이면 환경 차이를 반영하지 않은 것)`);
+  console.log(`지각 값이 움직인 비율 ${pct(m.perception_moved_share)} / 평균 이동폭 ${m.perception_shift.toFixed(3)}`);
+  const ig = report.inert_gate;
+  console.log(`아무것도 안 바꾼 자식 ${pct(ig.got)}  (상한 ${pct(ig.allow)})  ${ig.got <= ig.allow ? '통과' : '미달'}`);
   console.log(`자식 실패 ${m.failed_children}건`);
   console.log(`토큰 입력 ${report.totals.input_tokens} 출력 ${report.totals.output_tokens}`);
   console.log(`결과: ${pass ? '상속 연속성 통과' : '상속 연속성 미달'}`);

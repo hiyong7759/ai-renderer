@@ -36,6 +36,7 @@ export interface Principles {
       primitive_kept: number;
       tree_edge_kept: number;
     };
+    max_inert_share: number;
   };
   express: {
     max_bind_paths: number;

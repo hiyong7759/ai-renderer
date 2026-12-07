@@ -9,13 +9,23 @@ export interface ParentForm {
   form_spec: unknown;
 }
 
+/**
+ * 환경이 달라진 축 하나. 이름만으로는 어느 쪽으로 얼마나 움직였는지 알 수 없어
+ * 모델이 바꿀 근거를 갖지 못한다. 엔진이 from/to 를 계산해 함께 넘긴다.
+ */
+export interface AdaptAxis {
+  axis: string;
+  from: number | string;
+  to: number | string;
+}
+
 export interface ExpressRequest {
   act_hint?: string;
   data_shape: DataShape;
   binds: string[];
   environment: Record<string, number | string>;
   parents: ParentForm[];
-  adapt_axes: string[];
+  adapt_axes: AdaptAxis[];
   utterance?: string;
   selected?: string;
 }
