@@ -4,7 +4,7 @@
  */
 import type { Expression, RenderConfig } from '@genesis/core';
 import { labelAt, levelAt, repeatCount, resolveBinds, type Bound } from './bind.js';
-import { measure, unit } from './measure.js';
+import { boundsFor, measure, unit } from './measure.js';
 import type { DataShapeLike } from './shape-types.js';
 import type { RenderEntity, RenderLayout, View } from './types.js';
 
@@ -57,18 +57,39 @@ function perceptionStyle(
   return parts.join(';');
 }
 
+function childrenOf(expr: Expression, parent: string | undefined): FormItem[] {
+  // 고정 순서: id 사전순. 입력 순서가 달라도 같은 HTML 이 나온다.
+  return expr.form
+    .filter((f) => (parent === undefined ? f.parent === undefined : f.parent === parent))
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** 그 안에 실제로 그려질 조각 수 (되풀이까지 쳐서). 격자 칸 수를 여기서 정한다. */
+function drawnCount(expr: Expression, parent: string | undefined, bounds: Map<string, Bound[]>): number {
+  return childrenOf(expr, parent).reduce((n, f) => n + repeatCount(bounds.get(f.id)), 0);
+}
+
+/**
+ * 안쪽은 격자로 나눈다.
+ * 백분율로 겹쳐 놓으면 형제가 둘만 되어도 부모를 넘쳐 잘린다. 칸을 나누면 언제나 맞는다.
+ * 칸 수는 조각 수에서 결정적으로 나온다.
+ */
+function gridStyle(count: number): string {
+  if (count <= 0) return '';
+  const cols = Math.ceil(Math.sqrt(count));
+  const rows = Math.ceil(count / cols);
+  return `display:grid;grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)`;
+}
+
 function renderItems(
   expr: Expression,
   parent: string | undefined,
   ctx: RenderContext,
   bounds: Map<string, Bound[]>,
 ): string {
-  const children = expr.form.filter((f) =>
-    parent === undefined ? f.parent === undefined : f.parent === parent,
-  );
-  // 고정 순서: id 사전순. 입력 순서가 달라도 같은 HTML 이 나온다.
-  const ordered = [...children].sort((a, b) => a.id.localeCompare(b.id));
-  return ordered.map((item) => renderItem(expr, item, ctx, bounds)).join('');
+  return childrenOf(expr, parent)
+    .map((item) => renderItem(expr, item, ctx, bounds))
+    .join('');
 }
 
 /**
@@ -88,6 +109,7 @@ function renderItem(
   const mine = bounds.get(item.id);
   const times = repeatCount(mine);
   const inner = renderItems(expr, item.id, ctx, bounds);
+  const innerGrid = gridStyle(drawnCount(expr, item.id, bounds));
   const grip = item.primitive === 'handle' ? ' data-grip="1"' : '';
 
   const out: string[] = [];
@@ -101,11 +123,13 @@ function renderItem(
       `--radius:${radius}`,
       `--align:${align}`,
       boundStyle(mine, i, cfg),
+      innerGrid,
     ]
       .filter(Boolean)
       .join(';');
     const label = labelAt(mine, i);
-    const body = label === null ? inner : esc(label) + inner;
+    // 글자는 언제나 같은 틀에 담는다. 그냥 넣으면 좁은 칸에서 글자 단위로 줄바꿈된다.
+    const body = label === null ? inner : `<i class="t">${esc(label)}</i>` + inner;
     const nth = times > 1 ? ` data-nth="${i}"` : '';
     out.push(
       `<${map.tag} class="u ${map.cls}" data-id="${esc(item.id)}"${nth} style="${esc(style)}"${grip}>` +
@@ -156,7 +180,10 @@ export function entityHtml(
     `width:${n3(pos.w)}px`,
     `height:${n3(pos.h)}px`,
     perceptionStyle(expr.perception as Record<string, number | undefined>, undefined, cfg),
-  ].join(';');
+    gridStyle(drawnCount(expr, undefined, bounds)),
+  ]
+    .filter(Boolean)
+    .join(';');
   const flags = [entity.selected ? 'is-selected' : '', entity.important ? 'is-important' : '']
     .filter(Boolean)
     .join(' ');
@@ -172,23 +199,27 @@ export function baseCss(cfg: RenderConfig): string {
     `*{box-sizing:border-box;margin:0;padding:0}`,
     `html,body{width:100%;height:100%;overflow:hidden;background:hsl(220 12% 10%)}`,
     `#space{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0}`,
-    `.e{position:absolute;display:flex;align-items:center;justify-content:center;overflow:hidden}`,
-    `.u{display:flex;align-items:var(--align,center);justify-content:center;gap:var(--gap,0);` +
-      `background:hsl(var(--hue) var(--sat) var(--light)/var(--alpha));border-radius:var(--radius);` +
-      `outline:var(--ring,0) solid hsl(var(--hue) var(--sat) 96%/.7);outline-offset:1px}`,
-    `.e>.u{width:100%;height:100%;flex-wrap:wrap;align-content:center}`,
-    `.u>.u{flex:0 1 auto;min-width:6px;min-height:6px}`,
+    `.e{position:absolute;overflow:hidden;place-content:center}`,
+    // 안쪽은 격자로 나눈다. 백분율로 겹쳐 놓으면 형제가 둘만 되어도 부모를 넘쳐 잘린다.
+    // 모든 조각은 제 칸 안에서만 자라므로 잘림이 생기지 않는다.
+    `.u{min-width:0;min-height:0;max-width:100%;max-height:100%;place-self:center;` +
+      `place-content:center;gap:var(--gap,0);` +
+      `background:hsl(var(--hue) var(--sat) var(--light)/var(--alpha));` +
+      `border-radius:var(--radius);` +
+      `outline:var(--ring,0) solid hsl(var(--hue) var(--sat) 96%/.7);outline-offset:-1px}`,
     // --k 는 bind 로 걸린 값(0~1)을 크기로 옮긴 계수다. 없으면 1 이다.
+    // 백분율은 제 칸에 대한 것이라 칸을 넘지 않는다.
     `.region{width:calc(100% * var(--k,1));height:calc(100% * var(--k,1))}`,
-    `.mark{width:calc(34% * var(--k,1));height:calc(34% * var(--k,1))}`,
-    `.path{width:calc(76% * var(--k,1));height:max(2px,calc(6% * var(--k,1)))}`,
-    `.glyph{width:auto;height:auto;padding:1px 3px;font:600 9px/1.1 system-ui,sans-serif;` +
-      `color:hsl(var(--hue) 20% 12%);white-space:nowrap;overflow:hidden;max-width:92%}`,
-    `.handle{width:calc(26% * var(--k,1));height:calc(26% * var(--k,1));cursor:pointer}`,
-    `.flow{width:calc(70% * var(--k,1));height:max(2px,calc(10% * var(--k,1)));opacity:var(--open,1)}`,
-    // 되풀이로 그려진 항목들은 줄바꿈하며 쌓인다.
-    `.e>.u{flex-wrap:wrap;align-content:center;justify-content:center}`,
-    `.is-selected{outline:2px solid hsl(0 0% 100%/.85);outline-offset:2px}`,
+    `.mark{width:calc(82% * var(--k,1));height:calc(82% * var(--k,1))}`,
+    `.path{width:calc(96% * var(--k,1));height:max(2px,calc(24% * var(--k,1)))}`,
+    `.glyph{width:96%;max-height:100%;padding:0 1px}`,
+    // 글자 틀: 칸보다 길면 끊지 않고 줄여 보여준다.
+    `.t{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;` +
+      `font:600 10px/1.15 system-ui,sans-serif;color:hsl(var(--hue,220) 22% 14%);text-align:center}`,
+    `.u:has(>.t){padding:0 1px}`,
+    `.handle{width:calc(62% * var(--k,1));height:calc(62% * var(--k,1));cursor:pointer}`,
+    `.flow{width:calc(92% * var(--k,1));height:max(2px,calc(36% * var(--k,1)));opacity:var(--open,1)}`,
+    `.is-selected{outline:2px solid hsl(0 0% 100%/.85);outline-offset:-2px}`,
     `.is-important::after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;` +
       `border-radius:50%;background:hsl(0 0% 100%/.9)}`,
     `@media(prefers-reduced-motion:no-preference){.flow{animation:beat var(--beat,2400ms) ease-in-out infinite}}`,
@@ -216,7 +247,7 @@ export function documentHtml(
     .map((e) => {
       const p = byId.get(e.id);
       if (!p) return '';
-      const m = measure(e.expression, cfg);
+      const m = measure(e.expression, cfg, boundsFor(e.expression, cfg, ctx));
       return entityHtml(e, { x: p.x, y: p.y, w: p.w || m.w, h: p.h || m.h }, ctx);
     })
     .join('');

@@ -11,14 +11,15 @@ async function main() {
   console.log('');
   console.log(`렌더 설정 ${report.versions.render} / 개체 ${args.count}개`);
   for (const [name, v] of Object.entries(report.views)) {
-    const x = v as { viewport: { w: number; h: number }; camera: { scale: number }; drawn: number; overlaps: number; clipped: number };
+    const x = v as { viewport: { w: number; h: number }; camera: { scale: number }; drawn: number; overlaps: number; clipped: number; inner_clipped: number };
     console.log(
-      `  ${name.padEnd(8)} ${x.viewport.w}x${x.viewport.h}  그려짐 ${x.drawn}  겹침 ${x.overlaps}  잘림 ${x.clipped}  배율 ${x.camera.scale}`,
+      `  ${name.padEnd(8)} ${x.viewport.w}x${x.viewport.h}  그려짐 ${x.drawn}  겹침 ${x.overlaps}  잘림 ${x.clipped}  속잘림 ${x.inner_clipped}  배율 ${x.camera.scale}`,
     );
   }
   console.log('');
   console.log(`겹침            ${g.overlaps.got}건  (기준 0)  ${mark(g.overlaps.got === 0)}`);
   console.log(`잘림            ${g.clipped.got}건  (기준 0)  ${mark(g.clipped.got === 0)}`);
+  console.log(`속 잘림         ${g.inner_clipped.got}건  (기준 0, 개체 안의 형태가 넘침)  ${mark(g.inner_clipped.got === 0)}`);
   console.log(`좌표 재현       ${g.coords_stable.got ? '같음' : '다름'}  ${mark(g.coords_stable.got)}`);
   console.log(`HTML 재현       ${g.html_stable.got ? '같음' : '다름'}  ${mark(g.html_stable.got)}`);
   console.log(`전부 그려짐     ${g.all_drawn.got ? '예' : '아니오'}  ${mark(g.all_drawn.got)}`);

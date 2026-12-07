@@ -151,7 +151,7 @@ export async function runRender(args: RenderArgs) {
   }));
   const ctx = { cfg: r, data: fixture.data, shape };
 
-  const boxes = measureAll(entities, r);
+  const boxes = measureAll(entities, r, ctx);
   const relations = entities.slice(1).map((e, i) => ({
     id: `rel${String(i).padStart(3, '0')}`,
     world_id: 'm2',
@@ -172,6 +172,7 @@ export async function runRender(args: RenderArgs) {
   const views: Record<string, unknown> = {};
   let overlapTotal = 0;
   let clipTotal = 0;
+  let innerClipTotal = 0;
   let htmlStable = true;
 
   try {
@@ -203,6 +204,30 @@ export async function runRender(args: RenderArgs) {
           };
         }),
       )) as Rect[];
+      // 속 잘림: 개체 안의 형태가 개체 밖으로 넘쳐 잘리는지.
+      // 개체 네모가 창 안에 있어도 그 안에서 넘치면 사람은 잘린 것을 본다.
+      const innerClipped = (await page.$$eval('.e', (nodes: Element[]) => {
+        const bad: string[] = [];
+        for (const e of nodes) {
+          const box = e.getBoundingClientRect();
+          const id = (e as HTMLElement).dataset['entity'] ?? '';
+          for (const u of Array.from(e.querySelectorAll('.u'))) {
+            const b = u.getBoundingClientRect();
+            if (b.width === 0 || b.height === 0) continue;
+            if (
+              b.left < box.left - 0.5 ||
+              b.top < box.top - 0.5 ||
+              b.right > box.right + 0.5 ||
+              b.bottom > box.bottom + 0.5
+            ) {
+              bad.push(`${id}/${(u as HTMLElement).dataset['id'] ?? '?'}`);
+              break;
+            }
+          }
+        }
+        return bad;
+      })) as string[];
+
       await page.close();
 
       // 겹침: 브라우저가 실제로 잡은 네모끼리 겹치는지.
@@ -216,6 +241,7 @@ export async function runRender(args: RenderArgs) {
           }
         }
       }
+
       // 잘림: 보는 창 밖으로 나간 개체.
       const clipped = rects
         .filter(
@@ -229,6 +255,7 @@ export async function runRender(args: RenderArgs) {
 
       overlapTotal += overlaps.length;
       clipTotal += clipped.length;
+      innerClipTotal += innerClipped.length;
       views[name] = {
         viewport,
         camera,
@@ -237,6 +264,8 @@ export async function runRender(args: RenderArgs) {
         overlap_pairs: overlaps.slice(0, 10),
         clipped: clipped.length,
         clipped_ids: clipped.slice(0, 10),
+        inner_clipped: innerClipped.length,
+        inner_clipped_ids: innerClipped.slice(0, 10),
         html_bytes: html.length,
       };
     }
@@ -256,6 +285,7 @@ export async function runRender(args: RenderArgs) {
     gates: {
       overlaps: { need: 0, got: overlapTotal },
       clipped: { need: 0, got: clipTotal },
+      inner_clipped: { need: 0, got: innerClipTotal },
       coords_stable: { need: true, got: coordsStable },
       html_stable: { need: true, got: htmlStable },
       all_drawn: { need: true, got: drawnAll },
@@ -269,6 +299,7 @@ export async function runRender(args: RenderArgs) {
   const pass =
     overlapTotal === 0 &&
     clipTotal === 0 &&
+    innerClipTotal === 0 &&
     coordsStable &&
     htmlStable &&
     drawnAll &&

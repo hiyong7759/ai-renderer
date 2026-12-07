@@ -7,7 +7,7 @@ version: render-0.1
 box:                    # 개체 하나가 차지하는 네모
   base: 96              # 기본 한 변
   min: 40
-  max: 320
+  max: 460
   per_item: 14          # 형태 항목 하나가 더하는 길이
   size_gain: 1.2        # 지각 size 가 1 일 때 더해지는 배수
 
