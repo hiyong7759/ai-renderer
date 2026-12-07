@@ -65,6 +65,30 @@ describe('M1 평가 하네스', () => {
     expect(pass).toBe(false);
   });
 
+  it('일치율이 어느 성분에서 깨지는지 가른다', async () => {
+    // 행위와 데이터 연결은 늘 같고 뼈대만 달라지는 모델을 흉내낸다.
+    // concurrency 1 로 호출 순서를 고정해 결과가 흔들리지 않게 한다.
+    const { report } = await runGen(
+      callerFrom((b, n) =>
+        shaped(b, {
+          form: Array.from({ length: (n % 3) + 1 }, (_, i) => ({
+            id: `m${i}`,
+            primitive: 'mark' as const,
+          })),
+          bind: [{ primitive_id: 'm0', path: b[0]!, channel: 'size' }],
+        }),
+      ),
+      { ...args, concurrency: 1 },
+    );
+    const byPart = report.consistency_breakdown.by_part;
+    expect(byPart['act']).toBe(1);
+    expect(byPart['binds']).toBe(1);
+    expect(byPart['tree']).toBeLessThan(1);
+    expect(byPart['form_size']).toBeLessThan(1);
+    expect(report.consistency_breakdown.cumulative['act']).toBe(1);
+    expect(report.consistency_breakdown.cumulative['all_four']).toBeLessThan(1);
+  });
+
   it('양식이 틀린 실행끼리는 같은 답으로 세지 않는다', async () => {
     const { report, pass } = await runGen(callerFrom(() => ({ nope: true })), args);
     expect(report.metrics.schema_valid_rate).toBe(0);

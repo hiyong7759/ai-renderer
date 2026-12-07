@@ -2,10 +2,11 @@
  * M1 평가: 고정 세트로 생성 안정성을 잰다.
  * 통과 기준 (SPEC 10): 스키마 유효율 ≥95%, 같은 입력 5회 핵심 구조 일치 ≥80%, 금지 어휘 0.
  */
-import { forbiddenHits, loadConfig, type ValidationIssue } from '@genesis/core';
+import { forbiddenHits, loadConfig, type Expression, type ValidationIssue } from '@genesis/core';
 import {
   bindPaths,
   coreFingerprint,
+  partFingerprints,
   describe as describeShape,
   express,
   type ExpressRequest,
@@ -51,6 +52,10 @@ interface RunRecord {
   source: string;
   first_attempt_valid: boolean;
   fingerprint: string | null;
+  /** 지문 성분별 해시. 일치율이 어느 성분에서 깨지는지 가른다. */
+  parts: Record<string, string> | null;
+  /** 구성안 원본. 모델을 다시 부르지 않고 재분석하려고 남긴다. */
+  expression: Expression | null;
   issues: ValidationIssue[];
   forbidden: string[];
   form_size: number | null;
@@ -134,6 +139,8 @@ export async function runGen(caller: ModelCaller, args: Args) {
       source: out.source,
       first_attempt_valid: Boolean(first && !first.error && first.issues.length === 0),
       fingerprint: expr ? coreFingerprint(expr) : null,
+      parts: expr ? partFingerprints(expr) : null,
+      expression: expr ?? null,
       issues: first?.issues ?? [],
       forbidden: [...hits],
       form_size: expr ? expr.form.length : null,
@@ -194,6 +201,56 @@ export async function runGen(caller: ModelCaller, args: Args) {
     ? scored.reduce((a, c) => a + (c.valid_share ?? 0), 0) / scored.length
     : 0;
 
+  // 어느 성분이 흔들리는지 가른다. 양식을 지킨 실행만 센다
+  // (양식 위반은 지문이 없어 성분도 없으므로 섞이지 않는다).
+  const modalShare = (values: string[]): number | null => {
+    if (values.length === 0) return null;
+    const counts = new Map<string, number>();
+    for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
+    return Math.max(...counts.values()) / values.length;
+  };
+
+  const meanOverKeys = (pickValue: (r: RunRecord) => string | null): number => {
+    const shares: number[] = [];
+    for (const rs of byKey.values()) {
+      const values = rs.map(pickValue).filter((v): v is string => v !== null);
+      const share = modalShare(values);
+      if (share !== null) shares.push(share);
+    }
+    return shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : 0;
+  };
+
+  const PART_KEYS = ['act', 'tree', 'binds', 'bind_paths', 'primitive_bag', 'form_size', 'interactions'];
+  const partConsistency: Record<string, number> = {};
+  for (const part of PART_KEYS) {
+    partConsistency[part] = meanOverKeys((r) => r.parts?.[part] ?? null);
+  }
+
+  // 성분을 하나씩 더해가며 일치율이 어디서 꺾이는지 본다.
+  const COMBOS: Record<string, string[]> = {
+    act: ['act'],
+    act_primitive_bag: ['act', 'primitive_bag'],
+    act_binds: ['act', 'binds'],
+    act_binds_tree: ['act', 'binds', 'tree'],
+    all_four: ['act', 'binds', 'tree', 'interactions'],
+  };
+  const cumulativeConsistency: Record<string, number> = {};
+  for (const [name, parts] of Object.entries(COMBOS)) {
+    cumulativeConsistency[name] = meanOverKeys((r) =>
+      r.parts ? parts.map((k) => r.parts![k] ?? '').join('|') : null,
+    );
+  }
+
+  // 케이스마다 항목 수가 얼마나 벌어지는지.
+  const formSpread = [...byKey.entries()]
+    .map(([key, rs]) => {
+      const sizes = rs.map((r) => r.form_size).filter((n): n is number => n !== null);
+      return sizes.length
+        ? { key, min: Math.min(...sizes), max: Math.max(...sizes), spread: Math.max(...sizes) - Math.min(...sizes) }
+        : { key, min: 0, max: 0, spread: 0 };
+    })
+    .sort((a, b) => b.spread - a.spread);
+
   const issueCounts = new Map<string, number>();
   for (const r of records) for (const i of r.issues) issueCounts.set(i.code, (issueCounts.get(i.code) ?? 0) + 1);
 
@@ -239,6 +296,12 @@ export async function runGen(caller: ModelCaller, args: Args) {
     issue_counts: Object.fromEntries([...issueCounts].sort((a, b) => b[1] - a[1])),
     act_counts: Object.fromEntries([...actCounts].sort((a, b) => b[1] - a[1])),
     proposals: records.filter((r) => r.proposal).map((r) => ({ key: r.key, name: r.proposal })),
+    consistency_breakdown: {
+      note: '양식을 지킨 실행만 센 평균 최빈 비율. 1 이면 5회가 그 성분에서 모두 같다.',
+      by_part: partConsistency,
+      cumulative: cumulativeConsistency,
+    },
+    form_spread: formSpread.slice(0, 10),
     worst_consistency: consistency.slice(0, 10),
     records,
   };

@@ -120,7 +120,18 @@ function versions(cfg: GenesisConfig) {
  * 핵심 구조 지문: 행위 + 프리미티브 중첩 구조 + 데이터 연결 + 인터랙션 종류.
  * id 이름, 지각 값, why 같은 표면 차이는 빼고 같은 뼈대인지만 본다 (M1 반복 일치율용).
  */
-export function coreFingerprint(expr: Expression): string {
+/**
+ * 지문을 이루는 네 성분. 어느 성분이 흔들리는지 따로 재려고 나눠 둔다.
+ * 키 순서는 지문 해시에 들어가므로 바꾸지 않는다.
+ */
+export interface FingerprintParts {
+  act: string;
+  tree: unknown[];
+  binds: string[];
+  interactions: string[];
+}
+
+export function fingerprintParts(expr: Expression): FingerprintParts {
   const children = (parent: string | undefined): unknown[] =>
     expr.form
       .filter((f) => f.parent === parent || (parent === undefined && f.parent === undefined))
@@ -129,14 +140,32 @@ export function coreFingerprint(expr: Expression): string {
       .sort()
       .map((s) => JSON.parse(s) as unknown);
 
-  return sha256(
-    canonical({
-      act: expr.act,
-      tree: children(undefined),
-      binds: expr.bind.map((b) => `${b.channel}:${b.path}`).sort(),
-      interactions: (expr.interactions ?? [])
-        .map((i) => `${i.gesture}:${i.effect.kind}`)
-        .sort(),
-    }),
-  ).slice(0, 16);
+  return {
+    act: expr.act,
+    tree: children(undefined),
+    binds: expr.bind.map((b) => `${b.channel}:${b.path}`).sort(),
+    interactions: (expr.interactions ?? []).map((i) => `${i.gesture}:${i.effect.kind}`).sort(),
+  };
+}
+
+export function coreFingerprint(expr: Expression): string {
+  return sha256(canonical(fingerprintParts(expr))).slice(0, 16);
+}
+
+/** 성분별 지문. 일치율이 어느 성분에서 깨지는지 가른다. */
+export function partFingerprints(expr: Expression): Record<string, string> {
+  const p = fingerprintParts(expr);
+  const h = (v: unknown) => sha256(canonical(v)).slice(0, 16);
+  return {
+    act: h(p.act),
+    tree: h(p.tree),
+    binds: h(p.binds),
+    interactions: h(p.interactions),
+    // 데이터 경로만 (어느 결로 드러낼지는 뺀다)
+    bind_paths: h(p.binds.map((b) => b.slice(b.indexOf(':') + 1)).sort()),
+    // 쓰인 그리기 단위의 多重집합 (중첩 구조는 뺀다)
+    primitive_bag: h([...expr.form.map((f) => f.primitive)].sort()),
+    // 항목 수
+    form_size: h(expr.form.length),
+  };
 }
