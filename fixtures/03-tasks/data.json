@@ -1,0 +1,195 @@
+{
+  "project": "자료 이관",
+  "me": "p3",
+  "people": [
+    {
+      "id": "p1",
+      "name": "강",
+      "role": "설계"
+    },
+    {
+      "id": "p2",
+      "name": "윤",
+      "role": "구현"
+    },
+    {
+      "id": "p3",
+      "name": "민",
+      "role": "구현"
+    },
+    {
+      "id": "p4",
+      "name": "서",
+      "role": "검수"
+    },
+    {
+      "id": "p5",
+      "name": "하",
+      "role": "조율"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "t01",
+      "name": "요구 정리",
+      "owner": "p1",
+      "status": "done",
+      "estimate_days": 1,
+      "spent_days": 0,
+      "due": "2026-12-01"
+    },
+    {
+      "id": "t02",
+      "name": "자료 구조 확정",
+      "owner": "p1",
+      "status": "done",
+      "estimate_days": 4,
+      "spent_days": 2,
+      "due": "2026-12-03"
+    },
+    {
+      "id": "t03",
+      "name": "수집기 작성",
+      "owner": "p2",
+      "status": "doing",
+      "estimate_days": 1,
+      "spent_days": 4,
+      "due": "2026-12-05"
+    },
+    {
+      "id": "t04",
+      "name": "변환 규칙",
+      "owner": "p3",
+      "status": "doing",
+      "estimate_days": 4,
+      "spent_days": 6,
+      "due": "2026-12-07"
+    },
+    {
+      "id": "t05",
+      "name": "저장소 연결",
+      "owner": "p2",
+      "status": "blocked",
+      "estimate_days": 1,
+      "spent_days": 1,
+      "due": "2026-12-09"
+    },
+    {
+      "id": "t06",
+      "name": "검증 절차",
+      "owner": "p4",
+      "status": "todo",
+      "estimate_days": 4,
+      "spent_days": 3,
+      "due": "2026-12-11"
+    },
+    {
+      "id": "t07",
+      "name": "오류 처리",
+      "owner": "p3",
+      "status": "doing",
+      "estimate_days": 1,
+      "spent_days": 5,
+      "due": "2026-12-13"
+    },
+    {
+      "id": "t08",
+      "name": "성능 점검",
+      "owner": "p2",
+      "status": "todo",
+      "estimate_days": 4,
+      "spent_days": 0,
+      "due": "2026-12-15"
+    },
+    {
+      "id": "t09",
+      "name": "문서 정리",
+      "owner": "p3",
+      "status": "blocked",
+      "estimate_days": 1,
+      "spent_days": 2,
+      "due": "2026-12-17"
+    },
+    {
+      "id": "t10",
+      "name": "인수 확인",
+      "owner": "p4",
+      "status": "todo",
+      "estimate_days": 4,
+      "spent_days": 4,
+      "due": "2026-12-19"
+    },
+    {
+      "id": "t11",
+      "name": "권한 설계",
+      "owner": "p1",
+      "status": "done",
+      "estimate_days": 1,
+      "spent_days": 6,
+      "due": "2026-12-21"
+    },
+    {
+      "id": "t12",
+      "name": "이관 준비",
+      "owner": "p5",
+      "status": "todo",
+      "estimate_days": 4,
+      "spent_days": 1,
+      "due": "2026-12-23"
+    }
+  ],
+  "deps": [
+    {
+      "from": "t01",
+      "to": "t02"
+    },
+    {
+      "from": "t02",
+      "to": "t03"
+    },
+    {
+      "from": "t02",
+      "to": "t04"
+    },
+    {
+      "from": "t03",
+      "to": "t05"
+    },
+    {
+      "from": "t04",
+      "to": "t05"
+    },
+    {
+      "from": "t05",
+      "to": "t06"
+    },
+    {
+      "from": "t05",
+      "to": "t07"
+    },
+    {
+      "from": "t06",
+      "to": "t10"
+    },
+    {
+      "from": "t07",
+      "to": "t08"
+    },
+    {
+      "from": "t08",
+      "to": "t09"
+    },
+    {
+      "from": "t09",
+      "to": "t10"
+    },
+    {
+      "from": "t11",
+      "to": "t05"
+    },
+    {
+      "from": "t10",
+      "to": "t12"
+    }
+  ]
+}

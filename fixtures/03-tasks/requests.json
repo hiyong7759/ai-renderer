@@ -1,0 +1,30 @@
+{
+  "data_kind": "relation",
+  "requests": [
+    {
+      "id": "r1",
+      "utterance": "막힌 곳이 어디야",
+      "act_hint": "find"
+    },
+    {
+      "id": "r2",
+      "utterance": "내 일만 보여줘",
+      "act_hint": "hold"
+    },
+    {
+      "id": "r3",
+      "utterance": "이거 끝나려면 뭐가 먼저 끝나야 해",
+      "act_hint": "find"
+    },
+    {
+      "id": "r4",
+      "utterance": "누가 제일 많이 들고 있어",
+      "act_hint": "compare"
+    },
+    {
+      "id": "r5",
+      "utterance": "늦어질 것 같은 게 있어?",
+      "act_hint": "warn"
+    }
+  ]
+}

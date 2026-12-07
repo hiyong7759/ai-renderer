@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import type { Expression } from '@genesis/core';
+import type { ModelCaller } from '@genesis/express';
+import { runGen } from '../src/gen.js';
+
+const args = { biomes: ['phone_quick'], repeat: 3, cases: ['01-spend'], concurrency: 2, out: 'out/eval' };
+
+function shaped(binds: string[], extra: Partial<Expression> = {}): Expression {
+  return {
+    act: 'gauge',
+    why: '쌓인 정도를 한눈에 가늠하기 위해',
+    form: [
+      { id: 'floor', primitive: 'region', material: 'ground' },
+      { id: 'heap', primitive: 'mark', parent: 'floor', material: 'ground' },
+    ],
+    perception: { size: 0.6 },
+    bind: [{ primitive_id: 'heap', path: binds[0]!, channel: 'size' }],
+    genes_used: [],
+    ...extra,
+  };
+}
+
+function callerFrom(fn: (binds: string[], n: number) => unknown): ModelCaller {
+  let n = 0;
+  return async (call) => {
+    const payload = JSON.parse(call.messages[0]!.content.split('\n\n이전 출력')[0]!);
+    return {
+      tool_input: fn(payload.binds as string[], n++),
+      stop_reason: 'tool_use',
+      usage: { input_tokens: 100, output_tokens: 50 },
+      model_id: 'stub',
+    };
+  };
+}
+
+describe('M1 평가 하네스', () => {
+  it('고정 세트를 입력 수 × 반복 수만큼 돈다', async () => {
+    const { report } = await runGen(callerFrom((b) => shaped(b)), args);
+    expect(report.totals.units).toBe(5);
+    expect(report.totals.runs).toBe(15);
+  });
+
+  it('같은 출력이면 유효율·일치율이 1', async () => {
+    const { report, pass } = await runGen(callerFrom((b) => shaped(b)), args);
+    expect(report.metrics.schema_valid_rate).toBe(1);
+    expect(report.metrics.repeat_consistency).toBe(1);
+    expect(report.metrics.forbidden_hits).toBe(0);
+    expect(pass).toBe(true);
+  });
+
+  it('매번 뼈대가 달라지면 일치율이 떨어지고 미달 처리된다', async () => {
+    const { report, pass } = await runGen(
+      callerFrom((b, n) =>
+        shaped(b, {
+          form: Array.from({ length: (n % 3) + 1 }, (_, i) => ({
+            id: `m${i}`,
+            primitive: 'mark' as const,
+          })),
+          bind: [{ primitive_id: 'm0', path: b[0]!, channel: 'size' }],
+        }),
+      ),
+      args,
+    );
+    expect(report.metrics.repeat_consistency).toBeLessThan(0.8);
+    expect(pass).toBe(false);
+  });
+
+  it('금지 어휘가 나오면 세어서 미달 처리된다', async () => {
+    const { report, pass } = await runGen(
+      callerFrom((b) => shaped(b, { why: '지출을 카드로 묶어 보여준다' })),
+      args,
+    );
+    expect(report.metrics.forbidden_hits).toBeGreaterThan(0);
+    expect(pass).toBe(false);
+  });
+
+  it('첫 시도 유효율과 재시도 후 성공률을 따로 센다', async () => {
+    const { report } = await runGen(
+      async (call) => {
+        const content = call.messages[0]!.content;
+        const payload = JSON.parse(content.split('\n\n이전 출력')[0]!);
+        const retry = content.includes('이전 출력');
+        return {
+          tool_input: retry ? shaped(payload.binds) : shaped(payload.binds, { act: 'render' }),
+          stop_reason: 'tool_use',
+          usage: null,
+          model_id: 'stub',
+        };
+      },
+      args,
+    );
+    expect(report.metrics.schema_valid_rate).toBeLessThan(1);
+    expect(report.metrics.final_ok_rate).toBe(1);
+    expect(report.issue_counts['act']).toBeGreaterThan(0);
+  });
+
+  it('없는 기후대를 부르면 멈춘다', async () => {
+    await expect(
+      runGen(callerFrom((b) => shaped(b)), { ...args, biomes: ['없는기후'] }),
+    ).rejects.toThrow();
+  });
+
+  it('모델에 넘어가는 입력에 데이터 값이 없다', async () => {
+    let seen = '';
+    await runGen(
+      async (call) => {
+        seen += call.messages[0]!.content;
+        const payload = JSON.parse(call.messages[0]!.content);
+        return {
+          tool_input: shaped(payload.binds),
+          stop_reason: 'tool_use',
+          usage: null,
+          model_id: 'stub',
+        };
+      },
+      { ...args, repeat: 1 },
+    );
+    expect(seen).not.toContain('식비');
+    expect(seen).not.toContain('230000');
+    expect(seen).toContain('items[].amount');
+  });
+});

@@ -1,0 +1,164 @@
+import { describe, expect, it } from 'vitest';
+import { forbiddenHits, loadConfig, type Expression } from '@genesis/core';
+import { buildSystemPrompt, buildUserMessage, toolInputSchema } from '../src/prompt.js';
+import { coreFingerprint, express } from '../src/express.js';
+import type { ModelCaller } from '../src/client.js';
+
+const cfg = loadConfig();
+const binds = ['total', 'items[].amount', 'items[].name'];
+
+const good: Expression = {
+  act: 'gauge',
+  why: '무엇이 가장 크게 쌓였는지 한눈에 가늠하기 위해',
+  form: [
+    { id: 'floor', primitive: 'region', material: 'ground', shape: 'soft' },
+    { id: 'heap', primitive: 'mark', parent: 'floor', material: 'ground' },
+    { id: 'label', primitive: 'glyph', parent: 'heap' },
+  ],
+  perception: { size: 0.7, emphasis: 0.6 },
+  bind: [
+    { primitive_id: 'heap', path: 'items[].amount', channel: 'size' },
+    { primitive_id: 'label', path: 'items[].name', channel: 'text' },
+  ],
+  genes_used: [],
+};
+
+function callerOf(...outputs: unknown[]): ModelCaller {
+  let i = 0;
+  return async () => ({
+    tool_input: outputs[Math.min(i++, outputs.length - 1)],
+    stop_reason: 'tool_use',
+    usage: { input_tokens: 10, output_tokens: 20 },
+    model_id: 'stub',
+  });
+}
+
+const req = {
+  act_hint: 'gauge',
+  data_shape: { root: 'object' as const, nodes: [], truncated: false },
+  binds,
+  environment: { device: 0, space_room: 0.2 },
+  parents: [],
+  adapt_axes: [],
+};
+
+describe('발현 흐름', () => {
+  it('유효한 출력은 그대로 받는다', async () => {
+    const out = await express(cfg, callerOf(good), req);
+    expect(out.ok).toBe(true);
+    expect(out.source).toBe('model');
+    expect(out.attempts).toHaveLength(1);
+  });
+
+  it('처음 틀리면 오류를 붙여 한 번 다시 묻는다', async () => {
+    const out = await express(cfg, callerOf({ ...good, act: 'render' }, good), req);
+    expect(out.source).toBe('retry');
+    expect(out.attempts).toHaveLength(2);
+    expect(out.attempts[0]!.issues[0]!.code).toBe('act');
+  });
+
+  it('두 번 틀리고 부모가 있으면 부모 형태를 변이 없이 쓴다', async () => {
+    const out = await express(cfg, callerOf({ nope: 1 }), {
+      ...req,
+      parents: [{ gene_id: 'g0000000000000001', act: 'gauge', form_spec: { ...good, genes_used: undefined } }],
+    });
+    expect(out.source).toBe('fallback_parent');
+    expect(out.fallback).toBe('parent_form');
+    expect(out.expression!.genes_used).toEqual(['g0000000000000001']);
+  });
+
+  it('부모도 없으면 실패를 숨기지 않는다', async () => {
+    const out = await express(cfg, callerOf({ nope: 1 }), req);
+    expect(out.ok).toBe(false);
+    expect(out.source).toBe('none');
+    expect(out.expression).toBeNull();
+  });
+
+  it('모델 호출 오류도 시도 기록에 남는다', async () => {
+    const out = await express(cfg, async () => {
+      throw new Error('보내기 실패');
+    }, req);
+    expect(out.ok).toBe(false);
+    expect(out.attempts.every((a) => a.error)).toBe(true);
+  });
+
+  it('족보용 버전이 모두 실려 나온다', async () => {
+    const out = await express(cfg, callerOf(good), req);
+    expect(out.model_id).toBe(cfg.principles.model.expression_model);
+    expect(out.prompt_version).toBe(cfg.principles.model.prompt_version);
+    expect(out.ideal_version).toBe(cfg.ideal.version);
+    expect(out.element_version).toBe(cfg.elements.version);
+  });
+});
+
+describe('핵심 구조 지문', () => {
+  it('id 이름과 지각 값이 달라도 같은 뼈대면 같다', () => {
+    const renamed: Expression = {
+      ...good,
+      why: '다른 설명',
+      perception: { size: 0.2 },
+      form: [
+        { id: 'a', primitive: 'region', material: 'water' },
+        { id: 'b', primitive: 'mark', parent: 'a' },
+        { id: 'c', primitive: 'glyph', parent: 'b' },
+      ],
+      bind: [
+        { primitive_id: 'b', path: 'items[].amount', channel: 'size' },
+        { primitive_id: 'c', path: 'items[].name', channel: 'text' },
+      ],
+    };
+    expect(coreFingerprint(renamed)).toBe(coreFingerprint(good));
+  });
+
+  it('중첩 구조가 달라지면 달라진다', () => {
+    const flat: Expression = {
+      ...good,
+      form: [
+        { id: 'floor', primitive: 'region' },
+        { id: 'heap', primitive: 'mark' },
+        { id: 'label', primitive: 'glyph' },
+      ],
+    };
+    expect(coreFingerprint(flat)).not.toBe(coreFingerprint(good));
+  });
+
+  it('데이터 연결이 달라지면 달라진다', () => {
+    const other: Expression = {
+      ...good,
+      bind: [{ primitive_id: 'heap', path: 'total', channel: 'size' }],
+    };
+    expect(coreFingerprint(other)).not.toBe(coreFingerprint(good));
+  });
+});
+
+describe('프롬프트', () => {
+  it('이상향과 원소가 시스템 프롬프트에 들어간다', () => {
+    const s = buildSystemPrompt(cfg);
+    for (const a of cfg.elements.acts) expect(s).toContain(a);
+    for (const p of cfg.elements.primitives) expect(s).toContain(p);
+    expect(s).toContain(cfg.ideal.version);
+  });
+
+  it('금지 어휘는 금지 목록 줄에서만 나온다', () => {
+    const lines = buildSystemPrompt(cfg).split('\n');
+    const guard = lines.filter((l) => !l.startsWith('- 다음 낱말은 쓰지 않는다'));
+    for (const line of guard) {
+      expect(forbiddenHits(line, cfg.elements.forbidden), line).toEqual([]);
+    }
+  });
+
+  it('사용자 메시지는 SPEC 5.2 의 키를 담는다', () => {
+    const msg = JSON.parse(buildUserMessage({ ...req, utterance: '어디에 제일 많이 썼어?' }));
+    expect(Object.keys(msg).sort()).toEqual(
+      ['act_hint', 'adapt_axes', 'binds', 'data_shape', 'environment', 'parents', 'utterance'].sort(),
+    );
+  });
+
+  it('도구 입력 스키마에서 메타 키를 떼어낸다', () => {
+    const s = toolInputSchema(cfg.expressionSchema);
+    expect(s['$schema']).toBeUndefined();
+    expect(s['$id']).toBeUndefined();
+    expect(s['type']).toBe('object');
+    expect(s['$defs']).toBeDefined();
+  });
+});

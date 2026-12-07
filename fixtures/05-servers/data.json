@@ -1,0 +1,126 @@
+{
+  "cluster": "이관 처리",
+  "checked_at": "2026-12-07T09:00:00+09:00",
+  "servers": [
+    {
+      "id": "s01",
+      "name": "노드-01",
+      "role": "수집",
+      "cpu": 17,
+      "mem": 31,
+      "disk": 45,
+      "uptime_days": 100,
+      "status": "ok",
+      "last_error": null,
+      "requests_per_min": 120
+    },
+    {
+      "id": "s02",
+      "name": "노드-02",
+      "role": "변환",
+      "cpu": 26,
+      "mem": 44,
+      "disk": 52,
+      "uptime_days": 89,
+      "status": "ok",
+      "last_error": null,
+      "requests_per_min": 157
+    },
+    {
+      "id": "s03",
+      "name": "노드-03",
+      "role": "저장",
+      "cpu": 35,
+      "mem": 57,
+      "disk": 59,
+      "uptime_days": 78,
+      "status": "ok",
+      "last_error": null,
+      "requests_per_min": 194
+    },
+    {
+      "id": "s04",
+      "name": "노드-04",
+      "role": "전달",
+      "cpu": 44,
+      "mem": 70,
+      "disk": 66,
+      "uptime_days": 67,
+      "status": "ok",
+      "last_error": null,
+      "requests_per_min": 231
+    },
+    {
+      "id": "s05",
+      "name": "노드-05",
+      "role": "수집",
+      "cpu": 53,
+      "mem": 83,
+      "disk": 73,
+      "uptime_days": 96,
+      "status": "ok",
+      "last_error": null,
+      "requests_per_min": 268
+    },
+    {
+      "id": "s06",
+      "name": "노드-06",
+      "role": "변환",
+      "cpu": 62,
+      "mem": 96,
+      "disk": 80,
+      "uptime_days": 85,
+      "status": "ok",
+      "last_error": null,
+      "requests_per_min": 305
+    },
+    {
+      "id": "s07",
+      "name": "노드-07",
+      "role": "저장",
+      "cpu": 71,
+      "mem": 9,
+      "disk": 87,
+      "uptime_days": 74,
+      "status": "down",
+      "last_error": "저장 공간 부족",
+      "requests_per_min": 342
+    },
+    {
+      "id": "s08",
+      "name": "노드-08",
+      "role": "전달",
+      "cpu": 80,
+      "mem": 22,
+      "disk": 94,
+      "uptime_days": 63,
+      "status": "warn",
+      "last_error": "저장 공간 부족",
+      "requests_per_min": 379
+    },
+    {
+      "id": "s09",
+      "name": "노드-09",
+      "role": "수집",
+      "cpu": 89,
+      "mem": 35,
+      "disk": 1,
+      "uptime_days": 92,
+      "status": "warn",
+      "last_error": "응답 없음",
+      "requests_per_min": 416
+    },
+    {
+      "id": "s10",
+      "name": "노드-10",
+      "role": "변환",
+      "cpu": 98,
+      "mem": 48,
+      "disk": 8,
+      "uptime_days": 81,
+      "status": "warn",
+      "last_error": "응답 없음",
+      "requests_per_min": 453
+    }
+  ]
+}

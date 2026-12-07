@@ -1,0 +1,30 @@
+{
+  "data_kind": "text",
+  "requests": [
+    {
+      "id": "r1",
+      "utterance": "결정된 것만 보여줘",
+      "act_hint": "hold"
+    },
+    {
+      "id": "r2",
+      "utterance": "아직 안 풀린 게 뭐야",
+      "act_hint": "find"
+    },
+    {
+      "id": "r3",
+      "utterance": "최근에 말이 길어진 자리가 어디야",
+      "act_hint": "gauge"
+    },
+    {
+      "id": "r4",
+      "utterance": "지난번이랑 이번 자리 뭐가 달라졌어",
+      "act_hint": "compare"
+    },
+    {
+      "id": "r5",
+      "utterance": "이 얘기 어디서 처음 나왔어",
+      "act_hint": "open"
+    }
+  ]
+}

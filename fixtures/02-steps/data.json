@@ -1,0 +1,616 @@
+{
+  "period": {
+    "from": "2026-09-01",
+    "to": "2026-11-30"
+  },
+  "goal_per_day": 8000,
+  "days": [
+    {
+      "date": "2026-09-01",
+      "steps": 7200,
+      "active_minutes": 65,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-02",
+      "steps": 7509,
+      "active_minutes": 68,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-03",
+      "steps": 7811,
+      "active_minutes": 71,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-04",
+      "steps": 8100,
+      "active_minutes": 73,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-05",
+      "steps": 8367,
+      "active_minutes": 76,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-06",
+      "steps": 10760,
+      "active_minutes": 97,
+      "weekend": true
+    },
+    {
+      "date": "2026-09-07",
+      "steps": 11020,
+      "active_minutes": 100,
+      "weekend": true
+    },
+    {
+      "date": "2026-09-08",
+      "steps": 8988,
+      "active_minutes": 81,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-09",
+      "steps": 9119,
+      "active_minutes": 82,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-10",
+      "steps": 9206,
+      "active_minutes": 83,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-11",
+      "steps": 9249,
+      "active_minutes": 84,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-12",
+      "steps": 9247,
+      "active_minutes": 84,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-13",
+      "steps": 11500,
+      "active_minutes": 104,
+      "weekend": true
+    },
+    {
+      "date": "2026-09-14",
+      "steps": 11388,
+      "active_minutes": 103,
+      "weekend": true
+    },
+    {
+      "date": "2026-09-15",
+      "steps": 8981,
+      "active_minutes": 81,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-16",
+      "steps": 8815,
+      "active_minutes": 80,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-17",
+      "steps": 8619,
+      "active_minutes": 78,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-18",
+      "steps": 8396,
+      "active_minutes": 76,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-19",
+      "steps": 8155,
+      "active_minutes": 74,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-20",
+      "steps": 9875,
+      "active_minutes": 89,
+      "weekend": true
+    },
+    {
+      "date": "2026-09-21",
+      "steps": 9550,
+      "active_minutes": 86,
+      "weekend": true
+    },
+    {
+      "date": "2026-09-22",
+      "steps": 7381,
+      "active_minutes": 67,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-23",
+      "steps": 7131,
+      "active_minutes": 64,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-24",
+      "steps": 6897,
+      "active_minutes": 62,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-25",
+      "steps": 6685,
+      "active_minutes": 60,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-26",
+      "steps": 6500,
+      "active_minutes": 59,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-27",
+      "steps": 7937,
+      "active_minutes": 72,
+      "weekend": true
+    },
+    {
+      "date": "2026-09-28",
+      "steps": 7795,
+      "active_minutes": 70,
+      "weekend": true
+    },
+    {
+      "date": "2026-09-29",
+      "steps": 6164,
+      "active_minutes": 56,
+      "weekend": false
+    },
+    {
+      "date": "2026-09-30",
+      "steps": 6135,
+      "active_minutes": 55,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-01",
+      "steps": 6152,
+      "active_minutes": 55,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-02",
+      "steps": 6213,
+      "active_minutes": 56,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-03",
+      "steps": 6319,
+      "active_minutes": 57,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-04",
+      "steps": 8085,
+      "active_minutes": 73,
+      "weekend": true
+    },
+    {
+      "date": "2026-10-05",
+      "steps": 2911,
+      "active_minutes": 26,
+      "weekend": true
+    },
+    {
+      "date": "2026-10-06",
+      "steps": 2406,
+      "active_minutes": 21,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-07",
+      "steps": 2495,
+      "active_minutes": 22,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-08",
+      "steps": 2592,
+      "active_minutes": 23,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-09",
+      "steps": 2695,
+      "active_minutes": 24,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-10",
+      "steps": 2802,
+      "active_minutes": 25,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-11",
+      "steps": 3639,
+      "active_minutes": 33,
+      "weekend": true
+    },
+    {
+      "date": "2026-10-12",
+      "steps": 10782,
+      "active_minutes": 98,
+      "weekend": true
+    },
+    {
+      "date": "2026-10-13",
+      "steps": 8923,
+      "active_minutes": 81,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-14",
+      "steps": 9203,
+      "active_minutes": 83,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-15",
+      "steps": 9460,
+      "active_minutes": 86,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-16",
+      "steps": 9688,
+      "active_minutes": 88,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-17",
+      "steps": 9882,
+      "active_minutes": 89,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-18",
+      "steps": 12546,
+      "active_minutes": 114,
+      "weekend": true
+    },
+    {
+      "date": "2026-10-19",
+      "steps": 12688,
+      "active_minutes": 115,
+      "weekend": true
+    },
+    {
+      "date": "2026-10-20",
+      "steps": 10219,
+      "active_minutes": 92,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-21",
+      "steps": 10243,
+      "active_minutes": 93,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-22",
+      "steps": 10222,
+      "active_minutes": 92,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-23",
+      "steps": 10157,
+      "active_minutes": 92,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-24",
+      "steps": 10051,
+      "active_minutes": 91,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-25",
+      "steps": 12382,
+      "active_minutes": 112,
+      "weekend": true
+    },
+    {
+      "date": "2026-10-26",
+      "steps": 12158,
+      "active_minutes": 110,
+      "weekend": true
+    },
+    {
+      "date": "2026-10-27",
+      "steps": 9519,
+      "active_minutes": 86,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-28",
+      "steps": 9287,
+      "active_minutes": 84,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-29",
+      "steps": 9040,
+      "active_minutes": 82,
+      "weekend": false
+    },
+    {
+      "date": "2026-10-30",
+      "steps": 8782,
+      "active_minutes": 79,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-01",
+      "steps": 8522,
+      "active_minutes": 77,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-02",
+      "steps": 10332,
+      "active_minutes": 93,
+      "weekend": true
+    },
+    {
+      "date": "2026-11-03",
+      "steps": 10027,
+      "active_minutes": 91,
+      "weekend": true
+    },
+    {
+      "date": "2026-11-04",
+      "steps": 7795,
+      "active_minutes": 70,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-05",
+      "steps": 7594,
+      "active_minutes": 69,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-06",
+      "steps": 7423,
+      "active_minutes": 67,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-07",
+      "steps": 7287,
+      "active_minutes": 66,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-08",
+      "steps": 7190,
+      "active_minutes": 65,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-09",
+      "steps": 8920,
+      "active_minutes": 81,
+      "weekend": true
+    },
+    {
+      "date": "2026-11-10",
+      "steps": 8908,
+      "active_minutes": 80,
+      "weekend": true
+    },
+    {
+      "date": "2026-11-11",
+      "steps": 7162,
+      "active_minutes": 65,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-12",
+      "steps": 7242,
+      "active_minutes": 65,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-13",
+      "steps": 7366,
+      "active_minutes": 66,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-14",
+      "steps": 7531,
+      "active_minutes": 68,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-15",
+      "steps": 7733,
+      "active_minutes": 70,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-16",
+      "steps": 9961,
+      "active_minutes": 90,
+      "weekend": true
+    },
+    {
+      "date": "2026-11-17",
+      "steps": 10290,
+      "active_minutes": 93,
+      "weekend": true
+    },
+    {
+      "date": "2026-11-18",
+      "steps": 8517,
+      "active_minutes": 77,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-19",
+      "steps": 8818,
+      "active_minutes": 80,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-20",
+      "steps": 9126,
+      "active_minutes": 82,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-21",
+      "steps": 9436,
+      "active_minutes": 85,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-22",
+      "steps": 9741,
+      "active_minutes": 88,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-23",
+      "steps": 12540,
+      "active_minutes": 114,
+      "weekend": true
+    },
+    {
+      "date": "2026-11-24",
+      "steps": 12879,
+      "active_minutes": 117,
+      "weekend": true
+    },
+    {
+      "date": "2026-11-25",
+      "steps": 10549,
+      "active_minutes": 95,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-26",
+      "steps": 10763,
+      "active_minutes": 97,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-27",
+      "steps": 10941,
+      "active_minutes": 99,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-28",
+      "steps": 11079,
+      "active_minutes": 100,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-29",
+      "steps": 11174,
+      "active_minutes": 101,
+      "weekend": false
+    },
+    {
+      "date": "2026-11-30",
+      "steps": 14031,
+      "active_minutes": 127,
+      "weekend": true
+    }
+  ],
+  "weeks": [
+    {
+      "week": 1,
+      "total": 60767,
+      "avg": 8681
+    },
+    {
+      "week": 2,
+      "total": 68697,
+      "avg": 9813
+    },
+    {
+      "week": 3,
+      "total": 62391,
+      "avg": 8913
+    },
+    {
+      "week": 4,
+      "total": 50326,
+      "avg": 7189
+    },
+    {
+      "week": 5,
+      "total": 41979,
+      "avg": 5997
+    },
+    {
+      "week": 6,
+      "total": 27411,
+      "avg": 3915
+    },
+    {
+      "week": 7,
+      "total": 72390,
+      "avg": 10341
+    },
+    {
+      "week": 8,
+      "total": 75432,
+      "avg": 10776
+    },
+    {
+      "week": 9,
+      "total": 65509,
+      "avg": 9358
+    },
+    {
+      "week": 10,
+      "total": 55117,
+      "avg": 7873
+    },
+    {
+      "week": 11,
+      "total": 57285,
+      "avg": 8183
+    },
+    {
+      "week": 12,
+      "total": 71057,
+      "avg": 10151
+    },
+    {
+      "week": 13,
+      "total": 68537,
+      "avg": 11422
+    }
+  ]
+}

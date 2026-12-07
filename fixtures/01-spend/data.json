@@ -1,0 +1,168 @@
+{
+  "month": "2026-11",
+  "budget": 2600000,
+  "total": 6498000,
+  "last_month_total": 6357540,
+  "items": [
+    {
+      "id": "c01",
+      "name": "식비",
+      "amount": 230000,
+      "last_month": 184000,
+      "count": 1,
+      "fixed": false
+    },
+    {
+      "id": "c02",
+      "name": "교통",
+      "amount": 197000,
+      "last_month": 177300,
+      "count": 4,
+      "fixed": false
+    },
+    {
+      "id": "c03",
+      "name": "주거",
+      "amount": 171000,
+      "last_month": 171000,
+      "count": 7,
+      "fixed": true
+    },
+    {
+      "id": "c04",
+      "name": "통신",
+      "amount": 138000,
+      "last_month": 151800,
+      "count": 1,
+      "fixed": true
+    },
+    {
+      "id": "c05",
+      "name": "의료",
+      "amount": 112000,
+      "last_month": 134400,
+      "count": 4,
+      "fixed": false
+    },
+    {
+      "id": "c06",
+      "name": "의류",
+      "amount": 79000,
+      "last_month": 69520,
+      "count": 7,
+      "fixed": false
+    },
+    {
+      "id": "c07",
+      "name": "문화",
+      "amount": 53000,
+      "last_month": 51940,
+      "count": 1,
+      "fixed": false
+    },
+    {
+      "id": "c08",
+      "name": "교육",
+      "amount": 40000,
+      "last_month": 43200,
+      "count": 4,
+      "fixed": false
+    },
+    {
+      "id": "c09",
+      "name": "경조사",
+      "amount": 24000,
+      "last_month": 28320,
+      "count": 7,
+      "fixed": false
+    },
+    {
+      "id": "c10",
+      "name": "생활용품",
+      "amount": 301000,
+      "last_month": 258860,
+      "count": 1,
+      "fixed": false
+    },
+    {
+      "id": "c11",
+      "name": "반려",
+      "amount": 315000,
+      "last_month": 302400,
+      "count": 4,
+      "fixed": false
+    },
+    {
+      "id": "c12",
+      "name": "운동",
+      "amount": 382000,
+      "last_month": 404920,
+      "count": 7,
+      "fixed": false
+    },
+    {
+      "id": "c13",
+      "name": "구독",
+      "amount": 416000,
+      "last_month": 482560,
+      "count": 1,
+      "fixed": true
+    },
+    {
+      "id": "c14",
+      "name": "카페",
+      "amount": 430000,
+      "last_month": 361200,
+      "count": 4,
+      "fixed": false
+    },
+    {
+      "id": "c15",
+      "name": "배달",
+      "amount": 477000,
+      "last_month": 448380,
+      "count": 7,
+      "fixed": false
+    },
+    {
+      "id": "c16",
+      "name": "장보기",
+      "amount": 531000,
+      "last_month": 552240,
+      "count": 1,
+      "fixed": false
+    },
+    {
+      "id": "c17",
+      "name": "외식",
+      "amount": 598000,
+      "last_month": 681720,
+      "count": 4,
+      "fixed": false
+    },
+    {
+      "id": "c18",
+      "name": "주유",
+      "amount": 612000,
+      "last_month": 501840,
+      "count": 7,
+      "fixed": false
+    },
+    {
+      "id": "c19",
+      "name": "세금",
+      "amount": 679000,
+      "last_month": 624680,
+      "count": 1,
+      "fixed": true
+    },
+    {
+      "id": "c20",
+      "name": "기타",
+      "amount": 713000,
+      "last_month": 727260,
+      "count": 4,
+      "fixed": false
+    }
+  ]
+}

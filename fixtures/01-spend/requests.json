@@ -1,0 +1,30 @@
+{
+  "data_kind": "quantity",
+  "requests": [
+    {
+      "id": "r1",
+      "utterance": "어디에 제일 많이 썼어?",
+      "act_hint": "gauge"
+    },
+    {
+      "id": "r2",
+      "utterance": "지난달이랑 비교해줘",
+      "act_hint": "compare"
+    },
+    {
+      "id": "r3",
+      "utterance": "줄일 데가 어디야",
+      "act_hint": "find"
+    },
+    {
+      "id": "r4",
+      "utterance": "남은 돈 얼마나 돼",
+      "act_hint": "gauge"
+    },
+    {
+      "id": "r5",
+      "utterance": "매달 꼭 나가는 것만 모아줘",
+      "act_hint": "hold"
+    }
+  ]
+}

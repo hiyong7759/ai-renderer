@@ -1,0 +1,112 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parse as parseYaml } from 'yaml';
+
+/** 파라미터·어휘·프롬프트·모델 ID는 코드에 두지 않고 여기서 읽는다 (CLAUDE.md 11). */
+
+export interface Elements {
+  version: string;
+  acts: string[];
+  primitives: string[];
+  perception: string[];
+  materials: string[];
+  relations: string[];
+  forbidden: string[];
+}
+
+export interface Principles {
+  version: string;
+  model: {
+    expression_model: string;
+    judge_model: string;
+    temperature: number;
+    prompt_version: string;
+    max_retries: number;
+    max_output_tokens: number;
+  };
+  express: {
+    max_bind_paths: number;
+    max_shape_depth: number;
+    scan_array_items: number;
+  };
+  environment_axes: string[];
+  adapt: Record<string, unknown>;
+  competition: { capacity: Record<string, number>; min_scale: number };
+  propagation: { decay: number; threshold: number; max_hops: number };
+  inheritance: { w_env: number; w_rel: number; tie_break: string[] };
+  mutation: { threshold: number };
+  forgetting: {
+    tau_hours: number;
+    boost: number;
+    extinct_threshold: number;
+    extinct_after_hours: number;
+  };
+  observation: { observe_debounce_ms: number; influence_threshold: number };
+}
+
+export interface Ideal {
+  version: string;
+  body: string;
+}
+
+export interface Personas {
+  version: string;
+  personas: { id: string; desc: string }[];
+}
+
+export interface Biomes {
+  version: string;
+  biomes: Record<string, Record<string, number | string>>;
+}
+
+export interface GenesisConfig {
+  root: string;
+  ideal: Ideal;
+  elements: Elements;
+  principles: Principles;
+  personas: Personas;
+  biomes: Biomes;
+  expressionSchema: Record<string, unknown>;
+}
+
+export function repoRoot(): string {
+  if (process.env['GENESIS_ROOT']) return resolve(process.env['GENESIS_ROOT']);
+  return resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+}
+
+/** --- 로 감싼 앞머리에서 version을 읽고 본문을 돌려준다. */
+export function parseIdeal(raw: string): Ideal {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(raw);
+  if (!m) throw new Error('ideal.md: 앞머리(version)가 없다');
+  const front = parseYaml(m[1]!) as { version?: string };
+  if (!front?.version) throw new Error('ideal.md: version 누락');
+  return { version: front.version, body: raw.slice(m[0].length).trim() };
+}
+
+function readYaml<T>(path: string, label: string): T {
+  const parsed = parseYaml(readFileSync(path, 'utf8')) as T & { version?: string };
+  if (!parsed || typeof parsed !== 'object' || !parsed.version) {
+    throw new Error(`${label}: version 누락`);
+  }
+  return parsed;
+}
+
+let cached: GenesisConfig | null = null;
+
+export function loadConfig(root = repoRoot(), useCache = true): GenesisConfig {
+  if (useCache && cached && cached.root === root) return cached;
+  const cfg: GenesisConfig = {
+    root,
+    ideal: parseIdeal(readFileSync(join(root, 'config', 'ideal.md'), 'utf8')),
+    elements: readYaml<Elements>(join(root, 'config', 'elements.yaml'), 'elements.yaml'),
+    principles: readYaml<Principles>(join(root, 'config', 'principles.yaml'), 'principles.yaml'),
+    personas: readYaml<Personas>(join(root, 'config', 'personas.yaml'), 'personas.yaml'),
+    biomes: readYaml<Biomes>(join(root, 'config', 'biomes.yaml'), 'biomes.yaml'),
+    expressionSchema: JSON.parse(
+      readFileSync(join(root, 'schema', 'expression.schema.json'), 'utf8'),
+    ) as Record<string, unknown>,
+  };
+  if (useCache) cached = cfg;
+  return cfg;
+}

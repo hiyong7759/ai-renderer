@@ -1,0 +1,30 @@
+{
+  "data_kind": "state",
+  "requests": [
+    {
+      "id": "r1",
+      "utterance": "위험한 거 있어?",
+      "act_hint": "warn"
+    },
+    {
+      "id": "r2",
+      "utterance": "전체 상황 어때",
+      "act_hint": "gauge"
+    },
+    {
+      "id": "r3",
+      "utterance": "멈춘 게 뭐야",
+      "act_hint": "find"
+    },
+    {
+      "id": "r4",
+      "utterance": "자리 부족한 쪽부터 보여줘",
+      "act_hint": "compare"
+    },
+    {
+      "id": "r5",
+      "utterance": "지금 들어가도 되는 상태야?",
+      "act_hint": "wait"
+    }
+  ]
+}

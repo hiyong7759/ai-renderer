@@ -1,0 +1,26 @@
+{
+  "note": "기후대별 환경 벡터. data_kind 는 각 fixture 의 requests.json 에서, cycle_phase 는 여기 기본값을 쓴다.",
+  "environments": {
+    "phone_quick": {
+      "device": 0.0,
+      "space_room": 0.2,
+      "view_distance": 0.3,
+      "cycle_phase": 0.5,
+      "purpose": "check"
+    },
+    "desktop_deep": {
+      "device": 1.0,
+      "space_room": 0.9,
+      "view_distance": 0.6,
+      "cycle_phase": 0.5,
+      "purpose": "analyze"
+    },
+    "extreme": {
+      "device": 0.0,
+      "space_room": 0.05,
+      "view_distance": 0.9,
+      "cycle_phase": 0.95,
+      "purpose": "check"
+    }
+  }
+}
