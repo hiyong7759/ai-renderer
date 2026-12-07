@@ -9,7 +9,8 @@
   "scripts": {
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "eval:gen": "tsx packages/eval/src/cli.ts"
+    "eval:gen": "tsx packages/eval/src/cli.ts",
+    "eval:why": "tsx packages/eval/src/analyze.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
