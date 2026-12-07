@@ -16,6 +16,7 @@ import type { Expression, GenesisConfig, ValidationIssue } from '@genesis/core';
 import { forbiddenHits, loadConfig } from '@genesis/core';
 import {
   bindPaths,
+  coreFingerprint,
   describe as describeShape,
   express,
   type ExpressRequest,
@@ -61,6 +62,20 @@ export function treeEdges(expr: Expression): string[] {
     .sort();
 }
 
+/** 두 지각 값 묶음에서 같은 이름끼리의 평균 차이. 적응이 일어났는지 본다. */
+export function perceptionShift(
+  parent: Record<string, number | undefined>,
+  child: Record<string, number | undefined>,
+): number | null {
+  const diffs: number[] = [];
+  for (const key of Object.keys(parent).sort()) {
+    const a = parent[key];
+    const b = child[key];
+    if (typeof a === 'number' && typeof b === 'number') diffs.push(Math.abs(a - b));
+  }
+  return diffs.length ? diffs.reduce((x, y) => x + y, 0) / diffs.length : null;
+}
+
 /** 부모의 것 가운데 자식이 지킨 비율. 부모가 가진 게 없으면 잴 것이 없다(null). */
 export function kept(parent: readonly string[], child: readonly string[]): number | null {
   const p = new Set(parent);
@@ -84,8 +99,10 @@ interface ChildRecord {
   bind_path_kept: number | null;
   primitive_kept: number | null;
   tree_edge_kept: number | null;
-  /** 부모를 글자 그대로 베꼈는지. 이어받기는 맞지만 적응은 없었다는 뜻. */
+  /** 부모와 핵심 구조가 완전히 같은지. 이어받기는 맞지만 적응은 없었다는 뜻. */
   unchanged: boolean | null;
+  /** adapt_axes 를 받아 지각 값이 얼마나 움직였는지. 0 이면 전혀 안 움직였다. */
+  perception_shift: number | null;
   parent_act: string | null;
   child_act: string | null;
   parent_form_size: number | null;
@@ -188,7 +205,15 @@ export async function runInherit(caller: ModelCaller, args: InheritArgs) {
     const out = await express(cfg, caller, {
       ...job.seed.base,
       environment: cEnv,
-      parents: [{ gene_id: `${job.seed.key}/parent`, act: parent.act, form_spec: parent.form }],
+      parents: [
+        {
+          gene_id: `${job.seed.key}/parent`,
+          act: parent.act,
+          // 해법 전체를 물려준다. form 만 넘기면 자식은 부모가 무엇을 어디에
+          // 이었는지 못 보고 데이터 연결을 맨손으로 다시 고르게 된다.
+          form_spec: { form: parent.form, bind: parent.bind, perception: parent.perception },
+        },
+      ],
       adapt_axes: axes,
     });
     const child = out.expression;
@@ -209,7 +234,8 @@ export async function runInherit(caller: ModelCaller, args: InheritArgs) {
       bind_path_kept: child ? kept(parent.bind.map((b) => b.path), child.bind.map((b) => b.path)) : null,
       primitive_kept: child ? kept(parent.form.map((f) => f.primitive), child.form.map((f) => f.primitive)) : null,
       tree_edge_kept: child ? kept(treeEdges(parent), treeEdges(child)) : null,
-      unchanged: child ? JSON.stringify(treeEdges(child)) === JSON.stringify(treeEdges(parent)) && child.act === parent.act : null,
+      unchanged: child ? coreFingerprint(child) === coreFingerprint(parent) : null,
+      perception_shift: child ? perceptionShift(parent.perception, child.perception) : null,
       parent_act: parent.act,
       child_act: child ? child.act : null,
       parent_form_size: parent.form.length,
@@ -236,6 +262,11 @@ export async function runInherit(caller: ModelCaller, args: InheritArgs) {
     primitive_kept: mean(nums((c) => c.primitive_kept)),
     tree_edge_kept: mean(nums((c) => c.tree_edge_kept)),
     unchanged_share: valid.length ? valid.filter((c) => c.unchanged).length / valid.length : 0,
+    // 적응이 일어났는지. 지각 값이 전혀 안 움직이면 환경 차이를 반영하지 않은 것이다.
+    perception_shift: mean(nums((c) => c.perception_shift)),
+    perception_moved_share: valid.length
+      ? valid.filter((c) => (c.perception_shift ?? 0) > 0).length / valid.length
+      : 0,
     failed_children: done.filter((c) => !c.ok).length,
   };
 
@@ -260,6 +291,7 @@ export async function runInherit(caller: ModelCaller, args: InheritArgs) {
       bind_path_kept: c.bind_path_kept,
       primitive_kept: c.primitive_kept,
       tree_edge_kept: c.tree_edge_kept,
+      perception_shift: c.perception_shift,
       form: `${c.parent_form_size}->${c.child_form_size}`,
     }));
 

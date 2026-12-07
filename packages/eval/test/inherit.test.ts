@@ -56,6 +56,9 @@ describe('상속 연속성 측정', () => {
     expect(report.metrics.bind_path_kept).toBe(1);
     expect(report.metrics.tree_edge_kept).toBe(1);
     expect(report.metrics.unchanged_share).toBe(1);
+    // 그대로 베끼면 이어받기는 만점이지만 적응은 0 이다. 유지율만 보면 안 되는 까닭.
+    expect(report.metrics.perception_shift).toBe(0);
+    expect(report.metrics.perception_moved_share).toBe(0);
     expect(pass).toBe(true);
     // 부모 기후대와 다른 축이 자식마다 실려 있어야 한다
     for (const r of report.records) expect(r.adapt_axes.length).toBeGreaterThan(0);
@@ -82,5 +85,15 @@ describe('상속 연속성 측정', () => {
     expect(report.metrics.tree_edge_kept).toBeLessThan(1);
     expect(report.metrics.unchanged_share).toBeLessThan(1);
     expect(pass).toBe(false);
+  });
+});
+
+describe('적응 측정', () => {
+  it('지각 값이 움직이면 이동폭으로 잡힌다', async () => {
+    const { perceptionShift } = await import('../src/inherit.js');
+    expect(perceptionShift({ size: 0.5 }, { size: 0.5 })).toBe(0);
+    expect(perceptionShift({ size: 0.2, density: 0.4 }, { size: 0.6, density: 0.4 })).toBeCloseTo(0.2);
+    // 부모에 없는 이름은 세지 않는다
+    expect(perceptionShift({}, { size: 0.9 })).toBeNull();
   });
 });
