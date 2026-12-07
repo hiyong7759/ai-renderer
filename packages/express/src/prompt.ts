@@ -1,7 +1,7 @@
 import type { Elements, GenesisConfig } from '@genesis/core';
 import type { DataShape } from './shape.js';
 
-/** 프롬프트 조립 (SPEC 5.2). 문구는 config/ideal.md + elements.yaml 에서 온다. */
+/** 프롬프트 조립 (SPEC 5.2). 문구는 config/ideal.md + output_rules.md + elements.yaml 에서 온다. */
 
 export interface ParentForm {
   gene_id: string;
@@ -24,6 +24,31 @@ function list(label: string, items: readonly string[]): string {
   return `${label}: ${items.join(', ')}`;
 }
 
+function pick(node: unknown, key: string): unknown {
+  return node && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined;
+}
+
+/** bind 의 channel 목록은 스키마가 유일한 출처다 (하드코딩 금지). */
+export function bindChannels(cfg: GenesisConfig): string[] {
+  let node: unknown = cfg.expressionSchema;
+  for (const key of ['properties', 'bind', 'items', 'properties', 'channel', 'enum']) {
+    node = pick(node, key);
+  }
+  if (!Array.isArray(node) || node.length === 0) {
+    throw new Error('expression.schema.json: bind.channel 목록을 찾지 못했다');
+  }
+  return node.map(String);
+}
+
+/** output_rules.md 의 {{자리표시}} 를 채운다. 모르는 자리표시는 오류로 드러낸다. */
+function fillTemplate(body: string, vars: Record<string, string>): string {
+  return body.replace(/\{\{(\w+)\}\}/g, (_m, key: string) => {
+    const value = vars[key];
+    if (value === undefined) throw new Error(`output_rules.md: 모르는 자리표시 {{${key}}}`);
+    return value;
+  });
+}
+
 export function buildSystemPrompt(cfg: GenesisConfig): string {
   const e: Elements = cfg.elements;
   return [
@@ -37,17 +62,10 @@ export function buildSystemPrompt(cfg: GenesisConfig): string {
     list('관계(relation)', e.relations),
     '',
     '## 출력 규칙',
-    '- 반드시 emit_expression 도구로만 답한다. 그 밖의 글은 쓰지 않는다.',
-    '- act 는 행위 목록 중 하나를 고른다.',
-    '- form 의 각 항목에 고유한 id 를 주고, 포함 관계는 parent 로 잇는다.',
-    '- 데이터는 bind 의 path 로만 잇는다. 주어진 경로 밖의 경로를 지어내지 않는다.',
-    '- 숫자·글자 값을 직접 쓰지 않는다. why 에도 쓰지 않는다.',
-    '- perception 값은 0~1 이다.',
-    '- parents 가 있으면 그 형태를 이어받고 adapt_axes 에 적힌 축만 바꾼다.',
-    '- 기존 원소로 못 하겠으면 proposal 로 새 원소를 제안한다.',
+    fillTemplate(cfg.outputRules.body, { bind_channels: bindChannels(cfg).join(', ') }),
     `- 다음 낱말은 쓰지 않는다: ${e.forbidden.join(', ')}`,
     '',
-    `버전: ideal=${cfg.ideal.version} elements=${e.version} prompt=${cfg.principles.model.prompt_version}`,
+    `버전: ideal=${cfg.ideal.version} elements=${e.version} output=${cfg.outputRules.version} prompt=${cfg.principles.model.prompt_version}`,
   ].join('\n');
 }
 

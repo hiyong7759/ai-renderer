@@ -44,10 +44,13 @@ export interface Principles {
   observation: { observe_debounce_ms: number; influence_threshold: number };
 }
 
-export interface Ideal {
+/** 앞머리(version) + 본문으로 된 설명문. */
+export interface Prose {
   version: string;
   body: string;
 }
+
+export type Ideal = Prose;
 
 export interface Personas {
   version: string;
@@ -62,6 +65,7 @@ export interface Biomes {
 export interface GenesisConfig {
   root: string;
   ideal: Ideal;
+  outputRules: Prose;
   elements: Elements;
   principles: Principles;
   personas: Personas;
@@ -75,11 +79,11 @@ export function repoRoot(): string {
 }
 
 /** --- 로 감싼 앞머리에서 version을 읽고 본문을 돌려준다. */
-export function parseIdeal(raw: string): Ideal {
+export function parseIdeal(raw: string, label = 'ideal.md'): Prose {
   const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(raw);
-  if (!m) throw new Error('ideal.md: 앞머리(version)가 없다');
+  if (!m) throw new Error(`${label}: 앞머리(version)가 없다`);
   const front = parseYaml(m[1]!) as { version?: string };
-  if (!front?.version) throw new Error('ideal.md: version 누락');
+  if (!front?.version) throw new Error(`${label}: version 누락`);
   return { version: front.version, body: raw.slice(m[0].length).trim() };
 }
 
@@ -98,6 +102,10 @@ export function loadConfig(root = repoRoot(), useCache = true): GenesisConfig {
   const cfg: GenesisConfig = {
     root,
     ideal: parseIdeal(readFileSync(join(root, 'config', 'ideal.md'), 'utf8')),
+    outputRules: parseIdeal(
+      readFileSync(join(root, 'config', 'output_rules.md'), 'utf8'),
+      'output_rules.md',
+    ),
     elements: readYaml<Elements>(join(root, 'config', 'elements.yaml'), 'elements.yaml'),
     principles: readYaml<Principles>(join(root, 'config', 'principles.yaml'), 'principles.yaml'),
     personas: readYaml<Personas>(join(root, 'config', 'personas.yaml'), 'personas.yaml'),
