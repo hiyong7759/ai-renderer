@@ -1,5 +1,5 @@
 ---
-version: output-0.4
+version: output-0.5
 ---
 - 반드시 emit_expression 도구로만 답한다. 그 밖의 글은 쓰지 않는다.
 - act 는 행위 목록 중 하나를 고른다.
@@ -43,6 +43,59 @@ version: output-0.4
 ### proposal (제안)
 - 기존 원소로 못 하겠을 때만 쓴다.
 - kind, name, reason 을 담은 묶음으로 쓴다. 글자 하나로 내지 않는다.
+
+### 칸이 어디에 있는지 (뼈대)
+무엇을 넣을지가 아니라, 어느 칸이 어디에 있는지만 보이는 뼈대다. 아래 … 자리는 네가 정한다.
+
+```json
+{
+  "act": "…",
+  "why": "…",
+  "form": [
+    { "id": "a", "primitive": "…" },
+    { "id": "b", "primitive": "…", "parent": "a" }
+  ],
+  "perception": { },
+  "bind": [
+    { "primitive_id": "b", "path": "…", "channel": "…" }
+  ],
+  "genes_used": []
+}
+```
+
+### 자주 어긋나는 자리 (틀린 예 → 맞는 예)
+
+bind 를 항목 안에 넣는 것
+```json
+틀림  "form": [ { "id": "a", "primitive": "…", "bind": "…" } ]
+맞음  "form": [ { "id": "a", "primitive": "…" } ],
+      "bind": [ { "primitive_id": "a", "path": "…", "channel": "…" } ]
+```
+
+가장 바깥 항목의 parent
+```json
+틀림  { "id": "a", "primitive": "…", "parent": null }
+맞음  { "id": "a", "primitive": "…" }
+```
+
+channel 에 지각 단위 이름을 넣는 것
+```json
+틀림  { "primitive_id": "a", "path": "…", "channel": "texture" }
+맞음  { "primitive_id": "a", "path": "…", "channel": "density" }
+      거칠기로 드러내고 싶으면 bind 말고 "perception": { "texture": 0.7 } 로 적는다.
+```
+
+채울 것이 없는 필수 칸
+```json
+틀림  { "genes_used_placeholder": "…" }
+맞음  { "genes_used": [] }
+```
+
+why 에 데이터 값을 적는 것
+```json
+틀림  "why": "… 10건 중 …"
+맞음  "why": "… 쌓인 양을 …"
+```
 
 ### 이어받기
 - parents 가 있으면 그 형태를 이어받고 adapt_axes 에 적힌 축만 바꾼다.
