@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig, type Expression } from '@genesis/core';
-import { documentHtml, entityHtml, measure, measureAll } from '../src/index.js';
+import { documentHtml, entityHtml, measure, measureAll, resolveBinds } from '../src/index.js';
 
 const cfg = loadConfig();
 const r = cfg.render;
@@ -59,21 +59,21 @@ describe('HTML 번역', () => {
   const pos = { x: 0, y: 0, w: 100, h: 80 };
 
   it('같은 구성안이면 늘 같은 HTML 이다', () => {
-    const a = entityHtml({ id: 'e1', expression: expr() }, pos, r);
-    const b = entityHtml({ id: 'e1', expression: expr() }, pos, r);
+    const a = entityHtml({ id: 'e1', expression: expr() }, pos, { cfg: r });
+    const b = entityHtml({ id: 'e1', expression: expr() }, pos, { cfg: r });
     expect(b).toBe(a);
   });
 
   it('형태 항목 순서가 달라도 같은 HTML 이다', () => {
     const forward = expr();
     const reversed = expr({ form: [...expr().form].reverse() });
-    expect(entityHtml({ id: 'e1', expression: reversed }, pos, r)).toBe(
-      entityHtml({ id: 'e1', expression: forward }, pos, r),
+    expect(entityHtml({ id: 'e1', expression: reversed }, pos, { cfg: r })).toBe(
+      entityHtml({ id: 'e1', expression: forward }, pos, { cfg: r }),
     );
   });
 
   it('포함 관계가 요소 중첩으로 옮겨진다', () => {
-    const html = entityHtml({ id: 'e1', expression: expr() }, pos, r);
+    const html = entityHtml({ id: 'e1', expression: expr() }, pos, { cfg: r });
     const area = html.indexOf('data-id="area"');
     const lump = html.indexOf('data-id="lump"');
     expect(area).toBeGreaterThan(-1);
@@ -84,7 +84,7 @@ describe('HTML 번역', () => {
     const html = entityHtml(
       { id: 'e1', expression: expr({ form: [{ id: 'g', primitive: 'glyph' }] }) },
       pos,
-      r,
+      { cfg: r },
     );
     expect(html).toContain(`<${r.primitive['glyph']!.tag} class="u ${r.primitive['glyph']!.cls}"`);
   });
@@ -93,13 +93,13 @@ describe('HTML 번역', () => {
     const html = entityHtml(
       { id: 'e1', expression: expr({ form: [{ id: 'h', primitive: 'handle' }] }) },
       pos,
-      r,
+      { cfg: r },
     );
     expect(html).toContain('data-grip="1"');
   });
 
   it('데이터 값이 HTML 에 들어가지 않는다 (절대원칙 5)', () => {
-    const html = entityHtml({ id: 'e1', expression: expr({ why: '쌓인 양을 가늠한다' }) }, pos, r);
+    const html = entityHtml({ id: 'e1', expression: expr({ why: '쌓인 양을 가늠한다' }) }, pos, { cfg: r });
     expect(html).not.toContain('items[].amount'); // bind 경로도 그리지 않는다
     expect(html).not.toContain('쌓인 양');
   });
@@ -108,7 +108,7 @@ describe('HTML 번역', () => {
     const html = entityHtml(
       { id: 'e"1', expression: expr({ form: [{ id: '<a>', primitive: 'mark' }] }) },
       pos,
-      r,
+      { cfg: r },
     );
     expect(html).not.toContain('data-entity="e"1"');
     expect(html).toContain('&lt;a&gt;');
@@ -124,9 +124,60 @@ describe('HTML 번역', () => {
       camera: { x: 100, y: 0, scale: 1 },
     };
     const view = { viewport: r.viewports['phone']!, camera: layout.camera };
-    const a = documentHtml(entities, layout, view, r);
-    const b = documentHtml([...entities].reverse(), layout, view, r);
+    const a = documentHtml(entities, layout, view, { cfg: r });
+    const b = documentHtml([...entities].reverse(), layout, view, { cfg: r });
     expect(b).toBe(a);
     expect(a).toContain('<!doctype html>');
+  });
+});
+
+describe('데이터를 결로 푸는 규칙', () => {
+  const data = { month: '2026-11', total: 6498000, items: [{ name: '식비', amount: 230000, fixed: false }, { name: '교통', amount: 197000, fixed: true }] };
+  const shape = { nodes: [{ path: 'items[].amount', min: 100000, max: 300000 }] };
+  const opts = { maxRepeat: 32, maxLabel: 12 };
+
+  function bound(channel: string, path: string) {
+    const e = expr({ form: [{ id: 'a', primitive: 'mark' }], bind: [{ primitive_id: 'a', path, channel: channel as 'size' }] });
+    return resolveBinds(e, data, shape, opts).get('a');
+  }
+
+  it('배열 경로는 원소 수만큼 값이 나온다', () => {
+    const b = bound('size', 'items[].amount');
+    expect(b?.[0]!.levels).toHaveLength(2);
+  });
+
+  it('값은 구조 요약의 min/max 로 0~1 이 된다', () => {
+    const b = bound('size', 'items[].amount');
+    // 230000 과 197000 을 100000~300000 안에서 고른다
+    expect(b?.[0]!.levels[0]).toBeCloseTo(0.65, 2);
+    expect(b?.[0]!.levels[1]).toBeCloseTo(0.485, 2);
+  });
+
+  it('숫자를 글자 결에 걸면 크기로 돌린다 (숫자를 찍지 않는다)', () => {
+    const b = bound('text', 'total');
+    expect(b?.[0]!.channel).toBe('size');
+    expect(b?.[0]!.labels).toEqual([]);
+  });
+
+  it('참·거짓도 글자로 찍지 않고 0 과 1 로 본다', () => {
+    const b = bound('text', 'items[].fixed');
+    expect(b?.[0]!.channel).toBe('size');
+    expect(b?.[0]!.labels).toEqual([]);
+    expect(b?.[0]!.levels).toEqual([0, 1]); // false, true
+  });
+
+  it('진짜 글자는 글자로 보여준다', () => {
+    const b = bound('text', 'items[].name');
+    expect(b?.[0]!.channel).toBe('text');
+    expect(b?.[0]!.labels).toEqual(['식비', '교통']);
+  });
+
+  it('없는 경로는 아무 결도 걸지 않는다', () => {
+    expect(bound('size', 'nope[].x')).toBeUndefined();
+  });
+
+  it('데이터가 없으면 결이 걸리지 않는다 (구성안만으로는 아무것도 드러나지 않는다)', () => {
+    const e = expr({ bind: [{ primitive_id: 'lump', path: 'items[].amount', channel: 'size' }] });
+    expect(resolveBinds(e, undefined, shape, opts).size).toBe(0);
   });
 });

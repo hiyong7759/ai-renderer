@@ -3,8 +3,19 @@
  * 같은 구성안이면 늘 같은 문자열이 나온다.
  */
 import type { Expression, RenderConfig } from '@genesis/core';
+import { labelAt, levelAt, repeatCount, resolveBinds, type Bound } from './bind.js';
 import { measure, unit } from './measure.js';
+import type { DataShapeLike } from './shape-types.js';
 import type { RenderEntity, RenderLayout, View } from './types.js';
+
+/** 개체를 그릴 때 함께 넘기는 것들. 데이터는 여기로만 들어온다. */
+export interface RenderContext {
+  cfg: RenderConfig;
+  /** bind 가 가리키는 실제 데이터. 없으면 결이 걸리지 않는다. */
+  data?: unknown;
+  /** 0~1 로 고를 때 쓰는 기준 (min/max). */
+  shape?: DataShapeLike;
+}
 
 const esc = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -46,40 +57,99 @@ function perceptionStyle(
   return parts.join(';');
 }
 
-function renderItems(expr: Expression, parent: string | undefined, cfg: RenderConfig): string {
+function renderItems(
+  expr: Expression,
+  parent: string | undefined,
+  ctx: RenderContext,
+  bounds: Map<string, Bound[]>,
+): string {
   const children = expr.form.filter((f) =>
     parent === undefined ? f.parent === undefined : f.parent === parent,
   );
   // 고정 순서: id 사전순. 입력 순서가 달라도 같은 HTML 이 나온다.
   const ordered = [...children].sort((a, b) => a.id.localeCompare(b.id));
-  return ordered.map((item) => renderItem(expr, item, cfg)).join('');
+  return ordered.map((item) => renderItem(expr, item, ctx, bounds)).join('');
 }
 
-function renderItem(expr: Expression, item: FormItem, cfg: RenderConfig): string {
+/**
+ * 항목 하나를 그린다.
+ * bind 로 값이 여럿 걸려 있으면 그 수만큼 되풀이한다. 그래야 양과 변화가 드러난다.
+ */
+function renderItem(
+  expr: Expression,
+  item: FormItem,
+  ctx: RenderContext,
+  bounds: Map<string, Bound[]>,
+): string {
+  const cfg = ctx.cfg;
   const map = cfg.primitive[item.primitive] ?? { tag: 'div', cls: 'mark' };
   const radius = (item.shape && cfg.shape[item.shape]) ?? cfg.shape['soft'] ?? '0px';
   const align = (item.anchor && cfg.anchor[item.anchor]) ?? 'center';
-  const style = [
-    perceptionStyle(item.perception as Record<string, number | undefined> | undefined, item.material, cfg),
-    `--radius:${radius}`,
-    `--align:${align}`,
-  ].join(';');
+  const mine = bounds.get(item.id);
+  const times = repeatCount(mine);
+  const inner = renderItems(expr, item.id, ctx, bounds);
   const grip = item.primitive === 'handle' ? ' data-grip="1"' : '';
-  const inner = renderItems(expr, item.id, cfg);
-  return (
-    `<${map.tag} class="u ${map.cls}" data-id="${esc(item.id)}" style="${esc(style)}"${grip}>` +
-    inner +
-    `</${map.tag}>`
-  );
+
+  const out: string[] = [];
+  for (let i = 0; i < times; i++) {
+    const style = [
+      perceptionStyle(
+        item.perception as Record<string, number | undefined> | undefined,
+        item.material,
+        cfg,
+      ),
+      `--radius:${radius}`,
+      `--align:${align}`,
+      boundStyle(mine, i, cfg),
+    ]
+      .filter(Boolean)
+      .join(';');
+    const label = labelAt(mine, i);
+    const body = label === null ? inner : esc(label) + inner;
+    const nth = times > 1 ? ` data-nth="${i}"` : '';
+    out.push(
+      `<${map.tag} class="u ${map.cls}" data-id="${esc(item.id)}"${nth} style="${esc(style)}"${grip}>` +
+        body +
+        `</${map.tag}>`,
+    );
+  }
+  return out.join('');
+}
+
+/**
+ * 결(channel) 을 CSS 로 옮긴다. 여기가 "데이터가 형태를 만든다" 의 실제 자리다.
+ * 어느 결이 무엇을 움직이는지는 설정이 아니라 결의 뜻에서 나온다.
+ */
+function boundStyle(bounds: readonly Bound[] | undefined, i: number, cfg: RenderConfig): string {
+  if (!bounds || bounds.length === 0) return '';
+  const parts: string[] = [];
+  const size = levelAt(bounds, 'size', i);
+  if (size !== null) parts.push(`--k:${n3(0.3 + size * 0.7)}`);
+  const warmth = levelAt(bounds, 'warmth', i);
+  if (warmth !== null) parts.push(`--hue:${n3((warmth - 0.5) * 2 * cfg.perception.warmth_shift + 200)}`);
+  const distance = levelAt(bounds, 'distance', i);
+  if (distance !== null) parts.push(`--alpha:${n3(1 - distance * 0.6)}`);
+  const density = levelAt(bounds, 'density', i);
+  if (density !== null) parts.push(`--gap:${n3(cfg.perception.density_gap * (1 - density))}px`);
+  const opening = levelAt(bounds, 'opening', i);
+  if (opening !== null) parts.push(`--open:${n3(cfg.perception.opening_min + (1 - cfg.perception.opening_min) * opening)}`);
+  const motion = levelAt(bounds, 'motion', i);
+  if (motion !== null) parts.push(`--beat:${n3(cfg.perception.motion_ms * (1.5 - motion))}ms`);
+  return parts.join(';');
 }
 
 /** 개체 하나를 그 자리에 놓는다. 좌표는 배치가 준 것을 그대로 쓴다. */
 export function entityHtml(
   entity: RenderEntity,
   pos: { x: number; y: number; w: number; h: number },
-  cfg: RenderConfig,
+  ctx: RenderContext,
 ): string {
+  const cfg = ctx.cfg;
   const expr = entity.expression;
+  const bounds = resolveBinds(expr, ctx.data, ctx.shape, {
+    maxRepeat: cfg.bind.max_repeat,
+    maxLabel: cfg.bind.max_label,
+  });
   const style = [
     `left:${n3(pos.x - pos.w / 2)}px`,
     `top:${n3(pos.y - pos.h / 2)}px`,
@@ -92,7 +162,7 @@ export function entityHtml(
     .join(' ');
   return (
     `<div class="e ${flags}" data-entity="${esc(entity.id)}" data-act="${esc(expr.act)}" style="${esc(style)}">` +
-    renderItems(expr, undefined, cfg) +
+    renderItems(expr, undefined, ctx, bounds) +
     `</div>`
   );
 }
@@ -107,13 +177,17 @@ export function baseCss(cfg: RenderConfig): string {
       `background:hsl(var(--hue) var(--sat) var(--light)/var(--alpha));border-radius:var(--radius);` +
       `outline:var(--ring,0) solid hsl(var(--hue) var(--sat) 96%/.7);outline-offset:1px}`,
     `.e>.u{width:100%;height:100%;flex-wrap:wrap;align-content:center}`,
-    `.u>.u{flex:0 1 auto;min-width:8px;min-height:8px;width:calc(42% - var(--gap,0));height:calc(42% - var(--gap,0))}`,
-    `.region{width:100%;height:100%}`,
-    `.mark{width:34%;height:34%}`,
-    `.path{width:76%;height:max(2px,6%)}`,
-    `.glyph{width:62%;height:16%}`,
-    `.handle{width:26%;height:26%;cursor:pointer}`,
-    `.flow{width:70%;height:10%;opacity:var(--open,1)}`,
+    `.u>.u{flex:0 1 auto;min-width:6px;min-height:6px}`,
+    // --k 는 bind 로 걸린 값(0~1)을 크기로 옮긴 계수다. 없으면 1 이다.
+    `.region{width:calc(100% * var(--k,1));height:calc(100% * var(--k,1))}`,
+    `.mark{width:calc(34% * var(--k,1));height:calc(34% * var(--k,1))}`,
+    `.path{width:calc(76% * var(--k,1));height:max(2px,calc(6% * var(--k,1)))}`,
+    `.glyph{width:auto;height:auto;padding:1px 3px;font:600 9px/1.1 system-ui,sans-serif;` +
+      `color:hsl(var(--hue) 20% 12%);white-space:nowrap;overflow:hidden;max-width:92%}`,
+    `.handle{width:calc(26% * var(--k,1));height:calc(26% * var(--k,1));cursor:pointer}`,
+    `.flow{width:calc(70% * var(--k,1));height:max(2px,calc(10% * var(--k,1)));opacity:var(--open,1)}`,
+    // 되풀이로 그려진 항목들은 줄바꿈하며 쌓인다.
+    `.e>.u{flex-wrap:wrap;align-content:center;justify-content:center}`,
     `.is-selected{outline:2px solid hsl(0 0% 100%/.85);outline-offset:2px}`,
     `.is-important::after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;` +
       `border-radius:50%;background:hsl(0 0% 100%/.9)}`,
@@ -129,8 +203,9 @@ export function documentHtml(
   entities: readonly RenderEntity[],
   layout: RenderLayout,
   view: View,
-  cfg: RenderConfig,
+  ctx: RenderContext,
 ): string {
+  const cfg = ctx.cfg;
   const byId = new Map(layout.placed.map((p) => [p.id, p]));
   const cam = view.camera;
   // 카메라: 내용의 가운데를 창의 가운데로 옮기고 배율을 건다.
@@ -142,7 +217,7 @@ export function documentHtml(
       const p = byId.get(e.id);
       if (!p) return '';
       const m = measure(e.expression, cfg);
-      return entityHtml(e, { x: p.x, y: p.y, w: p.w || m.w, h: p.h || m.h }, cfg);
+      return entityHtml(e, { x: p.x, y: p.y, w: p.w || m.w, h: p.h || m.h }, ctx);
     })
     .join('');
   return [

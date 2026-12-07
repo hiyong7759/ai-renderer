@@ -83,6 +83,7 @@ export interface RenderConfig {
   anchor: Record<string, string>;
   material: Record<string, { hue: number; sat: number }>;
   default_material: { hue: number; sat: number };
+  bind: { max_repeat: number; max_label: number };
   perception: {
     warmth_shift: number;
     density_gap: number;

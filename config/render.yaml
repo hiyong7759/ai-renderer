@@ -55,6 +55,10 @@ material:               # 재질 -> 색상환 위치와 선명도
 
 default_material: { hue: 220, sat: 10 }
 
+bind:                   # 데이터 경로를 결(channel)로 풀 때의 한계
+  max_repeat: 32        # 값이 여럿인 경로를 몇 개까지 되풀이해 그릴지
+  max_label: 12         # 글자 결로 보여줄 때 자르는 길이
+
 perception:             # 지각 -> CSS 로 옮길 때의 범위
   warmth_shift: 40      # warmth 0~1 이 색상환을 움직이는 폭
   density_gap: 12       # density 0 일 때의 안쪽 간격(px). 1 이면 0 이 된다

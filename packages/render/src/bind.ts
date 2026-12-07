@@ -1,0 +1,132 @@
+/**
+ * bind 풀기: 데이터 경로를 읽어 결(channel)로 쓸 값으로 바꾼다.
+ *
+ * 구성안에는 데이터 값이 없다. 경로만 있다 (절대원칙 5).
+ * 그 경로를 실제 데이터에 맞춰 읽고 0~1 로 고르는 것이 렌더러의 일이다.
+ * 값이 여럿인 경로(items[].amount)는 그 수만큼 되풀이해 그린다 —
+ * 양과 변화를 숫자 없이 가늠하게 하는 길이다 (ideal.md 5).
+ */
+import type { DataShapeLike, Expression } from './shape-types.js';
+
+/** 경로 하나를 읽어 값 목록으로. 배열 경로면 원소 수만큼 나온다. */
+export function readPath(data: unknown, path: string): unknown[] {
+  const parts = path.split('.');
+  let cursor: unknown[] = [data];
+  for (const raw of parts) {
+    const isArray = raw.endsWith('[]');
+    const key = isArray ? raw.slice(0, -2) : raw;
+    const next: unknown[] = [];
+    for (const node of cursor) {
+      if (node === null || typeof node !== 'object') continue;
+      const v = key === '' ? node : (node as Record<string, unknown>)[key];
+      if (v === undefined) continue;
+      if (isArray) {
+        if (Array.isArray(v)) next.push(...v);
+      } else {
+        next.push(v);
+      }
+    }
+    cursor = next;
+  }
+  return cursor;
+}
+
+export interface Bound {
+  channel: string;
+  /** 0~1 로 고른 값. 글자 결이면 비어 있다. */
+  levels: number[];
+  /** 글자 결일 때 보여줄 값. */
+  labels: string[];
+}
+
+const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
+
+/**
+ * 숫자를 0~1 로 고른다. 폭이 없으면(값이 하나뿐) 가운데로 둔다.
+ * 기준은 데이터 구조 요약의 min/max 다. 렌더러가 제 맘대로 정하지 않는다.
+ */
+export function levelsOf(values: unknown[], node: { min?: number; max?: number } | undefined): number[] {
+  // 참·거짓은 그대로 1 과 0 으로 본다. 그래야 "고정인지 아닌지" 가 형태로 드러난다.
+  const nums = values
+    .map((v) => (typeof v === 'boolean' ? (v ? 1 : 0) : v))
+    .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+  if (nums.length === 0) return [];
+  // 참·거짓만 있는 경로는 구조 요약의 min/max 와 무관하게 0~1 그대로 쓴다.
+  if (values.every((v) => typeof v === 'boolean')) return nums;
+  const lo = node?.min ?? Math.min(...nums);
+  const hi = node?.max ?? Math.max(...nums);
+  const span = hi - lo;
+  if (!Number.isFinite(span) || span <= 0) return nums.map(() => 0.5);
+  return nums.map((v) => clamp01((v - lo) / span));
+}
+
+/**
+ * 글자로 보여줄 값. 길면 자른다.
+ *
+ * 숫자와 참·거짓은 글자로 찍지 않는다. 이상향 5번이 "양과 변화는 숫자를 읽지 않아도
+ * 가늠된다" 이므로 6498000 이나 false 를 그대로 내보이는 것은 그 반대다.
+ * 양은 크기·빽빽함 같은 결로 드러내야 한다.
+ */
+function labelsOf(values: unknown[], maxLen: number): string[] {
+  return values
+    .filter((v): v is string => typeof v === 'string')
+    .map((s) => (s.length > maxLen ? `${s.slice(0, maxLen)}…` : s));
+}
+
+/**
+ * 구성안의 bind 를 풀어 "어느 형태 항목에 어떤 결로 무슨 값" 으로 바꾼다.
+ * 같은 데이터·같은 구성안이면 늘 같은 결과가 나온다.
+ */
+export function resolveBinds(
+  expr: Expression,
+  data: unknown,
+  shape: DataShapeLike | undefined,
+  opts: { maxRepeat: number; maxLabel: number },
+): Map<string, Bound[]> {
+  const nodeByPath = new Map((shape?.nodes ?? []).map((n) => [n.path, n]));
+  const out = new Map<string, Bound[]>();
+  // 고정 순서: 경로·결 사전순. 입력 순서가 달라도 같은 그림이 나온다.
+  const ordered = [...expr.bind].sort((a, b) =>
+    `${a.primitive_id}|${a.channel}|${a.path}`.localeCompare(`${b.primitive_id}|${b.channel}|${b.path}`),
+  );
+  for (const b of ordered) {
+    const values = readPath(data, b.path).slice(0, opts.maxRepeat);
+    if (values.length === 0) continue;
+    let bound: Bound;
+    if (b.channel === 'text') {
+      const labels = labelsOf(values, opts.maxLabel);
+      // 글자가 아닌 것(숫자·참거짓)을 글자 결에 걸었으면 크기로 돌린다.
+      // 모델이 결을 잘못 고른 것이고, 숫자를 찍는 대신 양으로 드러내는 쪽이 이상향에 맞는다.
+      bound =
+        labels.length > 0
+          ? { channel: 'text', levels: [], labels }
+          : { channel: 'size', levels: levelsOf(values, nodeByPath.get(b.path)), labels: [] };
+    } else {
+      bound = { channel: b.channel, levels: levelsOf(values, nodeByPath.get(b.path)), labels: [] };
+    }
+    if (bound.levels.length === 0 && bound.labels.length === 0) continue;
+    const list = out.get(b.primitive_id) ?? [];
+    list.push(bound);
+    out.set(b.primitive_id, list);
+  }
+  return out;
+}
+
+/** 그 항목을 몇 번 되풀이해 그릴지. 결에 걸린 값이 많은 쪽을 따른다. */
+export function repeatCount(bounds: readonly Bound[] | undefined): number {
+  if (!bounds || bounds.length === 0) return 1;
+  return Math.max(1, ...bounds.map((b) => Math.max(b.levels.length, b.labels.length)));
+}
+
+/** i 번째 되풀이에서 그 결의 값. 값이 모자라면 마지막 것을 쓴다. */
+export function levelAt(bounds: readonly Bound[] | undefined, channel: string, i: number): number | null {
+  const b = bounds?.find((x) => x.channel === channel);
+  if (!b || b.levels.length === 0) return null;
+  return b.levels[Math.min(i, b.levels.length - 1)]!;
+}
+
+export function labelAt(bounds: readonly Bound[] | undefined, i: number): string | null {
+  const b = bounds?.find((x) => x.channel === 'text');
+  if (!b || b.labels.length === 0) return null;
+  return b.labels[Math.min(i, b.labels.length - 1)]!;
+}

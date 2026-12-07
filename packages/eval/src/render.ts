@@ -16,7 +16,9 @@ import {
   type Expression,
   type GenesisConfig,
 } from '@genesis/core';
+import { bindPaths, describe as describeShape } from '@genesis/express';
 import { documentHtml, measureAll, type RenderEntity } from '@genesis/render';
+import { loadFixtures } from './fixtures.js';
 
 /**
  * 쓰는 만큼만 적은 브라우저 타입.
@@ -67,9 +69,17 @@ const MATERIALS = ['ground', 'water', 'sky', 'paper', 'glass', 'thread'] as cons
  * 렌더러가 다뤄야 할 구조의 폭(중첩 깊이, 항목 수, 지각 값)을 고루 덮으려는 것이다.
  * 세계의 모습은 여기서 나오지 않는다 (CLAUDE.md 시안 규칙).
  */
-export function syntheticExpression(seed: number, cfg: GenesisConfig): Expression {
+export function syntheticExpression(
+  seed: number,
+  cfg: GenesisConfig,
+  binds: readonly string[] = [],
+): Expression {
   const h = sha256(`m2/${seed}`);
-  const byte = (i: number): number => parseInt(h.slice(i * 2, i * 2 + 2), 16);
+  // 해시는 32바이트다. 그보다 뒤를 읽으면 NaN 이 되므로 돌려 쓴다.
+  const byte = (i: number): number => {
+    const k = ((i % 32) + 32) % 32;
+    return parseInt(h.slice(k * 2, k * 2 + 2), 16);
+  };
   const pick = <T,>(xs: readonly T[], i: number): T => xs[byte(i) % xs.length]!;
   const u = (i: number): number => Math.round((byte(i) / 255) * 100) / 100;
 
@@ -86,10 +96,25 @@ export function syntheticExpression(seed: number, cfg: GenesisConfig): Expressio
       perception: { size: u(2 + i), density: u(6 + i) },
     });
   }
+  // 데이터 경로를 결에 건다. 여기가 "데이터가 형태를 만든다" 가 실제로 걸리는 자리다.
+  const channels = ['size', 'warmth', 'distance', 'density', 'opening', 'motion', 'text'] as const;
+  const bind: Expression['bind'] = [];
+  if (binds.length > 0) {
+    const howMany = 1 + (byte(31) % Math.min(3, binds.length));
+    for (let i = 0; i < howMany; i++) {
+      bind.push({
+        primitive_id: form[byte(32 + i) % form.length]!.id,
+        path: binds[byte(35 + i) % binds.length]!,
+        channel: channels[byte(38 + i) % channels.length]!,
+      });
+    }
+  }
+
   const acts = cfg.elements.acts;
   return {
     act: acts[byte(30) % acts.length]!,
     form,
+    bind,
     perception: {
       size: u(3),
       density: u(4),
@@ -100,7 +125,6 @@ export function syntheticExpression(seed: number, cfg: GenesisConfig): Expressio
       motion: u(9),
       texture: u(11),
     },
-    bind: [],
     genes_used: [],
   };
 }
@@ -109,12 +133,23 @@ export async function runRender(args: RenderArgs) {
   const cfg = loadConfig();
   const r = cfg.render;
 
+  // 고정 세트의 진짜 데이터를 쓴다. 데이터가 없으면 형태가 아무것도 드러내지 못한다.
+  const fixture = loadFixtures(cfg.root)[0];
+  if (!fixture) throw new Error('fixtures 가 비어 있다');
+  const shape = describeShape(fixture.data, {
+    maxPaths: cfg.principles.express.max_bind_paths,
+    maxDepth: cfg.principles.express.max_shape_depth,
+    scanArrayItems: cfg.principles.express.scan_array_items,
+  });
+  const binds = bindPaths(shape);
+
   const entities: RenderEntity[] = Array.from({ length: args.count }, (_, i) => ({
     id: `e${String(i).padStart(3, '0')}`,
-    expression: syntheticExpression(i, cfg),
+    expression: syntheticExpression(i, cfg, binds),
     selected: i === 0,
     important: i === 1,
   }));
+  const ctx = { cfg: r, data: fixture.data, shape };
 
   const boxes = measureAll(entities, r);
   const relations = entities.slice(1).map((e, i) => ({
@@ -146,8 +181,8 @@ export async function runRender(args: RenderArgs) {
         precision: r.layout.precision,
       });
       const view = { viewport, camera };
-      const html = documentHtml(entities, { placed: laid.placed, camera }, view, r);
-      if (documentHtml(entities, { placed: laid.placed, camera }, view, r) !== html) {
+      const html = documentHtml(entities, { placed: laid.placed, camera }, view, ctx);
+      if (documentHtml(entities, { placed: laid.placed, camera }, view, ctx) !== html) {
         htmlStable = false;
       }
 
@@ -216,7 +251,7 @@ export async function runRender(args: RenderArgs) {
   const report = {
     at: new Date().toISOString(),
     kind: 'render' as const,
-    versions: { render: r.version, elements: cfg.elements.version },
+    versions: { render: r.version, elements: cfg.elements.version, fixture: fixture.id },
     args,
     gates: {
       overlaps: { need: 0, got: overlapTotal },
