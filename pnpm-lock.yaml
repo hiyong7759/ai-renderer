@@ -45,6 +45,9 @@ importers:
       '@genesis/express':
         specifier: workspace:*
         version: link:../express
+      '@genesis/render':
+        specifier: workspace:*
+        version: link:../render
 
   packages/express:
     dependencies:
@@ -54,6 +57,12 @@ importers:
       zod:
         specifier: ^3.24.1
         version: 3.25.76
+
+  packages/render:
+    dependencies:
+      '@genesis/core':
+        specifier: workspace:*
+        version: link:../core
 
 packages:
 

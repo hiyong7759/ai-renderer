@@ -1,0 +1,63 @@
+version: render-0.1
+# 구성안 -> HTML/CSS 번역에 쓰는 수치와 표 (SPEC 6).
+# AI 는 여기에 관여하지 않는다. 렌더러가 결정적으로 읽어 쓴다.
+# 표의 값은 elements.yaml 의 재질 뜻(땅·물·하늘·종이·유리·실)에서 끌어낸 것이고
+# 인터페이스 시안의 세계에서 가져오지 않는다.
+
+box:                    # 개체 하나가 차지하는 네모
+  base: 96              # 기본 한 변
+  min: 40
+  max: 320
+  per_item: 14          # 형태 항목 하나가 더하는 길이
+  size_gain: 1.2        # 지각 size 가 1 일 때 더해지는 배수
+
+layout:
+  gap: 8                # 개체 사이 최소 간격
+  ring: 120             # 뿌리 개체를 둘러 놓는 반지름 단위
+  probes: 512           # 빈자리를 찾을 때 훑어볼 후보 수
+  precision: 3          # 좌표 자리수
+
+camera:
+  margin: 16            # 보는 창 가장자리 여백
+
+viewports:              # 통과 기준의 "폰·데스크톱 2종"
+  phone:   { w: 390, h: 844 }
+  desktop: { w: 1440, h: 900 }
+
+primitive:              # 그리기 단위 -> 요소
+  region: { tag: div,  cls: region }
+  mark:   { tag: div,  cls: mark }
+  path:   { tag: div,  cls: path }
+  glyph:  { tag: span, cls: glyph }
+  handle: { tag: div,  cls: handle }
+  flow:   { tag: div,  cls: flow }
+
+shape:                  # 윤곽 -> 모서리
+  round: '50%'
+  soft:  '14px'
+  sharp: '0px'
+  line:  '2px'
+  free:  '38% 62% 55% 45% / 45% 38% 62% 55%'
+
+anchor:                 # 놓이는 자리 -> 정렬
+  center: center
+  start:  flex-start
+  end:    flex-end
+  around: space-around
+
+material:               # 재질 -> 색상환 위치와 선명도
+  ground: { hue: 32,  sat: 30 }
+  water:  { hue: 205, sat: 44 }
+  sky:    { hue: 215, sat: 28 }
+  paper:  { hue: 45,  sat: 14 }
+  glass:  { hue: 190, sat: 18 }
+  thread: { hue: 12,  sat: 32 }
+
+default_material: { hue: 220, sat: 10 }
+
+perception:             # 지각 -> CSS 로 옮길 때의 범위
+  warmth_shift: 40      # warmth 0~1 이 색상환을 움직이는 폭
+  density_gap: 12       # density 0 일 때의 안쪽 간격(px). 1 이면 0 이 된다
+  opening_min: 0.25     # opening 0 일 때 남는 높이 비율
+  motion_ms: 2400       # motion 1 일 때의 주기
+  emphasis_ring: 3      # emphasis 1 일 때 테두리 두께(px)

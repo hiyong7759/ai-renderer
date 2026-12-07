@@ -71,6 +71,27 @@ export interface Personas {
   personas: { id: string; desc: string }[];
 }
 
+/** 구성안 -> HTML/CSS 번역 수치와 표 (SPEC 6). 렌더러만 읽는다. */
+export interface RenderConfig {
+  version: string;
+  box: { base: number; min: number; max: number; per_item: number; size_gain: number };
+  layout: { gap: number; ring: number; probes: number; precision: number };
+  camera: { margin: number };
+  viewports: Record<string, { w: number; h: number }>;
+  primitive: Record<string, { tag: string; cls: string }>;
+  shape: Record<string, string>;
+  anchor: Record<string, string>;
+  material: Record<string, { hue: number; sat: number }>;
+  default_material: { hue: number; sat: number };
+  perception: {
+    warmth_shift: number;
+    density_gap: number;
+    opening_min: number;
+    motion_ms: number;
+    emphasis_ring: number;
+  };
+}
+
 export interface Biomes {
   version: string;
   biomes: Record<string, Record<string, number | string>>;
@@ -84,6 +105,7 @@ export interface GenesisConfig {
   principles: Principles;
   personas: Personas;
   biomes: Biomes;
+  render: RenderConfig;
   expressionSchema: Record<string, unknown>;
 }
 
@@ -124,6 +146,7 @@ export function loadConfig(root = repoRoot(), useCache = true): GenesisConfig {
     principles: readYaml<Principles>(join(root, 'config', 'principles.yaml'), 'principles.yaml'),
     personas: readYaml<Personas>(join(root, 'config', 'personas.yaml'), 'personas.yaml'),
     biomes: readYaml<Biomes>(join(root, 'config', 'biomes.yaml'), 'biomes.yaml'),
+    render: readYaml<RenderConfig>(join(root, 'config', 'render.yaml'), 'render.yaml'),
     expressionSchema: JSON.parse(
       readFileSync(join(root, 'schema', 'expression.schema.json'), 'utf8'),
     ) as Record<string, unknown>,

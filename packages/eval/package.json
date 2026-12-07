@@ -4,5 +4,9 @@
   "private": true,
   "type": "module",
   "main": "./src/gen.ts",
-  "dependencies": { "@genesis/core": "workspace:*", "@genesis/express": "workspace:*" }
+  "dependencies": {
+    "@genesis/core": "workspace:*",
+    "@genesis/express": "workspace:*",
+    "@genesis/render": "workspace:*"
+  }
 }
