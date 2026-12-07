@@ -147,6 +147,21 @@ describe('프롬프트', () => {
     }
   });
 
+  it('strict 로 보낼 때는 strict 가 받지 않는 제약을 떼어낸다', () => {
+    const plain = JSON.stringify(toolInputSchema(cfg.expressionSchema));
+    const strict = JSON.stringify(toolInputSchema(cfg.expressionSchema, { strict: true }));
+    // 떼기 전에는 들어 있다 (떼어낼 것이 실제로 있는지 확인)
+    expect(plain).toContain('"minimum"');
+    expect(plain).toContain('"maxLength"');
+    for (const key of ['minimum', 'maximum', 'maxLength', 'minItems', 'maxItems', 'pattern']) {
+      expect(strict, key).not.toContain(`"${key}"`);
+    }
+    // 칸 이름과 설명은 남아 있어야 한다
+    expect(strict).toContain('"additionalProperties":false');
+    expect(strict).toContain('"description"');
+    expect(JSON.parse(strict).properties.form.items.properties.primitive.enum).toBeTruthy();
+  });
+
   it('사용자 메시지는 SPEC 5.2 의 키를 담는다', () => {
     const msg = JSON.parse(buildUserMessage({ ...req, utterance: '어디에 제일 많이 썼어?' }));
     expect(Object.keys(msg).sort()).toEqual(

@@ -37,7 +37,8 @@ export function anthropicCaller(cfg: GenesisConfig, opts: { apiKey?: string; bas
   const apiKey = opts.apiKey ?? process.env['ANTHROPIC_API_KEY'];
   const baseUrl = (opts.baseUrl ?? process.env['ANTHROPIC_BASE_URL'] ?? 'https://api.anthropic.com').replace(/\/$/, '');
   const model = cfg.principles.model.expression_model;
-  const schema = toolInputSchema(cfg.expressionSchema);
+  const strict = cfg.principles.model.strict_tool_input;
+  const schema = toolInputSchema(cfg.expressionSchema, { strict });
 
   return async (call) => {
     if (!apiKey) throw new ModelError('ANTHROPIC_API_KEY 가 없다');
@@ -59,7 +60,7 @@ export function anthropicCaller(cfg: GenesisConfig, opts: { apiKey?: string; bas
             name: TOOL_NAME,
             description: '행위에 맞는 형태의 구성안을 낸다.',
             input_schema: schema,
-            strict: cfg.principles.model.strict_tool_input,
+            strict,
           },
         ],
         tool_choice: { type: 'tool', name: TOOL_NAME },

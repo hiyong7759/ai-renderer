@@ -115,10 +115,49 @@ export function buildUserMessage(req: ExpressRequest): string {
   return JSON.stringify(payload, null, 2);
 }
 
-/** Anthropic tool 의 input_schema 로 쓸 수 있게 메타 키를 떼어낸다. */
-export function toolInputSchema(schema: Record<string, unknown>): Record<string, unknown> {
+/**
+ * strict 도구 입력이 받지 않는 제약 키워드.
+ * API 가 "For 'number' type, properties maximum, minimum are not supported" 로 400 을 낸다.
+ * 이 제약들은 로컬 검증(zod)이 그대로 들고 있으므로 보낼 때만 떼어낸다.
+ */
+const STRICT_UNSUPPORTED = [
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+  'minLength',
+  'maxLength',
+  'pattern',
+  'format',
+  'minItems',
+  'maxItems',
+  'uniqueItems',
+  'default',
+] as const;
+
+function stripUnsupported(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(stripUnsupported);
+  if (!node || typeof node !== 'object') return node;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+    if ((STRICT_UNSUPPORTED as readonly string[]).includes(key)) continue;
+    out[key] = stripUnsupported(value);
+  }
+  return out;
+}
+
+/**
+ * Anthropic tool 의 input_schema 로 쓸 수 있게 메타 키를 떼어낸다.
+ * strict 를 켤 때는 strict 가 받지 않는 제약 키워드도 함께 뗀다.
+ * 스키마 파일 자체는 그대로 두어 로컬 검증과 문서 역할을 유지한다.
+ */
+export function toolInputSchema(
+  schema: Record<string, unknown>,
+  opts: { strict?: boolean } = {},
+): Record<string, unknown> {
   const { $schema: _s, $id: _i, title: _t, ...rest } = schema as Record<string, unknown>;
-  return rest;
+  return opts.strict ? (stripUnsupported(rest) as Record<string, unknown>) : rest;
 }
 
 export const TOOL_NAME = 'emit_expression';
