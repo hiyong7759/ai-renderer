@@ -309,7 +309,7 @@ describe('데이터를 결로 푸는 규칙', () => {
   it('숫자도 글자로 찍는다. 단위로 줄여 쓴다', () => {
     const b = bound('text', 'total');
     expect(b?.[0]!.channel).toBe('text');
-    expect(b?.[0]!.labels).toEqual(['649.8만']); // 6498000
+    expect(b?.[0]!.labels).toEqual(['total 649.8만']); // 6498000, 홀로 선 숫자에는 이름(24-39)
   });
 
   it('숫자를 글자로 찍어도 크기 값은 같이 들고 있다 (둘 다여야 한다)', () => {

@@ -132,7 +132,8 @@ export interface ValidationIssue {
     | 'text_lost'
     | 'wrong_channel'
     | 'bar_alone'
-    | 'nameless';
+    | 'nameless'
+    | 'row_unnamed';
   message: string;
 }
 

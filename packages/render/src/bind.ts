@@ -106,6 +106,14 @@ function labelsOf(values: unknown[], opts: LabelOpts): string[] {
   return out.map((s) => (s.length > opts.maxLen ? `${s.slice(0, opts.maxLen)}…` : s));
 }
 
+const NAME_SLOTS = new Set(['head', 'over', 'name']);
+
+/** 경로 끝 이름을 사람이 읽게. "지금_기온" -> "지금 기온". */
+export function keyName(path: string): string {
+  const last = path.split('.').pop() ?? path;
+  return last.replace(/\[\]/g, '').replace(/_/g, ' ');
+}
+
 export interface LabelOpts {
   maxLen: number;
   units: [string, number][];
@@ -140,9 +148,21 @@ export function resolveBinds(
       });
       // 참·거짓만 남은 경로는 글자가 되지 않는다. 그때만 크기로 돌린다.
       const numeric = values.some((v) => typeof v === 'number' && Number.isFinite(v));
+      // **홀로 선 숫자에는 이름을 붙인다**(24-39). "7" 만 서면 무엇의 7인지 모른다.
+      // 되풀이되지 않는 숫자 하나는 자료의 이름(경로 끝 이름)을 앞에 단다 — "안 읽음 7".
+      // 값이 아니라 자료의 **구조**에서 오므로 원칙 5(값은 참조로만)에 걸리지 않는다.
+      // 되풀이되는 숫자는 줄의 다른 글이 이름 노릇을 한다.
+      // 이름 자리(머리글·윗글·주글)에 선 숫자도 마찬가지다 — 되풀이되어도 "36" 은 이름이 아니다.
+      const slot = expr.form.find((f) => f.id === b.primitive_id)?.slot ?? '';
+      const allNum = values.every((v) => typeof v === 'number' && Number.isFinite(v));
+      const lone =
+        labels.length > 0 &&
+        allNum &&
+        ((labels.length === 1 && !b.path.includes('[]')) || NAME_SLOTS.has(slot));
+      const named = lone ? labels.map((l) => `${keyName(b.path)} ${l}`) : labels;
       bound =
         labels.length > 0
-          ? { channel: 'text', levels: levelsOf(values, nodeByPath.get(b.path)), labels, numeric }
+          ? { channel: 'text', levels: levelsOf(values, nodeByPath.get(b.path)), labels: named, numeric }
           : { channel: 'size', levels: levelsOf(values, nodeByPath.get(b.path)), labels: [] };
     } else {
       bound = { channel: b.channel, levels: levelsOf(values, nodeByPath.get(b.path)), labels: [] };

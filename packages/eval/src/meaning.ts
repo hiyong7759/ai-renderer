@@ -20,6 +20,8 @@ export interface MeaningRow {
   bars: number;
   bars_with_value: number;
   junk: string[];
+  /** 글이 숫자뿐인 줄 — 무엇의 숫자인지 말하는 글이 없다 */
+  bare: number;
   readable: number;
   shown: number;
 }
@@ -88,6 +90,16 @@ export function measureMeaning(
     if (/class="rw-value[^"]*"[^>]*>[^<]*\d/.test(seg)) withValue += n;
   }
 
+  // ⑤ 이름 없는 숫자: 줄 안의 글이 전부 숫자뿐이면 무엇의 숫자인지 모른다("할일 / 5").
+  const isNum = (s: string): boolean => /^[-+]?[\d.,]+\s*[\p{L}%]?$/u.test(s);
+  let bare = 0;
+  for (const seg of lines) {
+    if (!seg.startsWith('<div class="rw-line')) continue;
+    const own = seg.split(/<\/div>/)[0] ?? seg;
+    const ts = texts(own);
+    if (ts.length > 0 && ts.every(isNum)) bare++;
+  }
+
   // ③ 헛글
   const ids = new Set<string>();
   const idPaths = expression.bind.map((b) => b.path).filter(isIdPath);
@@ -98,7 +110,7 @@ export function measureMeaning(
   const textPaths = new Set(expression.bind.filter((b) => b.channel === 'text').map((b) => b.path));
   const shown = readablePaths.filter((p) => textPaths.has(p)).length;
 
-  return { key, named, bars, bars_with_value: withValue, junk, readable: readablePaths.length, shown };
+  return { key, named, bars, bars_with_value: withValue, junk, bare, readable: readablePaths.length, shown };
 }
 
 /** 자료의 읽을 거리: 걸 수 있는 잎 가운데 식별자·참거짓을 뺀 것. */

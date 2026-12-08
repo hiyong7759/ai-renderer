@@ -57,7 +57,8 @@ const barsOk = rows.reduce((s, r) => s + r.bars_with_value, 0);
 const junk = rows.filter((r) => r.junk.length > 0);
 const readable = rows.reduce((s, r) => s + r.readable, 0);
 const shown = rows.reduce((s, r) => s + r.shown, 0);
-const pass = rows.length > 0 && unnamed.length === 0 && barsOk === bars && junk.length === 0;
+const bare = rows.filter((r) => r.bare > 0);
+const pass = rows.length > 0 && unnamed.length === 0 && barsOk === bars && junk.length === 0 && bare.length === 0;
 
 const mark = (ok: boolean): string => (ok ? '통과' : '미달');
 console.log(`잰 묶음        ${rows.length}개  (씨앗 자·포털에 저장된 구성안)`);
@@ -67,6 +68,8 @@ console.log(`막대 곁 값     ${barsOk}/${bars}  ${mark(barsOk === bars)}`);
 for (const r of rows.filter((x) => x.bars_with_value < x.bars)) console.log(`  값 없는 막대  ${r.key}`);
 console.log(`헛글 없음      ${rows.length - junk.length}/${rows.length}  ${mark(junk.length === 0)}`);
 for (const r of junk) console.log(`  헛글  ${r.key}: ${r.junk.slice(0, 4).join(', ')}`);
+console.log(`숫자에 이름     ${rows.length - bare.length}/${rows.length}  ${mark(bare.length === 0)}`);
+for (const r of bare) console.log(`  숫자뿐인 줄  ${r.key}: ${r.bare}줄`);
 console.log(`드러남(진단)   ${shown}/${readable}  읽을 거리 가운데 글자로 걸린 것`);
 console.log(`결과: ${pass ? '의미 통과' : '의미 미달'}`);
 const out = join(cfg.root, 'out', 'eval', 'latest-meaning.json');

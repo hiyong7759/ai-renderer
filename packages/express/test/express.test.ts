@@ -461,6 +461,32 @@ describe('식별자 글자는 엔진이 걷어낸다 (DECISIONS 24-39)', () => {
   });
 });
 
+describe('되풀이 숫자 줄에는 이름 (DECISIONS 24-39)', () => {
+  const shaped = {
+    root: 'object' as const,
+    nodes: [
+      { path: 'days[].date', type: 'string' as const, count: 3 },
+      { path: 'days[].steps', type: 'number' as const, count: 3, min: 1, max: 9 },
+    ],
+    truncated: false,
+  };
+  const form = [{ id: 'g', slot: 'ground' }, { id: 'n', slot: 'name', parent: 'g' }, { id: 'v', slot: 'value', parent: 'g' }];
+  const make = (bind: { primitive_id: string; path: string; channel: string }[]) => ({
+    act: 'find', form, perception: { size: 0.5 }, bind, relations: [], genes_used: [],
+  });
+  it('숫자만 걸면 되돌리고, 그 줄의 이름을 같이 걸면 받는다', async () => {
+    const r = { ...req, act_hint: 'find', data_shape: shaped, binds: ['days[].date', 'days[].steps'] };
+    const only = make([{ primitive_id: 'v', path: 'days[].steps', channel: 'text' }]);
+    const bad = await express(cfg, callerOf(only, only, only), r);
+    expect(bad.attempts.flatMap((a) => a.issues.map((i) => i.code))).toContain('row_unnamed');
+    const ok = make([
+      { primitive_id: 'n', path: 'days[].date', channel: 'text' },
+      { primitive_id: 'v', path: 'days[].steps', channel: 'text' },
+    ]);
+    expect((await express(cfg, callerOf(ok), r)).source).toBe('model');
+  });
+});
+
 describe('빠뜨린 관계·손 동작은 엔진이 물려준다 (DECISIONS 24-37)', () => {
   // CLAUDE.md 작업 방식: 흔들림이 보이면 프롬프트를 조이기 전에 상속·엔진에서 흡수한다.
   it('되돌리지 않고 메우며, 메운 것을 남긴다', async () => {

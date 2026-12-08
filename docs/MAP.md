@@ -95,7 +95,7 @@
 | ③ | **출력 규칙** | 모델이 지킬 양식 | `config/output_rules.md` |
 | ③ | **구성안 양식** | 모델이 채울 빈칸 | `schema/expression.schema.json` |
 | ③ | **씨앗** | 1세대 조상 15개. 행위마다 갈래 둘 — 자리·필수 자리·자료 조건을 들고 있다 | `config/seeds.yaml`, `packages/core/seeds.ts` |
-| ④ | **검사** | 양식 · 빈 자리(`empty_must`) · 견줄 게 없는 견줌 · 글자 잃음 · 맞지 않는 통로 · 값 직접 쓰기 · 값 없는 막대(`bar_alone`) · 이름 없는 묶음(`nameless`). 걸리면 되돌린다. 엔진이 고친 것은 `repairs` 로 남긴다 | `packages/core/expression.ts`, `packages/express/` |
+| ④ | **검사** | 양식 · 빈 자리(`empty_must`) · 견줄 게 없는 견줌 · 글자 잃음 · 맞지 않는 통로 · 값 직접 쓰기 · 값 없는 막대(`bar_alone`) · 이름 없는 묶음(`nameless`) · 이름 없는 숫자 줄(`row_unnamed`). 걸리면 되돌린다. 엔진이 고친 것은 `repairs` 로 남긴다 | `packages/core/expression.ts`, `packages/express/` |
 | ⑤ | **자리잡기** | 줄 짝짓기(되풀이마다 한 줄) · 줄 높이 56/72/88 · 한 줄은 넷까지 · 차례는 관계가 · 자리 아래 자리는 같은 줄에 | `packages/render/html.ts` |
 | ⑥ | **번역** | 구성안 → 보통 UI. **자리가 생김새와 글자 층을 정한다** | `packages/render/` |
 | ⑥ | **번역 표** | 자리 → 부품 · 사다리 칸 · 관계 축 · 숫자 줄여 쓰기 | `config/render.yaml` |
@@ -117,7 +117,7 @@
 | `pnpm eval:inherit` | 자식이 부모를 물려받되 환경 차이만큼만 변하는가 |
 | `pnpm eval:seed` | 씨앗에서 난 자식이 이어받고·관계를 지키고·데이터에 닿는가 |
 | `pnpm eval:render` | 그릇 — 가로 넘침·글자 잘림·최소 터치 크기·재현, 화면 두 크기 (관문 2) |
-| `pnpm eval:meaning` | **의미 자** — 뜻: 묶음마다 이름 · 막대 곁에 값 · 헛글 0 (관문 2). 모델 안 부름 |
+| `pnpm eval:meaning` | **의미 자** — 뜻: 묶음마다 이름 · 막대 곁에 값 · 헛글 0 · 숫자에 이름 (관문 2). 모델 안 부름 |
 | `pnpm say` | 말로 고치기 — 원문 보존·알아들음·고침·그 개체만·옆이 안 밀림·요청 지킴 (관문 4) |
 | `pnpm eval:again` | 다시 열면 중요 표시는 같게, 나머지는 비슷하게 (관문 5) |
 | `pnpm portal` | 한 사람의 하루를 한 화면으로 뽑는다 |

@@ -288,6 +288,35 @@ function barAloneIssues(child: Expression): ValidationIssue[] {
 }
 
 /**
+ * **되풀이되는 숫자 줄에는 그 줄의 이름이 있다**(24-39). 걸음 수만 89줄 서면 어느 날의 걸음인지 모른다.
+ * 되풀이 숫자를 글로 걸었으면, 같은 되풀이(같은 배열) 안의 글 경로도 하나는 글로 건다.
+ * 그런 글이 자료에 없으면 묻지 않는다.
+ */
+function rowUnnamedIssues(req: ExpressRequest, child: Expression): ValidationIssue[] {
+  const typeOf = new Map(req.data_shape.nodes.map((n) => [n.path, n.type]));
+  const arr = (p: string): string | null => (p.includes('[]') ? p.slice(0, p.lastIndexOf('[]') + 2) : null);
+  const texts = child.bind.filter((b) => b.channel === 'text');
+  const lonely = new Set<string>();
+  for (const b of texts) {
+    const a = arr(b.path);
+    if (a === null || typeOf.get(b.path) !== 'number') continue;
+    const words = req.binds.filter((p) => p.startsWith(a) && typeOf.get(p) === 'string' && !isIdPath(p));
+    if (words.length === 0) continue;
+    const named = texts.some((x) => x.path.startsWith(a) && typeOf.get(x.path) === 'string' && !isIdPath(x.path));
+    if (!named) lonely.add(`${b.path} (이름 후보: ${words.slice(0, 4).join(', ')})`);
+  }
+  if (lonely.size === 0) return [];
+  return [
+    {
+      code: 'row_unnamed',
+      message:
+        `되풀이되는 숫자에 그 줄의 이름이 없다: ${[...lonely].join('; ')}. ` +
+        `숫자만 줄줄이 서면 어느 것의 숫자인지 모른다. 같은 줄에 이름 후보 가운데 하나를 text 로 건다.`,
+    },
+  ];
+}
+
+/**
  * **이름은 글이다**(24-39). 머리글·윗글·주글 자리가 있으면 그 가운데 하나는 사람이 읽는
  * 글(식별자 아닌 글자 경로)을 건다. 주글에 "8천" 만 서면 무엇의 8천인지 모른다.
  * 자료에 그런 글이 아예 없으면 묻지 않는다.
@@ -595,6 +624,7 @@ export async function express(
             ...wrongChannelIssues(req, v.value),
             ...barAloneIssues(v.value),
             ...namelessIssues(req, v.value),
+            ...rowUnnamedIssues(req, v.value),
           ]
         : v.issues;
     attempts.push({ kind, raw, issues, usage });
