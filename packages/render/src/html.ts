@@ -26,6 +26,12 @@ export interface RenderContext {
   design?: Design;
   data?: unknown;
   shape?: DataShapeLike;
+  /**
+   * 개체 하나 안에서 **한 번만** 그려도 되는 자리를 센다.
+   * 지금여기가 그렇다 — 여럿 중 지금 것을 가리키는 표시인데 줄마다 서면 아무것도
+   * 가리키지 못한다. 개체마다 비워서 시작하므로 늘 **첫 줄**이 갖는다(원칙 2).
+   */
+  once?: Set<string>;
 }
 
 const esc = (s: string): string =>
@@ -173,7 +179,15 @@ function renderLines(
   parentIndex: number,
 ): string {
   const cfg = ctx.cfg;
-  const own = (f: FormItem): number => repeatCount(bounds.get(f.id));
+  // **길의 되풀이 수는 그 안의 채움이 정한다.** 길 자체에는 걸린 것이 없어도
+  // 채움이 다섯이면 길도 다섯이다. 그러지 않으면 막대가 첫 줄에만 차고 나머지는
+  // 숫자만 남아 견줄 것이 없어진다(24-28).
+  const own = (f: FormItem): number => {
+    const mine = repeatCount(bounds.get(f.id));
+    if (f.slot !== 'track' || mine > 1) return mine;
+    const kids = childrenOf(expr, f.id).filter((k) => k.slot === 'fill');
+    return Math.max(mine, ...kids.map((k) => repeatCount(bounds.get(k.id))));
+  };
   const drawn = (f: FormItem): number => {
     const n = own(f);
     return parentTimes > 1 && n === parentTimes ? 1 : n;
@@ -205,9 +219,6 @@ function renderLines(
       // 되풀이하지 않는 자리는 첫 줄에만 둔다. 모든 줄에 같은 글을 되풀이하지 않는다.
       if (times > 1 && mine === 1 && k > 0) continue;
       const i = paired ? parentIndex : mine > 1 ? k : 0;
-      // **지금 여기는 하나뿐이다.** 여럿 중 지금 것을 가리키는 표시인데 줄마다 서면
-      // 아무것도 가리키지 못한다 (디자인 시스템 Slots).
-      if (f.slot === 'here' && k > 0) continue;
       const html = renderLeaf(expr, f, ctx, bounds, depth, i, n);
       if (!html) continue;
       if (f.slot === 'grip' || (expr.interactions ?? []).some((x) => x.primitive_id === f.id))
@@ -300,9 +311,14 @@ function renderLeaf(
       return `<span class="rw-meter${tone}"${id}${sty}><i style="--fill:${n3(
         levelAt(mine, 'size', i) ?? levelAt(mine, 'density', i) ?? 0,
       )}"></i></span>`;
-    case 'here':
+    case 'here': {
       // 지금 여기는 글이 없다. 걸린 것이 없으면 두지 않는다.
-      return label === null ? '' : `<span class="rw-here"${id}></span>`;
+      // 그리고 **개체 하나에 하나뿐**이다 (디자인 시스템 Slots).
+      if (label === null) return '';
+      if (ctx.once?.has('here')) return '';
+      ctx.once?.add('here');
+      return `<span class="rw-here"${id}></span>`;
+    }
     case 'count':
       // 개수 알림: 0이면 두지 않는다 (디자인 시스템 Slots).
       return text === '' || text === '0' ? '' : `<span class="rw-count"${id}>${text}</span>`;
@@ -408,6 +424,8 @@ export function entityHtml(
     units: cfg.label.number_units,
     decimals: cfg.label.decimals,
   });
+  // 개체마다 새로 센다. 앞 개체가 쓴 자리가 다음 개체에 넘어가지 않는다.
+  const ectx: RenderContext = { ...ctx, once: new Set<string>() };
   const kind = (cfg.act[expr.act] ?? cfg.default_act).kind;
   const flags = [entity.selected ? 'is-selected' : '', entity.important ? 'is-important' : '']
     .filter(Boolean)
@@ -419,7 +437,7 @@ export function entityHtml(
     (rels ? ` data-rel="${esc(rels)}"` : '') +
     `>` +
     (entity.title ? `<h2 class="rw-head">${esc(entity.title)}</h2>` : '') +
-    renderItems(expr, undefined, ctx, bounds, 0) +
+    renderItems(expr, undefined, ectx, bounds, 0) +
     `</section>`
   );
 }

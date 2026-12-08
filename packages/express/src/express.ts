@@ -132,6 +132,39 @@ function emptyMustIssues(req: ExpressRequest, child: Expression): ValidationIssu
 }
 
 /**
+ * **견줌인데 견줄 것이 하나뿐인** 자식을 걸러낸다 (24-28).
+ *
+ * 씨앗이 `{from: 줄, to: 줄, kind: compare}` 를 들고 있다는 것은 "그 줄들끼리 견준다"는 뜻이다.
+ * 그런데 채움(fill)을 되풀이되지 않는 경로에 걸면 막대가 한 줄에만 차고 나머지는 숫자만 남는다.
+ * 그러면 같은 자로 나란히 세운 것이 아니다 — 견줌이 아니다.
+ * 프롬프트로 달래는 대신 엔진이 되돌린다(원칙 4).
+ */
+function flatCompareIssues(req: ExpressRequest, child: Expression): ValidationIssue[] {
+  if (req.parents.length === 0) return [];
+  const wantsCompare = req.parents.some((p) => {
+    const v = validateParentSpec(p);
+    return (v?.relations ?? []).some((r) => r.kind === 'compare' && r.from === r.to);
+  });
+  if (!wantsCompare) return [];
+  const fills = new Set(child.form.filter((f) => f.slot === 'fill').map((f) => f.id));
+  if (fills.size === 0) return [];
+  const bound = child.bind.filter((b) => fills.has(b.primitive_id));
+  if (bound.length === 0) return [];
+  // 되풀이되는 경로는 `[]` 를 지나간다. 하나도 없으면 견줄 것이 하나뿐이다.
+  if (bound.some((b) => b.path.includes('[]'))) return [];
+  return [
+    {
+      code: 'flat_compare',
+      message:
+        `견주기로 해놓고 채움을 되풀이되지 않는 경로(${bound
+          .map((b) => b.path)
+          .join(', ')})에 걸었다. ` +
+        `그러면 막대가 한 줄에만 찬다. 되풀이되는 경로(\`[]\` 가 들어간 것)에 건다.`,
+    },
+  ];
+}
+
+/**
  * 환경이 달라졌는데 부모와 완전히 똑같이 낸 자식을 걸러낸다.
  *
  * adapt_axes 가 비어 있지 않다는 것은 엔진이 "이 축들이 이만큼 달라졌다" 고 알려준 것이다.
@@ -267,6 +300,7 @@ export async function express(
             ...inertIssues(req, v.value),
             ...droppedIssues(req, v.value),
             ...emptyMustIssues(req, v.value),
+            ...flatCompareIssues(req, v.value),
           ]
         : v.issues;
     attempts.push({ kind, raw, issues, usage });

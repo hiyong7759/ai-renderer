@@ -344,3 +344,65 @@ describe('데이터를 결로 푸는 규칙', () => {
     expect(resolveBinds(e, undefined, shape, opts).size).toBe(0);
   });
 });
+
+describe('자리 — 기성 해법에서 가져온 것 (DECISIONS 24-28)', () => {
+  const r2 = cfg.render;
+  const pos2 = { x: 0, y: 0, w: 390, h: 400 };
+
+  // 지금여기는 "여럿 중 지금 것" 이다. 줄마다 서면 아무것도 가리키지 못한다.
+  it('지금여기는 개체 하나에 하나만 그려진다', () => {
+    const html = entityHtml(
+      {
+        id: 'e',
+        data: { items: [{ n: 'ㄱ' }, { n: 'ㄴ' }, { n: 'ㄷ' }] },
+        expression: {
+          act: 'find',
+          form: [
+            { id: 'shelf', primitive: 'region', slot: 'ground' },
+            { id: 'here', primitive: 'mark', slot: 'here', parent: 'shelf' },
+            { id: 'name', primitive: 'glyph', slot: 'name', parent: 'shelf' },
+          ],
+          perception: {},
+          bind: [
+            { primitive_id: 'here', path: 'items[].n', channel: 'text' },
+            { primitive_id: 'name', path: 'items[].n', channel: 'text' },
+          ],
+          relations: [],
+          genes_used: [],
+        },
+      },
+      pos2,
+      { cfg: r2 },
+    );
+    expect((html.match(/rw-here/g) ?? []).length).toBe(1);
+  });
+
+  // 아무 뜻 없는 점이 줄마다 서면 읽는 것을 방해한다.
+  it('뜻 없는 표식은 그리지 않는다', () => {
+    const one = (warmth?: number) =>
+      entityHtml(
+        {
+          id: 'e',
+          expression: {
+            act: 'warn',
+            form: [
+              {
+                id: 's',
+                primitive: 'mark',
+                slot: 'sign',
+                ...(warmth === undefined ? {} : { perception: { warmth } }),
+              },
+            ],
+            perception: {},
+            bind: [],
+            relations: [],
+            genes_used: [],
+          },
+        },
+        pos2,
+        { cfg: r2 },
+      );
+    expect(one()).not.toContain('rw-sign');
+    expect(one(0.95)).toContain('rw-sign');
+  });
+});
