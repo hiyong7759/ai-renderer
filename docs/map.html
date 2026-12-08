@@ -196,7 +196,8 @@ td b{font-weight:500}
 <section>
   <h2>한 바퀴 도는 데 열 걸음</h2>
   <p class="sub">①~⑦은 한 번 그리는 과정, ⑧~⑩은 진화하는 과정이다.
-  <b>AI는 ③번에서만 일한다.</b> 그것도 창조가 아니라 개선안 내기다.</p>
+  <b>AI는 ③·⑧·⑨에서 일한다.</b> 가르는 기준은 한 줄 —
+  <b>AI는 짓고 읽는다. 정하지 않는다.</b></p>
 
   <div class="flow">
 
@@ -254,9 +255,86 @@ td b{font-weight:500}
     <div class="step evo"><div class="num">10</div><div class="card">
       <h3>누가 살아남을지 정한다 <span class="evoflag">새 부품</span> <span class="dot">없음</span></h3>
       <p class="says"><b>문턱 → 곱 → 다양성 → 탐험 → 동점.</b> 매번 결론이 난다.
-      그리고 피드백을 읽어 <b>다음에 얼마나 크게 바꿀지</b>를 정한다. 아래 두 절이 이 걸음이다.</p></div></div>
+      그리고 피드백을 읽어 <b>다음에 얼마나 크게 바꿀지</b>를 정한다.</p></div></div>
+
+    <div class="divider"><span>↑ 결과가 ③ 으로 되돌아간다 — 무엇이 왜 살고 죽었나</span></div>
 
   </div>
+  <div class="fable">
+    <b>⑩ → ③ 화살표가 핵심이다.</b> 이게 없으면 AI가 매번 같은 실수를 반복한다.
+    그건 진화가 아니라 <b>무작위 변이</b>다. 되먹임은 <b>최대한 많이</b> 준다 —
+    판단하려면 재료가 있어야 하니까.
+  </div>
+</section>
+
+<section>
+  <h2>AI가 하는 일 — 다섯 개뿐</h2>
+  <p class="sub">가르는 기준은 한 줄이다. <b>AI는 짓고 읽는다. 정하지 않는다.</b></p>
+  <div class="tw"><table>
+    <tr><th></th><th>하는 일</th><th>언제</th><th>걸음</th></tr>
+    <tr><td>1</td><td><b>개선안을 낸다</b></td><td>매번 그릴 때</td><td>③</td></tr>
+    <tr><td>2</td><td><b>씨앗을 만든다</b> — 머티리얼·애플 지침을 우리 양식으로 옮긴다</td><td>처음 한 번</td><td>③</td></tr>
+    <tr><td>3</td><td><b>사람 말을 알아듣는다</b> — 원문 아래 해석 한 줄만 덧붙임</td><td>사람이 말할 때</td><td>⑧</td></tr>
+    <tr><td>4</td><td><b>족보를 사람 말로 푼다</b> — 왜 이렇게 생겼는지 답한다</td><td>물어볼 때</td><td>⑨</td></tr>
+    <tr><td>5</td><td><b>뭘 더 재야 할지 제안한다</b> — 후보만. 채택은 검증</td><td>가끔</td><td>⑧</td></tr>
+  </table></div>
+  <p class="sub" style="margin-top:.8rem"><b>AI 금지</b>(전부 엔진이 한다):
+  적합도 점수 · 몫 분배 · 누가 살고 죽나 · 무엇을 빼볼지 · 자리잡기 · 번역.
+  같은 입력에 같은 답이 나와야 재생·설명·검증이 된다.</p>
+
+  <h3 style="margin-top:2rem;font-size:1.1rem">기록은 처음부터 의미 단위로 쌓는다</h3>
+  <div class="two">
+    <div class="panel now"><span class="tag">이러면 나중에 추려야 한다</span>
+      <p style="font-family:ui-monospace,monospace;font-size:.82rem;line-height:1.9">마우스 이동 (412, 338)<br>마우스 이동 (415, 341)<br>클릭 (418, 344)<br>… 수천 줄</p></div>
+    <div class="panel"><span class="tag">이러면 추릴 게 없다</span>
+      <p style="font-family:ui-monospace,monospace;font-size:.82rem;line-height:1.9">14:02 '이번 달 지출'을 집으려다<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;옆엣것을 잡았다<br>14:02 다시 잡아서 성공. 1.4초<br>14:05 "이거 너무 빽빽해" 라고 말했다</p></div>
+  </div>
+  <p class="sub" style="margin-top:.8rem">그래서 <b>"정제" 라는 부품이 따로 필요 없다.</b>
+  <b>대조 쌍</b>(형제 중 누가 살고 죽었나)도 족보에 이미 적혀 있어 <b>읽기만 하면 된다</b> —
+  AI가 분석할 일이 아니다.</p>
+  <div class="panel" style="margin-top:1rem;font-family:ui-monospace,monospace;font-size:.84rem;line-height:1.9">
+    B ─┬─ A &nbsp;(B에서 바뀐 점: 여백을 늘림) &nbsp;→ 살았다<br>
+    &nbsp;&nbsp;&nbsp;└─ C &nbsp;(B에서 바뀐 점: 글자를 키움) &nbsp;→ 죽었다
+  </div>
+
+  <h3 style="margin-top:2rem;font-size:1.1rem">사람이 한 말은 고치지 않는다</h3>
+  <div class="panel" style="font-family:ui-monospace,monospace;font-size:.86rem;line-height:2">
+    말한 것: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"이거 너무 빽빽해" &nbsp;&nbsp;← 절대 안 건드린다<br>
+    AI가 읽은 것: &nbsp;밀도가 높다 → 4번(적을수록 좋다) 쪽 불만
+  </div>
+  <p class="sub" style="margin-top:.8rem">AI가 틀렸으면 <b>아랫줄만 다시 쓴다.</b>
+  요약해서 덮어쓰면 원문이 사라지고 되돌릴 수 없다.</p>
+</section>
+
+<section>
+  <h2>사용자가 없으면 아무것도 하지 않는다</h2>
+  <p class="sub">가짜 평가(가상의 관찰자)는 <b>폐기했다.</b>
+  측정인 척하는 숫자가 쌓이면 나중에 진짜 신호와 섞여 구분이 안 된다. 대신 이렇게 시작한다.</p>
+  <div class="flow" style="margin-top:1.2rem">
+    <div class="step"><div class="num">1</div><div class="card">
+      <h3>가까운 세계를 물려받는다</h3>
+      <p class="says">다른 사용자가 남긴 기록 중 <b>이 사람과 가장 가까운 것</b>을 이어받는다.</p></div></div>
+    <div class="step"><div class="num">2</div><div class="card">
+      <h3>짧은 튜토리얼로 출발 좌표를 잡는다</h3>
+      <p class="says">몇 가지를 해보게 하고 반응을 본다. <b>건너뛸 수 있어야 한다</b> —
+      건너뛰면 가장 흔한 자리에서 시작한다.</p></div></div>
+    <div class="step"><div class="num">3</div><div class="card">
+      <h3>그때 둘을 나란히 내놓는다</h3>
+      <p class="says">과거만 보여주면 새 사람은 <b>늘 과거 누군가의 복제</b>가 되고
+      세계가 평균으로 수렴한다. 그래서 <b>우리 생각도 같이 내놓는다.</b></p></div></div>
+  </div>
+  <div class="two" style="margin-top:1rem">
+    <div class="panel now"><span class="tag">왼쪽</span><h3>"비슷한 분들은 이렇게 씁니다"</h3>
+      <p>다른 사용자들의 기록에서 뽑은 것. <strong>과거</strong>다.</p></div>
+    <div class="panel"><span class="tag">오른쪽</span><h3>"우리는 이게 낫다고 봅니다"</h3>
+      <p>우리 <strong>이상향</strong>이 그린 모습. <strong>오른쪽이 계속 안 뽑히면
+      우리 생각이 틀린 것</strong>이고, 그때 이상향을 고친다.</p></div>
+  </div>
+  <p class="sub" style="margin-top:.8rem"><b>첫 사용자</b>는 물려받을 과거가 없으니 오른쪽만 있다 —
+  기성 형태(수억 명의 사용 기록이 응축된 것)와 우리 이상향.</p>
+  <ul class="why">
+    <li><b>대가 — 사용자가 한 명도 없으면 진화를 못 돌린다</b><span>개발 중 시험은 <b>진짜 기록의 재생</b>뿐이다. 기록이 한 번 쌓이기 전까지는 ⑧⑨⑩을 돌릴 수 없다. 그게 "아무것도 하지 않는다" 의 대가고, 가짜 숫자를 쌓는 것보다 낫다.</span></li>
+  </ul>
 </section>
 
 <section>

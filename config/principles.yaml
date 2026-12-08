@@ -2,7 +2,8 @@ version: principles-0.2   # 수치는 모두 초기값. replay로 비교하며 �
 
 model:
   expression_model: claude-haiku-5-5
-  judge_model: claude-haiku-5-5     # 가상 관찰자 판정용, 다른 계열로 교체 실험 대상
+  # judge_model 제거 (2026-12-08): 가상 관찰자 폐기. DECISIONS 10·13장, 24-18.
+  # 가짜 평가는 측정이 아니다. 사용자가 없으면 아무것도 하지 않는다.
   prompt_version: p-0.6
   max_retries: 1
   max_output_tokens: 2000
@@ -169,3 +170,55 @@ feedback:
   revert_always: true
   # 바꿔봤는데 안 나아지면 원래대로 돌아가고 "이건 UI 문제가 아니다" 를 학습한다.
   rollback_if_no_gain_after: 2
+
+# ---------------------------------------------------------------------------
+# AI가 하는 일 (2026-12-08 확정, DECISIONS 3장 / 24-18)
+# 가르는 기준 한 줄: AI는 짓고 읽는다. 정하지 않는다.
+# 정하기(점수/분배/생존/빼보기 대상)는 전부 엔진. 같은 입력에 같은 답이 나와야 한다.
+ai_roles:
+  version: ai-roles-0.1
+
+  compose:            # 1. 개선안을 낸다
+    when: every_expression
+    step: 3
+    note: 살아 있는 것을 받아 개선안 여러 개. 백지 창조가 아니다
+
+  genesis:            # 2. 씨앗을 만든다
+    when: bootstrap_only
+    step: 3
+    note: 머티리얼/HIG 등을 우리 구성안 양식으로 옮긴다. 새 원소·원리 제안도 여기(18장)
+
+  listen:             # 3. 사람 말을 알아듣는다
+    when: on_utterance
+    step: 8
+    keep_original: true     # 원문을 절대 고치지 않는다
+    note: 원문 아래에 해석 한 줄만 덧붙인다. 틀리면 아랫줄만 다시 쓴다(원칙 10)
+
+  explain:            # 4. 족보를 사람 말로 푼다
+    when: on_ask
+    step: 9
+    note: 사람이 물으면 답한다. 판정이 아니라 설명이다
+
+  propose_signal:     # 5. 뭘 더 재야 할지 제안한다
+    when: occasionally
+    step: 8
+    candidates_only: true   # 채택은 세대 비교로 검증. AI가 지표를 정하면 AI 취향이 적합도가 된다
+
+# AI 금지 (엔진 전용)
+ai_forbidden:
+  - fitness_score      # 적합도 점수 계산
+  - share_split        # 몫 분배
+  - survival           # 누가 살고 죽나
+  - ablation_target    # 무엇을 빼볼지 (불확실한 것부터 — 수학이 더 낫다)
+  - layout             # 자리잡기 (5)
+  - translate          # HTML/CSS 번역 (6)
+
+# 되먹임 (10 -> 3). 판단하려면 재료가 있어야 하므로 최대한 많이 준다.
+# 양을 줄이는 것은 요약이 아니라 처음부터 의미 단위로 쌓는 것으로 푼다.
+feedback_to_compose:
+  include:
+    - fitness_by_axis      # 이상향 7축별 점수
+    - sibling_contrast     # 형제 중 누가 살고 누가 죽었나 + 둘의 차이 (족보 조회)
+    - user_utterances      # 사람이 한 말 (원문 + 해석)
+    - recent_lineage       # 최근 계통 이력
+  summarize_by_ai: false   # AI가 추려내면 그 순간 AI가 선택에 관여한 것이 된다
