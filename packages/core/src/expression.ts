@@ -152,7 +152,8 @@ export interface ValidationIssue {
     | 'dropped_interactions'
     | 'empty_must'
     | 'flat_compare'
-    | 'text_lost';
+    | 'text_lost'
+    | 'wrong_channel';
   message: string;
 }
 

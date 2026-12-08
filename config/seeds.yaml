@@ -104,8 +104,12 @@ seeds:
       - { id: track,  primitive: region, slot: track, parent: row, shape: round, perception: { density: 0.3 } }
       - { id: amount, primitive: mark,   slot: fill,  parent: track, must: true, perception: { emphasis: 0.75 } }
       - { id: figure, primitive: glyph,  slot: value, parent: row, anchor: end, must: true, perception: { emphasis: 0.65 } }
+      # 막대 옆 숫자는 막대의 값이어야 한다. 그러면 **다른 것을 말할 자리**가 따로 있어야 한다 —
+      # 없으면 엔진이 맞추면서 모델이 고른 것이 그냥 사라진다(24-36).
+      - { id: note,   primitive: glyph,  slot: note,  parent: row, anchor: start, perception: { emphasis: 0.35 } }
     relations:
       - { from: row,  to: row,    kind: compare }
+      - { from: name, to: note,   kind: order }
       - { from: name, to: figure, kind: order }
 
   - id: compare.tally
@@ -151,7 +155,7 @@ seeds:
     act: gauge
     why: 한도가 없는 값을 크게 하나만 보여준다
     source: 큰 숫자 하나 + 갈래 한 줄 — 애플 widget·complication. 한도가 없으면 막대를 쓰지 않는다
-    fits: { device: [0.0, 1.0], space_room: [0.05, 0.7], view_distance: [0.0, 1.0], data: [quantity] }
+    fits: { device: [0.0, 1.0], space_room: [0.05, 1.0], view_distance: [0.0, 1.0], data: [quantity] }
     cost: { space: 0.2, attention: 0.5 }
     perception: { emphasis: 0.8, density: 0.3 }
     states: [bad, off]

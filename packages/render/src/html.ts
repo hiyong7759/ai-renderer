@@ -253,6 +253,14 @@ function renderLines(
       const mine = paired ? 1 : n;
       // 되풀이하지 않는 자리는 첫 줄에만 둔다. 모든 줄에 같은 글을 되풀이하지 않는다.
       if (times > 1 && mine === 1 && k > 0) continue;
+      // **되풀이되는 묶음 안에서도 마찬가지다**(24-36). 묶음이 네 번 되풀이되면 줄마다
+      // 따로 그려지므로 위 조건이 닿지 않는다 — 일정의 윗글이 네 줄에 똑같이 섰다.
+      // 개체 안에서 한 번만 그린다. 늘 첫 묶음이 갖는다(원칙 2).
+      if (parentTimes > 1 && n === 1 && f.slot !== 'track' && f.slot !== 'fill') {
+        const key = `solo:${f.id}`;
+        if (ctx.once?.has(key)) continue;
+        ctx.once?.add(key);
+      }
       const i = paired ? parentIndex : mine > 1 ? k : 0;
       const html = renderLeaf(expr, f, ctx, bounds, depth, i, n);
       if (!html) continue;

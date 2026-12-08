@@ -34,6 +34,7 @@ import {
 } from '@genesis/listen';
 import { documentHtml, type RenderEntity } from '@genesis/render';
 import { boxes, sameExceptShift } from './boxes.js';
+import { asData, collect, type Source } from '@genesis/collect';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -108,7 +109,9 @@ async function reexpress(
 export async function runSay(caller: ModelCaller, biome: string, view: string) {
   const cfg = loadConfig();
   const dir = join(cfg.root, 'fixtures', 'portal');
-  const all = JSON.parse(readFileSync(join(dir, 'data.json'), 'utf8')) as Record<string, unknown>;
+  // **수집을 거친다**(24-35). 전에는 `data.json` 을 직접 읽어서, 자료를 고쳐도
+  // 자가 옛 자료를 보고 있었다 — 메일에 받은때를 넣었는데 못 봤다.
+  const all = asData(await collect(cfg.sources.sources as Source[], { root: cfg.root }));
   const plan = JSON.parse(readFileSync(join(dir, 'portal.json'), 'utf8')) as {
     sections: { id: string; source: string; act: string }[];
   };
@@ -131,7 +134,7 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
   const entities: RenderEntity[] = [];
   const seedOf = new Map<string, string>();
   for (const sec of plan.sections) {
-    const data = all[sec.source];
+    const data = all[sec.id] ?? all[sec.source];
     if (data === undefined) continue;
     const shape = describeShape(data, shapeOpts);
     const seed =
@@ -191,7 +194,7 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
   for (const c of cases) {
     const beforeHtml = page(now);
     const beforeBoxes = await shots.measure(beforeHtml);
-    const binds = bindPaths(describeShape(all[plan.sections.find((s) => s.id === c.target)?.source ?? ''], shapeOpts));
+    const binds = bindPaths(describeShape(all[c.target], shapeOpts));
     const heard = await listen(
       cfg,
       caller,

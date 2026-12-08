@@ -16,6 +16,8 @@ export interface Attempt {
   issues: ValidationIssue[];
   error?: string;
   usage: { input_tokens: number; output_tokens: number } | null;
+  /** 엔진이 이 출력을 손본 내역. **말없이 고치지 않는다**(원칙 3, 24-36). */
+  repairs?: string[];
 }
 
 export type ExpressSource = 'model' | 'retry' | 'fallback_parent' | 'none';
@@ -31,6 +33,8 @@ export interface ExpressOutcome {
   ideal_version: string;
   element_version: string;
   fallback: 'parent_form' | null;
+  /** 엔진이 손본 내역. 비어 있으면 모델 출력 그대로다. */
+  repairs: string[];
 }
 
 function maxPrimitives(cfg: GenesisConfig): number {
@@ -196,6 +200,45 @@ function flatCompareIssues(req: ExpressRequest, child: Expression): ValidationIs
  */
 const TEXTLESS = new Set(['here', 'track', 'fill', 'rule']);
 
+/**
+ * **참·거짓을 온도에 거는 것**과 **식별자를 글자로 거는 것**을 막는다 (24-36).
+ *
+ * 온도(`warmth`)는 "주의" 라는 **뜻을 입히는 결**이다. 그런데 참·거짓은 그 자체로
+ * 좋고 나쁨이 없다 — 자료만 보고는 `참` 이 다행인지 큰일인지 알 수 없다.
+ * 실제로 일정의 `끝남: true` 가 온도에 걸려 **끝난 일이 빨간 오류로 칠해졌다.**
+ * 정확히 거꾸로였고, 사람이 화면에서 가장 먼저 보는 흠이었다.
+ *
+ * 식별자(`id`)는 사람에게 아무 뜻이 없다. 화면에 `e1 e2 e3` 가 찍혔다.
+ */
+function wrongChannelIssues(req: ExpressRequest, child: Expression): ValidationIssue[] {
+  const typeOf = new Map(req.data_shape.nodes.map((n) => [n.path, n.type]));
+  const out: ValidationIssue[] = [];
+  const hot = child.bind.filter(
+    (b) => b.channel === 'warmth' && typeOf.get(b.path) === 'boolean',
+  );
+  if (hot.length > 0) {
+    out.push({
+      code: 'wrong_channel',
+      message:
+        `참·거짓을 온도에 걸었다: ${hot.map((b) => b.path).join(', ')}. ` +
+        `온도는 "주의" 라는 뜻을 입히는 결인데 참·거짓은 그 자체로 좋고 나쁨이 없다. ` +
+        `끝났다는 것이 빨갛게 칠해진다. 글(text)이나 열림(opening)에 건다.`,
+    });
+  }
+  const ids = child.bind.filter(
+    (b) => b.channel === 'text' && /(^|[.[\]])id$/i.test(b.path.replace(/\[\]/g, '')),
+  );
+  if (ids.length > 0) {
+    out.push({
+      code: 'wrong_channel',
+      message:
+        `식별자를 글자로 걸었다: ${ids.map((b) => b.path).join(', ')}. ` +
+        `사람에게 아무 뜻이 없는 글자가 화면에 찍힌다. 사람이 읽는 경로를 건다.`,
+    });
+  }
+  return out;
+}
+
 function textLostIssues(child: Expression): ValidationIssue[] {
   const slotOf = new Map(child.form.map((f) => [f.id, f.slot]));
   const lost = child.bind.filter(
@@ -259,24 +302,33 @@ function repairMeter(child: Expression): { expression: Expression; note: string 
   const bad = meterMismatch(child);
   if (!bad) return { expression: child, note: null };
   const bar = bad.bars[0]!;
-  const notes = child.form.filter((f) => f.slot === 'note').map((f) => f.id);
+  // 빈 보조 글 자리들. **한 자리에 두 번 걸지 않는다**(24-36).
+  const spares = child.form
+    .filter((f) => f.slot === 'note' && !child.bind.some((x) => x.primitive_id === f.id))
+    .map((f) => f.id);
   const bind: Expression['bind'] = [];
-  let moved: string | null = null;
+  const moved: string[] = [];
+  let fixedOne = false;
   for (const b of child.bind) {
     const isValue = child.form.some((f) => f.id === b.primitive_id && f.slot === 'value');
-    if (!isValue || b.path === bar) {
+    // **값 자리 하나만 막대에 맞춘다.** 전부 덮으면 같은 숫자가 여러 번 나온다.
+    if (!isValue || b.path === bar || fixedOne) {
       bind.push(b);
       continue;
     }
-    moved = b.path;
+    fixedOne = true;
+    moved.push(b.path);
     bind.push({ ...b, path: bar });
-    // 모델이 고른 것은 보조 글 자리가 비어 있으면 거기로 옮긴다.
-    const spare = notes.find((id) => !child.bind.some((x) => x.primitive_id === id));
+    const spare = spares.shift();
     if (spare) bind.push({ primitive_id: spare, path: b.path, channel: 'text' });
   }
   return {
     expression: { ...child, bind },
-    note: moved === null ? null : `막대 옆 숫자를 ${moved} 에서 ${bar} 로 맞췄다`,
+    note:
+      moved.length === 0
+        ? null
+        : `막대 옆 숫자를 ${moved.join(', ')} 에서 ${bar} 로 맞췄다` +
+          (spares.length < 1 && moved.length > 0 ? ' (옮길 보조 글 자리가 없어 그 값은 빠졌다)' : ''),
   };
 }
 
@@ -418,12 +470,15 @@ export async function express(
             ...emptyMustIssues(req, v.value),
             ...flatCompareIssues(req, v.value),
             ...textLostIssues(v.value),
+            ...wrongChannelIssues(req, v.value),
           ]
         : v.issues;
     attempts.push({ kind, raw, issues, usage });
     if (v.ok && issues.length === 0) {
       // 엔진이 마지막으로 손본다. 모델을 다시 부르지 않는다 — 규칙이지 취향이 아니다.
+      // **고친 사실은 반드시 남긴다**(원칙 3: 원인 없는 생성 경로를 만들지 않는다).
       const fixed = repairMeter(v.value);
+      if (fixed.note !== null) attempts[attempts.length - 1]!.repairs = [fixed.note];
       return {
         ok: true,
         expression: fixed.expression,
@@ -431,6 +486,7 @@ export async function express(
         attempts,
         ...versions(cfg),
         fallback: null,
+        repairs: fixed.note === null ? [] : [fixed.note],
       };
     }
   }
@@ -445,11 +501,20 @@ export async function express(
         attempts,
         ...versions(cfg),
         fallback: 'parent_form',
+        repairs: ['모델이 두 번 다 어긋나 부모 형태를 쓰고 엔진이 자리에 맞는 경로를 걸었다'],
       };
     }
   }
 
-  return { ok: false, expression: null, source: 'none', attempts, ...versions(cfg), fallback: null };
+  return {
+    ok: false,
+    expression: null,
+    source: 'none',
+    attempts,
+    ...versions(cfg),
+    fallback: null,
+    repairs: [],
+  };
 }
 
 function versions(cfg: GenesisConfig) {

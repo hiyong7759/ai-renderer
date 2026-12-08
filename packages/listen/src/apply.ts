@@ -48,7 +48,15 @@ export function applyAsks(
   current: Expression,
   asks: readonly Ask[],
 ): Applied {
-  const step = cfg.principles.say.step;
+  /**
+   * 한 마디는 **사다리 한 칸**을 넘어야 한다(24-35).
+   * 전에는 설정에 박힌 0.15 를 썼는데, 사다리가 네 칸이면 한 칸이 0.333 이라
+   * **"좀 띄워" 를 한 번 해서는 칸을 못 넘었다.** 화면이 안 바뀌고 사람은 말이 안 듣는다고 느낀다.
+   * 그러니 칸 수에서 거꾸로 계산한다 — 폭은 디자인 시스템이 정한 칸 수가 정한다.
+   */
+  const stepOf = (steps: number): number => 1 / Math.max(1, steps - 1);
+  const sizeStep = stepOf(cfg.render.ladder.size_steps);
+  const densityStep = stepOf(cfg.render.ladder.density_steps);
   let expr: Expression | null = null;
   const c = emptyConstraint();
   const notes: string[] = [];
@@ -60,14 +68,17 @@ export function applyAsks(
       case 'scale': {
         const base: Expression = expr ?? current;
         const now = base.perception.size ?? 0.5;
-        expr = { ...base, perception: { ...base.perception, size: clamp(now + step * a.dir!) } };
+        expr = { ...base, perception: { ...base.perception, size: clamp(now + sizeStep * a.dir!) } };
         notes.push(a.dir! > 0 ? '크기를 키웠다' : '크기를 줄였다');
         break;
       }
       case 'density': {
         const base: Expression = expr ?? current;
         const now = base.perception.density ?? 0.5;
-        expr = { ...base, perception: { ...base.perception, density: clamp(now + step * a.dir!) } };
+        expr = {
+          ...base,
+          perception: { ...base.perception, density: clamp(now + densityStep * a.dir!) },
+        };
         notes.push(a.dir! > 0 ? '더 빽빽하게 했다' : '더 성기게 했다');
         break;
       }

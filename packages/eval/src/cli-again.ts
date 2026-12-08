@@ -46,17 +46,22 @@ console.log(`${pad('중요표시 같음', 16)} ${marked.filter((r) => r.same).le
 // 이 줄만 보면 아무것도 증명하지 못한다 — 저장본을 그대로 쓰니 같을 수밖에 없다.
 // 옆에 **무엇을 막고 있는지**를 같이 적는다 (24-32).
 const drifted = marked.filter((r) => r.would_drift === true).length;
+// **0이면 통과가 아니라 "못 쟀음" 이다** — 중요 표시가 무엇을 막는지 못 쟀다는 뜻이다(24-36).
 console.log(
   `${pad('  └ 막은 흔들림', 16)} ${drifted}/${marked.length}  ` +
     (drifted > 0
       ? '(다시 물었으면 이만큼 달라졌다 — 중요 표시가 그걸 막았다)'
-      : '(다시 물어도 그대로였다 — 지금 막고 있는 것이 없다)'),
+      : '**못 쟀음** (다시 물어도 그대로였다 — 막는 것이 있는지 알 수 없다)'),
 );
 console.log(`${pad('행위 유지', 16)} ${plain.filter((r) => r.act_kept).length}/${plain.length}  (기준 전부)  ${act ? '통과' : '미달'}`);
 console.log(`${pad('경로 유지', 16)} ${n3(path)}  (기준 ${g.bind_path_kept})  ${path >= g.bind_path_kept ? '통과' : '미달'}`);
 console.log(`${pad('자리 유지', 16)} ${n3(slot)}  (기준 ${g.primitive_kept})  ${slot >= g.primitive_kept ? '통과' : '미달'}`);
 const pass = same && act && path >= g.bind_path_kept && slot >= g.primitive_kept;
-console.log(`결과: ${pass ? '관문 5 통과' : '관문 5 미달'}`);
+// 흔들림이 0인 회차는 **"중요 표시 같음" 칸을 잰 것이 아니다.** 통과라고 부르지 않는다.
+const measured = drifted > 0;
+console.log(
+  `결과: ${!pass ? '관문 5 미달' : measured ? '관문 5 통과' : '관문 5 — 통과하되 중요 표시는 못 쟀음'}`,
+);
 
 mkdirSync(join(cfg.root, 'out', 'eval'), { recursive: true });
 writeFileSync(

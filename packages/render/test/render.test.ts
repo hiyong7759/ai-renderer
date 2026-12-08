@@ -543,3 +543,35 @@ describe('크기·빽빽함 — 말이 화면에 닿는가 (DECISIONS 24-33)', (
     expect(new Set(steps).size).toBe(5);
   });
 });
+
+describe('되풀이되는 묶음 안의 고정 글 (DECISIONS 24-36)', () => {
+  it('되풀이하지 않는 글은 줄마다 되풀이되지 않는다', () => {
+    const html = entityHtml(
+      {
+        id: 'e',
+        data: { 다음: '14:00 주간 점검', 목록: [{ 이름: '가' }, { 이름: '나' }, { 이름: '다' }] },
+        expression: {
+          act: 'find',
+          form: [
+            { id: 'shelf', primitive: 'region', slot: 'ground' },
+            { id: 'item', primitive: 'region', slot: 'ground', parent: 'shelf' },
+            { id: 'over', primitive: 'glyph', slot: 'over', parent: 'item' },
+            { id: 'name', primitive: 'glyph', slot: 'name', parent: 'item' },
+          ],
+          perception: {},
+          bind: [
+            { primitive_id: 'item', path: '목록[].이름', channel: 'text' },
+            { primitive_id: 'over', path: '다음', channel: 'text' },
+            { primitive_id: 'name', path: '목록[].이름', channel: 'text' },
+          ],
+          relations: [],
+          genes_used: [],
+        },
+      },
+      { x: 0, y: 0, w: 390, h: 400 },
+      { cfg: cfg.render },
+    );
+    expect((html.match(/14:00 주간 점검/g) ?? []).length).toBe(1);
+    expect((html.match(/rw-name/g) ?? []).length).toBe(3);
+  });
+});

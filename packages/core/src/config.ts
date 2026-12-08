@@ -30,7 +30,7 @@ export interface Principles {
     effort: string;
   };
   /** 말로 고치기 (관문 4). 사람 말을 들은 뒤 **엔진이** 움직이는 폭. */
-  say: { step: number; history: number; max_asks: number; read_max: number };
+  say: { history: number; max_asks: number; read_max: number };
   inherit: {
     parent_biome: string;
     child_biomes: string[];
