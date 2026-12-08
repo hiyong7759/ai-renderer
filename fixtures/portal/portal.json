@@ -1,10 +1,32 @@
 {
-  "note": "포털 시안: 한 화면에 들어갈 묶음들. 어느 자료에서 어떤 행위로 발현할지만 정한다. 모습은 씨앗과 모델이 만든다.",
+  "note": "포털 시안: 한 화면에 들어갈 묶음들. 어느 자료에서 어떤 행위로 발현할지만 정한다. 모습은 씨앗과 모델이 만든다. important 는 사람이 '이건 건드리지 마라' 고 표시한 것이다 — 다시 그릴 때 글자 그대로 같아야 한다(원칙 7의 예외, 관문 5).",
   "sections": [
-    { "id": "일정", "source": "일정", "act": "find"    },
-    { "id": "할일", "source": "할일", "act": "compare" },
-    { "id": "지출", "source": "지출", "act": "gauge"   },
-    { "id": "날씨", "source": "날씨", "act": "gauge"   },
-    { "id": "메일", "source": "메일", "act": "find"    }
+    {
+      "id": "일정",
+      "source": "일정",
+      "act": "find",
+      "important": true
+    },
+    {
+      "id": "할일",
+      "source": "할일",
+      "act": "compare"
+    },
+    {
+      "id": "지출",
+      "source": "지출",
+      "act": "gauge",
+      "important": true
+    },
+    {
+      "id": "날씨",
+      "source": "날씨",
+      "act": "gauge"
+    },
+    {
+      "id": "메일",
+      "source": "메일",
+      "act": "find"
+    }
   ]
 }

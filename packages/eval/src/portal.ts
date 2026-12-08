@@ -19,6 +19,8 @@ export interface PortalSection {
   id: string;
   source: string;
   act: string;
+  /** 사람이 "이건 건드리지 마라" 고 표시한 것. 다시 그릴 때 글자 그대로 같아야 한다(원칙 7). */
+  important?: boolean;
 }
 
 export interface PortalStep {
@@ -40,6 +42,8 @@ export interface PortalResult {
   biome: string;
   /** 못 가져온 곳과 그 까닭. 숨기지 않는다. */
   missed: string[];
+  /** 그려진 개체들. 관문 5(재현)가 이것을 받아 다시 그린다. */
+  entities: RenderEntity[];
 }
 
 export async function runPortal(caller: ModelCaller, biome: string, view: string): Promise<PortalResult> {
@@ -106,6 +110,7 @@ export async function runPortal(caller: ModelCaller, biome: string, view: string
       data,
       shape,
       title: sec.id,
+      ...(sec.important ? { important: true } : {}),
     });
     n++;
   }
@@ -116,5 +121,5 @@ export async function runPortal(caller: ModelCaller, biome: string, view: string
     cfg: cfg.render,
     design: cfg.design,
   });
-  return { html, steps, biome, missed: missed.map((g) => `${g.id}: ${g.why}`) };
+  return { html, steps, biome, missed: missed.map((g) => `${g.id}: ${g.why}`), entities };
 }
