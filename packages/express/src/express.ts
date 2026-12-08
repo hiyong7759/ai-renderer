@@ -165,6 +165,32 @@ function flatCompareIssues(req: ExpressRequest, child: Expression): ValidationIs
 }
 
 /**
+ * **글이 조용히 사라지는** 자식을 걸러낸다 (24-34).
+ *
+ * 자리마다 그리는 것이 다르다. 지금여기·길·채움·구분선은 **글을 그리지 않는다.**
+ * 거기에 글을 걸면 자료는 걸렸는데 화면에는 없다 — 모델도 사람도 그걸 모른다.
+ * 실제로 메일의 제목이 그렇게 사라졌다. 걸린 것은 **반드시 보여야 한다.**
+ */
+const TEXTLESS = new Set(['here', 'track', 'fill', 'rule']);
+
+function textLostIssues(child: Expression): ValidationIssue[] {
+  const slotOf = new Map(child.form.map((f) => [f.id, f.slot]));
+  const lost = child.bind.filter(
+    (b) => b.channel === 'text' && TEXTLESS.has(slotOf.get(b.primitive_id) ?? ''),
+  );
+  if (lost.length === 0) return [];
+  return [
+    {
+      code: 'text_lost',
+      message:
+        `글을 그리지 않는 자리에 글을 걸었다: ` +
+        lost.map((b) => `${b.primitive_id}(${slotOf.get(b.primitive_id)}) <- ${b.path}`).join(', ') +
+        `. 그 글은 화면에 안 나온다. name·note·value·over·tag·head 가운데 하나에 건다.`,
+    },
+  ];
+}
+
+/**
  * **막대 옆 숫자가 그 막대의 값이 아닌** 자식을 걸러낸다 (24-33).
  *
  * 디자인 시스템 Meter 의 규칙: "막대만 두지 않는다. 숫자도 같이 둔다."
@@ -368,6 +394,7 @@ export async function express(
             ...droppedIssues(req, v.value),
             ...emptyMustIssues(req, v.value),
             ...flatCompareIssues(req, v.value),
+            ...textLostIssues(v.value),
           ]
         : v.issues;
     attempts.push({ kind, raw, issues, usage });

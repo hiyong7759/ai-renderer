@@ -19,6 +19,9 @@ version: seeds-0.2
 #   자료가 맞지 않으면 그 씨앗은 뽑히지 않는다 (날씨에 막대가 붙던 것이 이것으로 막힌다).
 # - cost 는 자리와 관심을 얼마나 먹는지다(9장). 원리 2(경쟁)가 읽는다.
 # - states 는 그 씨앗이 **가질 수 있는** 상태다. 어느 상태가 되는지는 데이터가 정한다.
+# - **지금여기(here)는 1막 씨앗에 없다.** 디자인 시스템에도 어휘에도 있지만, 여럿 중
+#   무엇이 "지금" 인지 정할 근거가 1막에는 없다. 아무 줄에나 세우면 **아무것도 가리키지
+#   못하는 것이 아니라 틀린 것을 가리킨다.** 상호작용이 생기는 2막에서 되살린다(24-34).
 
 seeds:
   # ═══ 담다 (hold) ═══════════════════════════════════════════════════════
@@ -174,7 +177,6 @@ seeds:
     form:
       - { id: shelf, primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.75 } }
       - { id: item,  primitive: region, slot: ground, parent: shelf, shape: sharp, perception: { density: 0.8 } }
-      - { id: here,  primitive: mark,   slot: here,  parent: item, anchor: start, perception: { emphasis: 0.9 } }
       - { id: sign,  primitive: mark,   slot: sign,  parent: item, anchor: start, perception: { emphasis: 0.4 } }
       - { id: name,  primitive: glyph,  slot: name,  parent: item, anchor: start, must: true, perception: { emphasis: 0.65 } }
       - { id: value, primitive: glyph,  slot: value, parent: item, anchor: end, perception: { distance: 0.45, emphasis: 0.4 } }
@@ -197,7 +199,6 @@ seeds:
     form:
       - { id: shelf, primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.7 } }
       - { id: item,  primitive: region, slot: ground, parent: shelf, shape: sharp, perception: { density: 0.75 } }
-      - { id: here,  primitive: mark,   slot: here,  parent: item, anchor: start, perception: { emphasis: 0.9 } }
       - { id: face,  primitive: mark,   slot: face,  parent: item, anchor: start, perception: { emphasis: 0.5 } }
       - { id: over,  primitive: glyph,  slot: over,  parent: item, anchor: start, perception: { emphasis: 0.3 } }
       - { id: name,  primitive: glyph,  slot: name,  parent: item, anchor: start, must: true, perception: { emphasis: 0.7 } }

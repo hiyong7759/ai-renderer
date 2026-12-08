@@ -322,3 +322,22 @@ describe('막대 옆 숫자는 막대의 값이다 (DECISIONS 24-33)', () => {
     expect(bind.find((b) => b.primitive_id === 'note')?.path).toBe('목록[].남은_날');
   });
 });
+
+describe('걸린 글은 반드시 보인다 (DECISIONS 24-34)', () => {
+  it('글을 그리지 않는 자리에 글을 걸면 되돌린다', async () => {
+    const bad = {
+      act: 'find',
+      form: [
+        { id: 'shelf', primitive: 'region', slot: 'ground' },
+        { id: 'here', primitive: 'mark', slot: 'here', parent: 'shelf' },
+      ],
+      perception: { size: 0.5 },
+      bind: [{ primitive_id: 'here', path: 'items[].name', channel: 'text' }],
+      relations: [],
+      genes_used: [],
+    };
+    const out = await express(cfg, callerOf(bad, bad), { ...req, act_hint: 'find' });
+    // 두 번 다 같은 잘못을 내면 받지 않는다
+    expect(out.attempts.some((a) => a.issues.some((i) => i.code === 'text_lost'))).toBe(true);
+  });
+});

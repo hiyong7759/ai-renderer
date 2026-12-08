@@ -151,7 +151,8 @@ export interface ValidationIssue {
     | 'dropped_relations'
     | 'dropped_interactions'
     | 'empty_must'
-    | 'flat_compare';
+    | 'flat_compare'
+    | 'text_lost';
   message: string;
 }
 
