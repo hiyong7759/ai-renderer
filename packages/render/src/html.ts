@@ -232,9 +232,12 @@ function renderLines(
   const FRONT = new Set(['here', 'face', 'sign']);
   // 같은 자로 견주려면 세로로 쌓아야 한다. 한 줄에 몰면 견줌이 아니다(디자인 시스템 Compare).
   const ids = new Set(leaves.map((f) => f.id));
-  const vs = (expr.relations ?? []).some(
-    (r) => r.kind === 'compare' && ids.has(r.from) && ids.has(r.to),
-  );
+  // 자기 자신과의 견줌(a→a)은 견줌이 아니다. 받으면 한 자리씩 다시 짜다 끝없이 되부른다(24-39).
+  const vs =
+    leaves.length > 1 &&
+    (expr.relations ?? []).some(
+      (r) => r.kind === 'compare' && r.from !== r.to && ids.has(r.from) && ids.has(r.to),
+    );
   if (vs && times === 1) {
     const each = leaves
       .map((f) => renderLines(expr, [f], ctx, bounds, depth, parentTimes, parentIndex))

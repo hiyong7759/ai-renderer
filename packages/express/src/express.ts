@@ -516,6 +516,9 @@ function bindBySlot(
     } else if (slot === 'value' || slot === 'tag' || slot === 'count') {
       path = next(nums) ?? next(texts);
     } else if (slot === 'fill' || slot === 'track') {
+      // 곁에 값 자리가 없는 막대에는 양을 걸지 않는다 — 숫자 없는 길이가 된다(24-39).
+      // 끝을 모르는 기다림(wait.pulse)은 그대로 오가는 길로 남는다.
+      if (!form.some((x) => x.slot === 'value')) continue;
       path = next(nums);
       channel = 'size';
     }

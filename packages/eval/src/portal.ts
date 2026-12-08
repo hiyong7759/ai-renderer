@@ -34,6 +34,8 @@ export interface PortalStep {
   binds: string[];
   attempts: number;
   result: string;
+  /** 시도마다 걸린 검사. 왜 되돌렸는지 남긴다(원칙 3). */
+  issues: string[][];
 }
 
 export interface PortalResult {
@@ -101,6 +103,7 @@ export async function runPortal(caller: ModelCaller, biome: string, view: string
       binds: (e?.bind ?? []).map((b) => `${b.channel}<-${b.path}`),
       attempts: out.attempts.length,
       result: out.source,
+      issues: out.attempts.map((a) => (a.error ? [a.error.slice(0, 200)] : a.issues.map((i) => `${i.code}: ${i.message.slice(0, 160)}`))),
     });
     if (!e) continue;
     // 묶음마다 제 자료를 들고 간다. 한 화면에 여러 곳의 자료가 모인다.

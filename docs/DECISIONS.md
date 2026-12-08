@@ -1110,6 +1110,9 @@
 - **재시도 한 번 → 두 번**(`principles.yaml` 의 `model.max_retries`). 검사를 셋 늘리자 모델이 두 번 다 어긋나
   부모 형태로 떨어지는 일이 매 측정 한 건씩, 매번 다른 씨앗에서 났다(없는 행위 "analyze" 를 지어내는 등).
   프롬프트를 조이기 전에 엔진에서 흡수한다. 비용은 어긋났을 때만 든다.
+- **재다가 더 나온 것 둘**: 자기 자신과의 견줌(`a→a`)에 번역기가 끝없이 되불렀다(렌더 자가 죽었다) → 견줌으로 치지 않는다.
+  부모 형태로 대신 그릴 때 엔진이 값 자리 없는 막대에 숫자를 걸었다 → 값 자리가 없으면 막대에 양을 걸지 않는다.
+  포털 기록(`*.steps.json`)에 시도마다 걸린 검사를 남긴다 — 왜 되돌렸는지 보이게.
 - **왜**: 관문 2가 반쪽이었다(12장). 그릇만 재고 뜻은 안 쟀다. 원칙 13 의 "정확한 값 읽기 — 타협 없음" 을 잴 자가 없었다.
 - **무엇이 바뀌었나**: `packages/eval/src/{meaning,cli-meaning}.ts`(새 자), `packages/render/src/{html,bind}.ts`,
   `packages/express/src/express.ts`, `packages/core/src/expression.ts`, `config/{output_rules.md(0.11),seeds.yaml(0.4)}`,
