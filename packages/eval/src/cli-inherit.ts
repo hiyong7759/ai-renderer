@@ -33,7 +33,7 @@ async function main() {
   console.log('');
   console.log(`행위 유지       ${pct(m.act_kept)}  (기준 ${pct(g.act_kept.need)})  ${mark(m.act_kept, g.act_kept.need)}`);
   console.log(`데이터 경로 유지 ${pct(m.bind_path_kept)}  (기준 ${pct(g.bind_path_kept.need)})  ${mark(m.bind_path_kept, g.bind_path_kept.need)}`);
-  console.log(`그리기 단위 유지 ${pct(m.primitive_kept)}  (기준 ${pct(g.primitive_kept.need)})  ${mark(m.primitive_kept, g.primitive_kept.need)}`);
+  console.log(`그리기 단위 유지 ${pct(m.slot_kept)}  (기준 ${pct(g.slot_kept.need)})  ${mark(m.slot_kept, g.slot_kept.need)}`);
   console.log(`포함 관계 유지   ${pct(m.tree_edge_kept)}  (기준 ${pct(g.tree_edge_kept.need)})  ${mark(m.tree_edge_kept, g.tree_edge_kept.need)}`);
   console.log('');
   console.log(`부모와 핵심 구조가 같은 비율 ${pct(m.unchanged_share)}  (기준 아님, 관찰용)`);

@@ -67,8 +67,7 @@ interface RunRecord {
   form_size: number | null;
   act: string | null;
   /** 쓰인 그리기 단위의 종류 (중복 제거). 지문의 primitive_bag 은 개수까지 세므로 다른 값이다. */
-  primitive_kinds: string[];
-  proposal: string | null;
+  slot_kinds: string[];
   input_tokens: number;
   output_tokens: number;
   error: string | null;
@@ -154,8 +153,7 @@ export async function runGen(caller: ModelCaller, args: Args) {
       forbidden: [...hits],
       form_size: expr ? expr.form.length : null,
       act: expr ? expr.act : null,
-      primitive_kinds: expr ? [...new Set(expr.form.map((f) => f.primitive))].sort() : [],
-      proposal: expr?.proposal?.name ?? null,
+      slot_kinds: expr ? [...new Set(expr.form.map((f) => f.slot))].sort() : [],
       input_tokens: out.attempts.reduce((a, b) => a + (b.usage?.input_tokens ?? 0), 0),
       output_tokens: out.attempts.reduce((a, b) => a + (b.usage?.output_tokens ?? 0), 0),
       error: out.attempts.find((a) => a.error)?.error ?? null,
@@ -315,7 +313,6 @@ export async function runGen(caller: ModelCaller, args: Args) {
     },
     issue_counts: Object.fromEntries([...issueCounts].sort((a, b) => b[1] - a[1])),
     act_counts: Object.fromEntries([...actCounts].sort((a, b) => b[1] - a[1])),
-    proposals: records.filter((r) => r.proposal).map((r) => ({ key: r.key, name: r.proposal })),
     consistency_breakdown: {
       note: '양식을 지킨 실행만 센 평균 최빈 비율. 1 이면 5회가 그 성분에서 모두 같다.',
       by_part: partConsistency,

@@ -7,18 +7,15 @@ const unit = z.number().min(0).max(1);
 
 export const perceptionSchema = z
   .object({
+    // **화면이 실제로 읽는 넷뿐이다**(24-37). 거리·움직임·질감·강조는 아무도 안 읽었는데
+    // 모델은 매번 그 값을 냈고, "환경이 바뀌었는데 안 바꿨나" 검사가 그 변화를 "바꿨다" 로 셌다.
     size: unit.optional(),
-    distance: unit.optional(),
     density: unit.optional(),
-    motion: unit.optional(),
-    texture: unit.optional(),
     warmth: unit.optional(),
-    emphasis: unit.optional(),
     opening: unit.optional(),
   })
   .strict();
 
-export const primitiveKinds = ['region', 'mark', 'path', 'glyph', 'handle', 'flow'] as const;
 /**
  * 자리 — 조각이 묶음 안에서 맡은 구실. **생김새와 글자 층은 이것이 정한다**(24-28).
  * 기성 부품 84개를 세어 나온 자리들이다. elements.yaml `slots` 와 같은 순서.
@@ -29,15 +26,7 @@ export const slotKinds = [
 ] as const;
 export const shapeKinds = ['round', 'soft', 'sharp', 'line', 'free'] as const;
 export const anchorKinds = ['center', 'start', 'end', 'around'] as const;
-export const bindChannels = [
-  'text',
-  'size',
-  'warmth',
-  'distance',
-  'density',
-  'opening',
-  'motion',
-] as const;
+export const bindChannels = ['text', 'size', 'warmth', 'density', 'opening'] as const;
 export const gestureKinds = [
   'pull',
   'push',
@@ -57,19 +46,17 @@ export const effectKinds = [
   'reorder',
   'set-value',
 ] as const;
-export const proposalKinds = ['act', 'primitive', 'perception', 'relation', 'principle'] as const;
 
 export const formItemSchema = z
   .object({
     id: z.string(),
-    primitive: z.enum(primitiveKinds),
+    // 생김새는 **자리가 정한다**(24-28). 그리기 단위(primitive)는 자리가 생긴 뒤로 겹치는 말이라 뺐다(24-37).
     slot: z.enum(slotKinds),
     /** 반드시 채워야 하는 자리인가. **씨앗에서 물려받는 것이고 모델이 새로 정하지 않는다.** */
     must: z.boolean().optional(),
     parent: z.string().optional(),
     shape: z.enum(shapeKinds).optional(),
     anchor: z.enum(anchorKinds).optional(),
-    material: z.string().optional(),
     perception: perceptionSchema.optional(),
   })
   .strict();
@@ -95,14 +82,6 @@ export const expressionSchema = z
       z.object({ from: z.string(), to: z.string(), kind: z.string() }).strict(),
     ),
     genes_used: z.array(z.string()),
-    proposal: z
-      .object({
-        kind: z.enum(proposalKinds).optional(),
-        name: z.string().optional(),
-        reason: z.string().max(200).optional(),
-      })
-      .strict()
-      .optional(),
     interactions: z
       .array(
         z
@@ -116,7 +95,6 @@ export const expressionSchema = z
                 range: z.array(z.number()).optional(),
               })
               .strict(),
-            speech: z.string().optional(),
           })
           .strict(),
       )
@@ -137,7 +115,6 @@ export interface ValidationIssue {
   code:
     | 'schema'
     | 'act'
-    | 'material'
     | 'primitive_count'
     | 'form_id'
     | 'parent'
@@ -235,12 +212,6 @@ export function validateExpression(raw: unknown, ctx: ValidateContext): Validati
         issues.push({ code: 'parent', message: `"${item.id}" 가 자기 자신을 parent 로 가짐` });
       }
     }
-    if (item.material !== undefined && !ctx.elements.materials.includes(item.material)) {
-      // 새 재질 제안은 허용(DECISIONS 21). 금지 어휘만 아니면 경고 없이 통과시키되 기록은 남긴다.
-      if (forbiddenHits(item.material, ctx.elements.forbidden).length > 0) {
-        issues.push({ code: 'material', message: `금지 어휘 재질 "${item.material}"` });
-      }
-    }
   }
   // parent 순환
   for (const item of expr.form) {
@@ -281,7 +252,7 @@ export function validateExpression(raw: unknown, ctx: ValidateContext): Validati
   }
 
   // 값은 참조로만 (CLAUDE.md 5): 사람이 읽는 문구에 데이터 값을 적지 않는다.
-  const prose = [expr.why, expr.proposal?.reason, ...(expr.interactions ?? []).map((i) => i.speech)]
+  const prose = [expr.why]
     .filter((s): s is string => typeof s === 'string');
   for (const s of prose) {
     if (/\d{3,}|\d[.,]\d{3}|\d+\s*(원|%|달러|건|개|명)/.test(s)) {
@@ -289,9 +260,9 @@ export function validateExpression(raw: unknown, ctx: ValidateContext): Validati
     }
   }
 
-  for (const h of forbiddenHitsDeep(expr, ctx.elements.forbidden)) {
-    issues.push({ code: 'forbidden', message: `금지 어휘 "${h}"` });
-  }
+  // 금칙어는 **되돌리지 않는다**(원칙 9, 24-37). 원칙 9가 forbidden 을 "금지 목록이 아니라
+  // 모델 출력에서 검출하는 지표 + A/B 대상" 으로 바꿨는데 여기서는 계속 되돌리고 있었다.
+  // 세는 것은 평가가 한다(`eval:gen` 의 금지 어휘 칸). 검사는 화면을 망가뜨리는 것만 막는다.
 
   return issues.length === 0
     ? { ok: true, value: expr, issues: [] }

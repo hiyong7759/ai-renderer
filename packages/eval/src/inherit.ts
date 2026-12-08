@@ -63,8 +63,8 @@ export function treeEdges(expr: Expression): string[] {
   const byId = new Map(expr.form.map((f) => [f.id, f]));
   return expr.form
     .map((f) => {
-      const up = f.parent === undefined ? 'ROOT' : byId.get(f.parent)?.primitive ?? '?';
-      return `${up}>${f.primitive}`;
+      const up = f.parent === undefined ? 'ROOT' : byId.get(f.parent)?.slot ?? '?';
+      return `${up}>${f.slot}`;
     })
     .sort();
 }
@@ -104,7 +104,7 @@ interface ChildRecord {
   issues: ValidationIssue[];
   act_kept: boolean | null;
   bind_path_kept: number | null;
-  primitive_kept: number | null;
+  slot_kept: number | null;
   tree_edge_kept: number | null;
   /** 부모와 핵심 구조가 완전히 같은지. 이어받기는 맞지만 적응은 없었다는 뜻. */
   unchanged: boolean | null;
@@ -248,7 +248,7 @@ export async function runInherit(caller: ModelCaller, args: InheritArgs) {
       issues: out.attempts[0]?.issues ?? [],
       act_kept: child ? child.act === parent.act : null,
       bind_path_kept: child ? kept(parent.bind.map((b) => b.path), child.bind.map((b) => b.path)) : null,
-      primitive_kept: child ? kept(parent.form.map((f) => f.primitive), child.form.map((f) => f.primitive)) : null,
+      slot_kept: child ? kept(parent.form.map((f) => f.slot), child.form.map((f) => f.slot)) : null,
       tree_edge_kept: child ? kept(treeEdges(parent), treeEdges(child)) : null,
       unchanged: child ? coreFingerprint(child) === coreFingerprint(parent) : null,
       perception_shift: child ? perceptionShift(parent.perception, child.perception) : null,
@@ -280,7 +280,7 @@ export async function runInherit(caller: ModelCaller, args: InheritArgs) {
     children_valid: valid.length,
     act_kept: valid.length ? valid.filter((c) => c.act_kept).length / valid.length : 0,
     bind_path_kept: mean(nums((c) => c.bind_path_kept)),
-    primitive_kept: mean(nums((c) => c.primitive_kept)),
+    slot_kept: mean(nums((c) => c.slot_kept)),
     tree_edge_kept: mean(nums((c) => c.tree_edge_kept)),
     unchanged_share: valid.length ? valid.filter((c) => c.unchanged).length / valid.length : 0,
     // 적응이 일어났는지. 지각 값이 전혀 안 움직이면 환경 차이를 반영하지 않은 것이다.
@@ -298,7 +298,7 @@ export async function runInherit(caller: ModelCaller, args: InheritArgs) {
   const gates = {
     act_kept: { need: g.act_kept, got: metrics.act_kept },
     bind_path_kept: { need: g.bind_path_kept, got: metrics.bind_path_kept },
-    primitive_kept: { need: g.primitive_kept, got: metrics.primitive_kept },
+    slot_kept: { need: g.slot_kept, got: metrics.slot_kept },
     tree_edge_kept: { need: g.tree_edge_kept, got: metrics.tree_edge_kept },
   };
   // 유지율만 보면 "부모를 그대로 베끼면 만점" 이 된다. 아무것도 안 한 자식에 상한을 둔다.
@@ -316,7 +316,7 @@ export async function runInherit(caller: ModelCaller, args: InheritArgs) {
       adapt_axes: c.adapt_axes,
       act_kept: c.act_kept,
       bind_path_kept: c.bind_path_kept,
-      primitive_kept: c.primitive_kept,
+      slot_kept: c.slot_kept,
       tree_edge_kept: c.tree_edge_kept,
       perception_shift: c.perception_shift,
       form: `${c.parent_form_size}->${c.child_form_size}`,

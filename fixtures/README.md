@@ -1,4 +1,4 @@
-# 고정 평가 세트 (M1~M3용)
+# 고정 평가 세트 (관문 1·생성 품질용)
 
 데이터 유형 5종 × 요청 5개 = 25건. 각 건은 `NN-name/data.json` + `NN-name/requests.json`.
 
@@ -11,5 +11,4 @@
 | 상태 위주 | 서버 10대 상태·지표 | 위험한 것 / 전체 상황 |
 
 - 실제 개인·고객 정보는 넣지 않는다(가상 데이터).
-- M3 비교용 기준 화면: 같은 데이터를 고정 레이아웃으로 그린 결과(`baseline/`)를 함께 둔다.
 - 기후대 3종(phone_quick, desktop_deep, extreme)별로 environment 값을 `environments.json`에 정의.

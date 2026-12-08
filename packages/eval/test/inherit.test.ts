@@ -31,10 +31,10 @@ describe('상속 연속성 측정', () => {
 
   it('포함 관계를 부모단위>자식단위 조각으로 편다', () => {
     const e = expr([
-      { id: 'a', primitive: 'region', slot: 'ground' },
-      { id: 'b', primitive: 'mark', slot: 'sign', parent: 'a' },
+      { id: 'a', slot: 'ground' },
+      { id: 'b', slot: 'sign', parent: 'a' },
     ]);
-    expect(treeEdges(e)).toEqual(['ROOT>region', 'region>mark']);
+    expect(treeEdges(e)).toEqual(['ROOT>ground', 'ground>sign']);
   });
 
   it('유지율은 부모 것 중 자식이 지킨 비율이고, 부모가 비면 잴 것이 없다', () => {
@@ -45,8 +45,8 @@ describe('상속 연속성 측정', () => {
 
   it('부모를 글자 그대로 베끼면 유지율은 만점이지만 떨어진다', async () => {
     const same = expr([
-      { id: 'a', primitive: 'region', slot: 'ground' },
-      { id: 'b', primitive: 'mark', slot: 'sign', parent: 'a' },
+      { id: 'a', slot: 'ground' },
+      { id: 'b', slot: 'sign', parent: 'a' },
     ]);
     const caller: ModelCaller = async () => ({
       tool_input: same,
@@ -76,8 +76,8 @@ describe('상속 연속성 측정', () => {
 
   it('지각 값 하나라도 의미 있게 바꾸면 아무것도 안 한 것으로 세지 않는다', async () => {
     const form = [
-      { id: 'a', primitive: 'region', slot: 'ground' as const },
-      { id: 'b', primitive: 'mark', slot: 'sign' as const, parent: 'a' },
+      { id: 'a', slot: 'ground' as const },
+      { id: 'b', slot: 'sign' as const, parent: 'a' },
     ];
     let n = 0;
     const caller: ModelCaller = async () => {
@@ -106,8 +106,8 @@ describe('상속 연속성 측정', () => {
       return {
         // 앞 5건이 창세(부모), 그 뒤가 자식이다. 자식은 부모를 버린다.
         tool_input: n <= 5
-          ? expr([{ id: 'a', primitive: 'region', slot: 'ground' }, { id: 'b', primitive: 'mark', slot: 'sign', parent: 'a' }])
-          : expr([{ id: 'x', primitive: 'glyph', slot: 'name' }], { act: 'find', bind: [{ primitive_id: 'x', path: 'month', channel: 'text' }] }),
+          ? expr([{ id: 'a', slot: 'ground' }, { id: 'b', slot: 'sign', parent: 'a' }])
+          : expr([{ id: 'x', slot: 'name' }], { act: 'find', bind: [{ primitive_id: 'x', path: 'month', channel: 'text' }] }),
         stop_reason: 'tool_use',
         usage: { input_tokens: 10, output_tokens: 5 },
         model_id: 'stub',

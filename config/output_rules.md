@@ -1,5 +1,5 @@
 ---
-version: output-0.9
+version: output-0.10
 ---
 - 반드시 emit_expression 도구로만 답한다. 그 밖의 글은 쓰지 않는다.
 - act 는 행위 목록 중 하나를 고른다.
@@ -72,10 +72,6 @@ version: output-0.9
 - 값은 0~1 이다.
 - 비슷한 다른 이름을 지어내지 않는다. 위 목록의 철자를 그대로 쓴다.
 
-### proposal (제안)
-- 기존 원소로 못 하겠을 때만 쓴다.
-- kind, name, reason 을 담은 묶음으로 쓴다. 글자 하나로 내지 않는다.
-
 ### 칸이 어디에 있는지 (뼈대)
 무엇을 넣을지가 아니라, 어느 칸이 어디에 있는지만 보이는 뼈대다. 아래 … 자리는 네가 정한다.
 
@@ -84,13 +80,14 @@ version: output-0.9
   "act": "…",
   "why": "…",
   "form": [
-    { "id": "a", "primitive": "…" },
-    { "id": "b", "primitive": "…", "parent": "a" }
+    { "id": "a", "slot": "…" },
+    { "id": "b", "slot": "…", "parent": "a" }
   ],
   "perception": { },
   "bind": [
     { "primitive_id": "b", "path": "…", "channel": "…" }
   ],
+  "relations": [],
   "genes_used": []
 }
 ```
@@ -99,22 +96,22 @@ version: output-0.9
 
 bind 를 항목 안에 넣는 것
 ```json
-틀림  "form": [ { "id": "a", "primitive": "…", "bind": "…" } ]
-맞음  "form": [ { "id": "a", "primitive": "…" } ],
+틀림  "form": [ { "id": "a", "slot": "…", "bind": "…" } ]
+맞음  "form": [ { "id": "a", "slot": "…" } ],
       "bind": [ { "primitive_id": "a", "path": "…", "channel": "…" } ]
 ```
 
 가장 바깥 항목의 parent
 ```json
-틀림  { "id": "a", "primitive": "…", "parent": null }
-맞음  { "id": "a", "primitive": "…" }
+틀림  { "id": "a", "slot": "…", "parent": null }
+맞음  { "id": "a", "slot": "…" }
 ```
 
 channel 에 지각 단위 이름을 넣는 것
 ```json
-틀림  { "primitive_id": "a", "path": "…", "channel": "texture" }
+틀림  { "primitive_id": "a", "path": "…", "channel": "emphasis" }
 맞음  { "primitive_id": "a", "path": "…", "channel": "density" }
-      거칠기로 드러내고 싶으면 bind 말고 "perception": { "texture": 0.7 } 로 적는다.
+      channel 은 위 목록에 있는 것만 쓴다. 강조는 **자리(slot)가 정한다** — head·name·value 가 이미 층이 다르다.
 ```
 
 채울 것이 없는 필수 칸

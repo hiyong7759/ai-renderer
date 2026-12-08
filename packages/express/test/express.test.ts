@@ -11,11 +11,11 @@ const good: Expression = {
   act: 'gauge',
   why: '무엇이 가장 크게 쌓였는지 한눈에 가늠하기 위해',
   form: [
-    { id: 'floor', primitive: 'region', slot: 'ground', material: 'ground', shape: 'soft' },
-    { id: 'heap', primitive: 'mark', slot: 'sign', parent: 'floor', material: 'ground' },
-    { id: 'label', primitive: 'glyph', slot: 'name', parent: 'heap' },
+    { id: 'floor', slot: 'ground', shape: 'soft' },
+    { id: 'heap', slot: 'sign', parent: 'floor' },
+    { id: 'label', slot: 'name', parent: 'heap' },
   ],
-  perception: { size: 0.7, emphasis: 0.6 },
+  perception: { size: 0.7 },
   bind: [
     { primitive_id: 'heap', path: 'items[].amount', channel: 'size' },
     { primitive_id: 'label', path: 'items[].name', channel: 'text' },
@@ -99,9 +99,9 @@ describe('핵심 구조 지문', () => {
       why: '다른 설명',
       perception: { size: 0.2 },
       form: [
-        { id: 'a', primitive: 'region', slot: 'ground', material: 'water' },
-        { id: 'b', primitive: 'mark', slot: 'sign', parent: 'a' },
-        { id: 'c', primitive: 'glyph', slot: 'name', parent: 'b' },
+        { id: 'a', slot: 'ground' },
+        { id: 'b', slot: 'sign', parent: 'a' },
+        { id: 'c', slot: 'name', parent: 'b' },
       ],
       bind: [
         { primitive_id: 'b', path: 'items[].amount', channel: 'size' },
@@ -115,9 +115,9 @@ describe('핵심 구조 지문', () => {
     const flat: Expression = {
       ...good,
       form: [
-        { id: 'floor', primitive: 'region', slot: 'ground' },
-        { id: 'heap', primitive: 'mark', slot: 'sign' },
-        { id: 'label', primitive: 'glyph', slot: 'name' },
+        { id: 'floor', slot: 'ground' },
+        { id: 'heap', slot: 'sign' },
+        { id: 'label', slot: 'name' },
       ],
     };
     expect(coreFingerprint(flat)).not.toBe(coreFingerprint(good));
@@ -136,7 +136,7 @@ describe('프롬프트', () => {
   it('이상향과 원소가 시스템 프롬프트에 들어간다', () => {
     const s = buildSystemPrompt(cfg);
     for (const a of cfg.elements.acts) expect(s).toContain(a);
-    for (const p of cfg.elements.primitives) expect(s).toContain(p);
+    for (const p of cfg.elements.slots) expect(s).toContain(p);
     expect(s).toContain(cfg.ideal.version);
   });
 
@@ -160,7 +160,7 @@ describe('프롬프트', () => {
     // 칸 이름과 설명은 남아 있어야 한다
     expect(strict).toContain('"additionalProperties":false');
     expect(strict).toContain('"description"');
-    expect(JSON.parse(strict).properties.form.items.properties.primitive.enum).toBeTruthy();
+    expect(JSON.parse(strict).properties.form.items.properties.slot.enum).toBeTruthy();
   });
 
   it('사용자 메시지는 SPEC 5.2 의 키를 담는다', () => {
@@ -183,8 +183,8 @@ describe('지문의 데이터 연결 정의', () => {
   const base = {
     act: 'gauge',
     form: [
-      { id: 'area', primitive: 'region', slot: 'ground' as const },
-      { id: 'lump', primitive: 'mark', slot: 'sign' as const, parent: 'area' },
+      { id: 'area', slot: 'ground' as const },
+      { id: 'lump', slot: 'sign' as const, parent: 'area' },
     ],
     perception: { size: 0.5 },
     relations: [],
@@ -214,8 +214,8 @@ describe('지문의 데이터 연결 정의', () => {
     const b = {
       ...base,
       form: [
-        { id: 'x1', primitive: 'region', slot: 'ground' as const },
-        { id: 'x2', primitive: 'mark', slot: 'sign' as const, parent: 'x1' },
+        { id: 'x1', slot: 'ground' as const },
+        { id: 'x2', slot: 'sign' as const, parent: 'x1' },
       ],
       bind: [{ primitive_id: 'x2', path: 'items[].amount', channel: 'size' as const }],
     };
@@ -226,7 +226,7 @@ describe('지문의 데이터 연결 정의', () => {
 describe('적응하지 않은 자식은 엔진이 되돌린다', () => {
   const parentExpr = {
     act: 'gauge',
-    form: [{ id: 'a', primitive: 'region', slot: 'ground' as const, material: 'ground' }],
+    form: [{ id: 'a', slot: 'ground' as const }],
     perception: { size: 0.5 },
     bind: [{ primitive_id: 'a', path: 'items[].amount', channel: 'size' as const }],
     relations: [],
@@ -294,12 +294,12 @@ describe('막대 옆 숫자는 막대의 값이다 (DECISIONS 24-33)', () => {
     const out = await express(cfg, callerOf({
       act: 'compare',
       form: [
-        { id: 'row', primitive: 'region', slot: 'ground' },
-        { id: 'name', primitive: 'glyph', slot: 'name', parent: 'row' },
-        { id: 'note', primitive: 'glyph', slot: 'note', parent: 'row' },
-        { id: 'track', primitive: 'region', slot: 'track', parent: 'row' },
-        { id: 'fill', primitive: 'mark', slot: 'fill', parent: 'track' },
-        { id: 'figure', primitive: 'glyph', slot: 'value', parent: 'row' },
+        { id: 'row', slot: 'ground' },
+        { id: 'name', slot: 'name', parent: 'row' },
+        { id: 'note', slot: 'note', parent: 'row' },
+        { id: 'track', slot: 'track', parent: 'row' },
+        { id: 'fill', slot: 'fill', parent: 'track' },
+        { id: 'figure', slot: 'value', parent: 'row' },
       ],
       perception: { size: 0.5 },
       bind: [
@@ -328,8 +328,8 @@ describe('걸린 글은 반드시 보인다 (DECISIONS 24-34)', () => {
     const bad = {
       act: 'find',
       form: [
-        { id: 'shelf', primitive: 'region', slot: 'ground' },
-        { id: 'here', primitive: 'mark', slot: 'here', parent: 'shelf' },
+        { id: 'shelf', slot: 'ground' },
+        { id: 'here', slot: 'here', parent: 'shelf' },
       ],
       perception: { size: 0.5 },
       bind: [{ primitive_id: 'here', path: 'items[].name', channel: 'text' }],
@@ -344,10 +344,10 @@ describe('걸린 글은 반드시 보인다 (DECISIONS 24-34)', () => {
 
 describe('반드시 채울 자리는 "그려질 것" 이 있어야 한다 (DECISIONS 24-35)', () => {
   const seedForm = [
-    { id: 'meter', primitive: 'region', slot: 'ground' },
-    { id: 'name', primitive: 'glyph', slot: 'name', parent: 'meter', must: true },
-    { id: 'track', primitive: 'region', slot: 'track', parent: 'meter' },
-    { id: 'level', primitive: 'mark', slot: 'fill', parent: 'track', must: true },
+    { id: 'meter', slot: 'ground' },
+    { id: 'name', slot: 'name', parent: 'meter', must: true },
+    { id: 'track', slot: 'track', parent: 'meter' },
+    { id: 'level', slot: 'fill', parent: 'track', must: true },
   ];
   const parent = {
     gene_id: 'gauge.meter',
@@ -396,5 +396,42 @@ describe('반드시 채울 자리는 "그려질 것" 이 있어야 한다 (DECIS
       parents: [parent],
     });
     expect(out.source).toBe('model');
+  });
+});
+
+describe('빠뜨린 관계·손 동작은 엔진이 물려준다 (DECISIONS 24-37)', () => {
+  // CLAUDE.md 작업 방식: 흔들림이 보이면 프롬프트를 조이기 전에 상속·엔진에서 흡수한다.
+  it('되돌리지 않고 메우며, 메운 것을 남긴다', async () => {
+    const form = [
+      { id: 'shelf', slot: 'ground' },
+      { id: 'item', slot: 'ground', parent: 'shelf' },
+      { id: 'name', slot: 'name', parent: 'item' },
+    ];
+    const parent = {
+      gene_id: 'find.shelf',
+      act: 'find',
+      form_spec: {
+        act: 'find',
+        form,
+        perception: {},
+        bind: [],
+        relations: [{ from: 'item', to: 'item', kind: 'order' }],
+        interactions: [{ primitive_id: 'item', gesture: 'push', effect: { kind: 'detail' } }],
+      },
+    };
+    // 모델이 관계와 손 동작을 둘 다 빠뜨렸다
+    const child = {
+      act: 'find',
+      form,
+      perception: { size: 0.5 },
+      bind: [{ primitive_id: 'name', path: 'items[].name', channel: 'text' }],
+      relations: [],
+      genes_used: ['find.shelf'],
+    };
+    const out = await express(cfg, callerOf(child), { ...req, act_hint: 'find', parents: [parent] });
+    expect(out.source).toBe('model'); // 되돌리지 않았다
+    expect(out.expression!.relations).toContainEqual({ from: 'item', to: 'item', kind: 'order' });
+    expect(out.expression!.interactions?.[0]?.primitive_id).toBe('item');
+    expect(out.repairs.length).toBe(2); // 메운 것을 남겼다
   });
 });

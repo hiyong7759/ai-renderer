@@ -1,46 +1,12 @@
-version: render-0.2
+version: render-0.3
 # 구성안 -> HTML/CSS 번역에 쓰는 수치와 표 (SPEC 6).
 # AI 는 여기에 관여하지 않는다. 렌더러가 결정적으로 읽어 쓴다.
 # 표의 값은 elements.yaml 의 재질 뜻(땅·물·하늘·종이·유리·실)에서 끌어낸 것이고
 # 인터페이스 시안의 세계에서 가져오지 않는다.
 
-box:                    # 개체 하나가 차지하는 네모
-  # 빽빽할수록 가로가 줄고 세로가 는다. 코드에 박혀 있던 것을 여기로 옮겼다(원칙 11, 24-36).
-  wide: 1.15            # 가장 성길 때의 가로 배수
-  tall: 0.85            # 가장 성길 때의 세로 배수
-  squeeze: 0.3          # 빽빽함이 1 일 때 가로에서 덜고 세로에 더하는 양
-  base: 120             # 기본 한 변
-  min: 40
-  max: 620
-  per_item: 22          # 조각 하나가 더하는 길이 (제곱근에 따라 커진다)
-  size_gain: 1.2        # 지각 size 가 1 일 때 더해지는 배수
-
-layout:
-  gap: 8                # 개체 사이 최소 간격
-  ring: 120             # 뿌리 개체를 둘러 놓는 반지름 단위
-  probes: 512           # 빈자리를 찾을 때 훑어볼 후보 수
-  precision: 3          # 좌표 자리수
-
-camera:
-  margin: 16            # 보는 창 가장자리 여백
-
 viewports:              # 통과 기준의 "폰·데스크톱 2종"
   phone:   { w: 390, h: 844 }
   desktop: { w: 1440, h: 900 }
-
-# --- 보통 UI 로 번역한다 (2026-12-08, DECISIONS 24-23) ---
-# 모델에게 주는 말에는 카드·버튼이 없다(원칙 9). 그 번역을 여기서 한다.
-# 행위 -> 그 묶음이 어떤 생김새를 갖는가. 검증된 기성 형태에서 가져온다.
-act:
-  hold:    { kind: group,  title: yes, columns: 1 }   # 담다: 묶어 지님
-  grasp:   { kind: action, title: no,  columns: 1 }   # 잡다: 누를 수 있는 줄
-  compare: { kind: table,  title: yes, columns: 0 }   # 비교: 같은 바닥선에 나란히
-  gauge:   { kind: meter,  title: yes, columns: 1 }   # 가늠: 막대와 수치
-  find:    { kind: list,   title: yes, columns: 1 }   # 찾다: 목록
-  open:    { kind: fold,   title: yes, columns: 1 }   # 열다: 접었다 펴기
-  wait:    { kind: meter,  title: yes, columns: 1 }   # 기다리다: 진행
-  warn:    { kind: notice, title: yes, columns: 1 }   # 알리다: 눈에 띄는 띠
-default_act: { kind: group, title: yes, columns: 1 }
 
 # 자리 -> 디자인 시스템의 세계 안 부품 (.rw-*). **생김새는 자리가 정한다**(24-28).
 # 전에는 그리기 단위(region/mark/glyph...)가 정했는데, 그러면 글자는 전부 한 모습이었다.
@@ -102,51 +68,20 @@ shape:                  # 윤곽 -> 디자인 시스템의 반경 토큰 이름
   line:  '2px'
   free:  radius-sm
 
-anchor:                 # 놓이는 자리 -> 정렬
-  center: center
-  start:  flex-start
-  end:    flex-end
-  around: space-between
-
-material:
-  ground: { hue: 32,  sat: 30, rough: 0.70, alpha: 1.00, edge: 0.10, weight: 0.80, grain: band }
-  water:  { hue: 205, sat: 44, rough: 0.12, alpha: 0.78, edge: 0.00, weight: 0.20, grain: wave }
-  sky:    { hue: 215, sat: 28, rough: 0.00, alpha: 0.38, edge: 0.00, weight: 0.00, grain: none }
-  paper:  { hue: 45,  sat: 14, rough: 0.35, alpha: 1.00, edge: 0.55, weight: 0.30, grain: speck }
-  glass:  { hue: 190, sat: 18, rough: 0.00, alpha: 0.20, edge: 1.00, weight: 0.10, grain: none }
-  thread: { hue: 12,  sat: 32, rough: 0.22, alpha: 1.00, edge: 0.25, weight: 0.10, grain: line }
-
-default_material: { hue: 220, sat: 10, rough: 0, alpha: 1, edge: 0.2, weight: 0.2, grain: none }
-
-# 글자 층 (DECISIONS 21장: "지도의 지명처럼 또렷한 글자 층으로 별도 유지").
-# 칸 안에 끼워 넣지 않고 위에 겹쳐 그린다. 칸이 작아도 숨기지 않는다.
+# 숫자를 읽기 좋게 줄여 쓰는 법. 649800000 -> "6.5억"
 label:
-  min_px: 9             # 이보다 작아지지 않는다. 읽히지 않으면 글자 층이 아니다
-  max_px: 14
-  pad: 2
-  number_units: [['억', 100000000], ['만', 10000], ['천', 1000]]   # 숫자를 줄여 쓰는 단위
+  number_units: [['억', 100000000], ['만', 10000], ['천', 1000]]
   decimals: 1
-  # 한 개체 안에 한 번에 올릴 수 있는 글자 수. 사람이 한 번에 쥘 수 있는 덩어리 수에서 왔다.
-  # 이것이 원리 2(경쟁)의 "자원 한계" 의 글자 쪽 몫이다 (DECISIONS 9장, 원칙 1).
-  # 넘치면 두드러짐(emphasis) 낮은 것부터 글자 층에 올리지 않는다. 동점은 id 순 — 무작위 금지.
-  # 초기값. 7 은 한 번에 쥐는 덩어리 수지만 글자는 목록으로 훑을 수 있어 더 들어간다.
-  # 겹쳐서 못 읽히면 줄이고, 비어 보이면 올린다.
-  max_per_entity: 24
-
-# 관계 (elements.yaml 의 relations) -> 배치와 선
-relation:
-  order_axis: column    # 순서가 있는 것은 한 줄로 세운다 (격자로 흩지 않는다)
-  compare_axis: row     # 견줄 것은 나란히, 같은 바닥선에
-  cause_line: 1.5       # 원인 선의 굵기(px)
-  contain: nest         # 담김은 이미 parent 로 표현된다
 
 bind:                   # 데이터 경로를 결(channel)로 풀 때의 한계
   max_repeat: 96        # 값이 여럿인 경로를 몇 개까지 되풀이해 그릴지 (90일치 같은 흐름이 잘리지 않게)
   max_label: 12         # 글자 결로 보여줄 때 자르는 길이
 
-perception:             # 지각 -> CSS 로 옮길 때의 범위
-  warmth_shift: 40      # warmth 0~1 이 색상환을 움직이는 폭
-  density_gap: 12       # density 0 일 때의 안쪽 간격(px). 1 이면 0 이 된다
-  opening_min: 0.25     # opening 0 일 때 남는 높이 비율
-  motion_ms: 2400       # motion 1 일 때의 주기
-  emphasis_ring: 3      # emphasis 1 일 때 테두리 두께(px)
+# (2026-12-08 삭제, 24-37) 아무도 안 읽던 블록 다섯을 뺐다 —
+# anchor(정렬표) · material · default_material(재질 라이브러리, 21장) ·
+# relation(배치와 선) · perception(지각 -> CSS 범위).
+# 무한 캔버스에 덩어리를 그리던 시절의 것이고, 보통 UI 로 다시 쓴 뒤(24-23) 번역기가 읽지 않았다.
+# 크기·빽빽함은 이제 위의 ladder 가 디자인 시스템의 사다리 칸으로 옮긴다.
+# 같은 날 box(네모 재기) · layout(겹치지 않게 놓기) · camera(보는 자리) 와
+# act(행위 -> 생김새 표, `k-*` 클래스)도 뺐다. 화면은 위에서 아래로 흐르므로 좌표가 필요 없고,
+# `k-*` 클래스는 부품 CSS 에 하나도 없었다.

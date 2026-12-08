@@ -55,8 +55,8 @@ console.log(
 );
 console.log(`${pad('행위 유지', 16)} ${plain.filter((r) => r.act_kept).length}/${plain.length}  (기준 전부)  ${act ? '통과' : '미달'}`);
 console.log(`${pad('경로 유지', 16)} ${n3(path)}  (기준 ${g.bind_path_kept})  ${path >= g.bind_path_kept ? '통과' : '미달'}`);
-console.log(`${pad('자리 유지', 16)} ${n3(slot)}  (기준 ${g.primitive_kept})  ${slot >= g.primitive_kept ? '통과' : '미달'}`);
-const pass = same && act && path >= g.bind_path_kept && slot >= g.primitive_kept;
+console.log(`${pad('자리 유지', 16)} ${n3(slot)}  (기준 ${g.slot_kept})  ${slot >= g.slot_kept ? '통과' : '미달'}`);
+const pass = same && act && path >= g.bind_path_kept && slot >= g.slot_kept;
 // 흔들림이 0인 회차는 **"중요 표시 같음" 칸을 잰 것이 아니다.** 통과라고 부르지 않는다.
 const measured = drifted > 0;
 console.log(

@@ -24,6 +24,10 @@ for (const r of report.rows) {
       `관계 ${r.relations}(물려줄 것 ${r.owed})  연결 ${String(r.binds).padStart(2)}  ${r.source}` +
       (r.kept ? '' : '  ← 관계 떨어뜨림'),
   );
+  // 되돌림이 났으면 **왜** 났는지 바로 아래 적는다. 자가 이유를 말해야 고칠 수 있다(24-37).
+  if (r.source === 'fallback_parent' || r.source === 'retry') {
+    for (const why of [...new Set(r.issues)].slice(0, 3)) console.log(`      └ ${why}`);
+  }
 }
 const g = report.gates;
 console.log('');

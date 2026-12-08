@@ -20,7 +20,7 @@
       "target": "지출",
       "words": "합쳐서 말고 항목별로 하나씩 보여줘",
       "expect": "split",
-      "path": "항목[].금액"
+      "path_prefix": "항목[]"
     },
     {
       "id": "크게",

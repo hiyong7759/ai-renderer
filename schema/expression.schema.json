@@ -30,7 +30,6 @@
         "type": "object",
         "required": [
           "id",
-          "primitive",
           "slot"
         ],
         "additionalProperties": false,
@@ -38,17 +37,6 @@
           "id": {
             "type": "string",
             "description": "이 항목을 가리키는 고유한 이름. bind 의 primitive_id 와 relations 의 from·to 가 이 이름을 쓴다."
-          },
-          "primitive": {
-            "enum": [
-              "region",
-              "mark",
-              "path",
-              "glyph",
-              "handle",
-              "flow"
-            ],
-            "description": "그리기 단위. 아래 목록 중 하나."
           },
           "slot": {
             "enum": [
@@ -98,10 +86,6 @@
             ],
             "description": "놓이는 자리. 아래 목록 중 하나."
           },
-          "material": {
-            "type": "string",
-            "description": "elements.yaml materials 중 하나 또는 제안 재질"
-          },
           "perception": {
             "$ref": "#/$defs/perception",
             "description": "이 항목 하나에만 걸리는 지각 값. 아래 이름만 쓴다."
@@ -139,12 +123,10 @@
               "text",
               "size",
               "warmth",
-              "distance",
               "density",
-              "opening",
-              "motion"
+              "opening"
             ],
-            "description": "데이터가 드러나는 결. 아래 목록에서만 고른다. 지각 단위 이름 가운데 이 목록에 없는 것(texture, emphasis)은 channel 이 아니다. 그 결로 드러내고 싶으면 bind 대신 perception 에 값을 적는다."
+            "description": "데이터가 드러나는 결. 아래 목록에서만 고른다. 지각 단위 이름 가운데 이 목록에 없는 것은 channel 이 아니다. 그 결로 드러내고 싶으면 bind 대신 perception 에 값을 적는다."
           }
         }
       },
@@ -183,32 +165,6 @@
         "type": "string"
       },
       "description": "이어받은 유전자 id 들. 이어받은 것이 없어도 칸을 빼지 말고 빈 배열로 둔다."
-    },
-    "proposal": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "kind": {
-          "enum": [
-            "act",
-            "primitive",
-            "perception",
-            "relation",
-            "principle"
-          ],
-          "description": "제안하는 것의 갈래."
-        },
-        "name": {
-          "type": "string",
-          "description": "제안하는 이름."
-        },
-        "reason": {
-          "type": "string",
-          "maxLength": 200,
-          "description": "제안하는 까닭. 한 문장. 숫자·수량·단위 같은 데이터 값을 적지 않는다. 200자 안."
-        }
-      },
-      "description": "기존 원소로 못 할 때만 쓰는 묶음. 글자 하나로 내지 않는다."
     },
     "interactions": {
       "type": "array",
@@ -271,10 +227,6 @@
               }
             },
             "description": "그 동작이 일으키는 일."
-          },
-          "speech": {
-            "type": "string",
-            "description": "같은 일을 하는 말 (예: '지난달로')"
           }
         }
       }
@@ -291,29 +243,11 @@
           "maximum": 1,
           "description": "크기. 0 은 작게, 1 은 크게."
         },
-        "distance": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1,
-          "description": "멀고 가까움. 0 은 가깝게, 1 은 멀게."
-        },
         "density": {
           "type": "number",
           "minimum": 0,
           "maximum": 1,
           "description": "빽빽함. 0 은 성기게, 1 은 빽빽하게."
-        },
-        "motion": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1,
-          "description": "움직임. 0 은 멈춤, 1 은 크게 움직임."
-        },
-        "texture": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1,
-          "description": "결의 거칠기. 0 은 매끈하게, 1 은 거칠게."
         },
         "warmth": {
           "type": "number",
@@ -321,19 +255,14 @@
           "maximum": 1,
           "description": "색의 온도. 0 은 차갑게, 1 은 따뜻하게."
         },
-        "emphasis": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1,
-          "description": "두드러짐. 0 은 물러나게, 1 은 먼저 눈에 들어오게."
-        },
         "opening": {
           "type": "number",
           "minimum": 0,
           "maximum": 1,
           "description": "열린 정도. 0 은 닫힘, 1 은 열림."
         }
-      }
+      },
+      "description": "지각 값(0~1). **화면이 실제로 읽는 넷뿐이다** — size 크기 · density 빽빽함 · warmth 온도(주의) · opening 열림. 크기와 빽빽함은 사다리 칸이 되어 글자와 여백을 바꾼다. 아무도 안 읽는 값은 담을 칸이 없다."
     }
   }
 }

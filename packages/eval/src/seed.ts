@@ -18,6 +18,10 @@ export interface SeedRow {
   kept: boolean;
   binds: number;
   source: string;
+  /** 어긋난 까닭들 — 시도마다. **자가 왜 떨어졌는지 말해야 고칠 수 있다**(24-37). */
+  issues: string[];
+  /** 엔진이 손본 내역. */
+  repairs: string[];
   /** 눈으로 보려고 구성안 원본을 같이 둔다 (DECISIONS 24-22 의 "저장해 두면 다시 분석할 수 있다"). */
   fixture: string;
   key: string;
@@ -78,6 +82,10 @@ export async function runSeed(caller: ModelCaller, biomes?: string[]): Promise<S
         kept,
         binds: (e?.bind ?? []).length,
         source: out.source,
+        issues: out.attempts.flatMap((a) =>
+          a.error ? [`오류: ${a.error.slice(0, 120)}`] : a.issues.map((i) => `${i.code}: ${i.message.slice(0, 160)}`),
+        ),
+        repairs: out.repairs,
         fixture: fixture.id,
         key: `${biome}/${seed.id}`,
         expression: e,

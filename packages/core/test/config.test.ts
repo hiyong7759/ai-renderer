@@ -23,7 +23,7 @@ describe('config 로더', () => {
   });
 
   it('원소 목록이 비어 있지 않다', () => {
-    for (const key of ['acts', 'primitives', 'perception', 'materials', 'relations', 'forbidden'] as const) {
+    for (const key of ['acts', 'slots', 'perception', 'relations', 'forbidden'] as const) {
       expect(cfg.elements[key].length).toBeGreaterThan(0);
     }
   });

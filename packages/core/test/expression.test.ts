@@ -8,11 +8,11 @@ const good: Expression = {
   act: 'gauge',
   why: '어디에 가장 많이 흘렀는지 한눈에 가늠하기 위해',
   form: [
-    { id: 'ground', primitive: 'region', slot: 'ground', shape: 'soft', material: 'ground' },
-    { id: 'heap', primitive: 'mark', slot: 'sign', parent: 'ground', shape: 'round', material: 'ground' },
-    { id: 'name', primitive: 'glyph', slot: 'name', parent: 'heap', anchor: 'start' },
+    { id: 'ground', slot: 'ground', shape: 'soft' },
+    { id: 'heap', slot: 'sign', parent: 'ground', shape: 'round' },
+    { id: 'name', slot: 'name', parent: 'heap', anchor: 'start' },
   ],
-  perception: { size: 0.8, density: 0.4, emphasis: 0.7 },
+  perception: { size: 0.8, density: 0.4 },
   bind: [
     { primitive_id: 'heap', path: 'spend.items[].amount', channel: 'size' },
     { primitive_id: 'name', path: 'spend.total', channel: 'text' },
@@ -24,7 +24,7 @@ const good: Expression = {
 describe('구성안 검증', () => {
   it('schema 파일과 zod 의 열거값이 같다', () => {
     const schema = cfg.expressionSchema as any;
-    expect(schema.properties.form.items.properties.primitive.enum).toEqual(cfg.elements.primitives);
+    expect(schema.properties.form.items.properties.slot.enum).toEqual(cfg.elements.slots);
     expect(Object.keys(schema.$defs.perception.properties)).toEqual(cfg.elements.perception);
     expect(schema.properties.form.maxItems).toBe(24);
   });
@@ -62,8 +62,8 @@ describe('구성안 검증', () => {
       {
         ...good,
         form: [
-          { id: 'a', primitive: 'region', slot: 'ground', parent: 'b' },
-          { id: 'b', primitive: 'region', slot: 'ground', parent: 'a' },
+          { id: 'a', slot: 'ground', parent: 'b' },
+          { id: 'b', slot: 'ground', parent: 'a' },
         ],
         bind: [],
       },
@@ -78,14 +78,17 @@ describe('구성안 검증', () => {
   });
 
   it('프리미티브 상한을 넘기면 거부한다', () => {
-    const form = Array.from({ length: 25 }, (_, i) => ({ id: `p${i}`, primitive: 'mark', slot: 'sign' as const }));
+    const form = Array.from({ length: 25 }, (_, i) => ({ id: `p${i}`, slot: 'sign' as const }));
     const r = validateExpression({ ...good, form, bind: [] }, ctx);
     expect(r.ok).toBe(false);
   });
 
-  it('금지 어휘를 잡는다', () => {
-    const r = validateExpression({ ...good, why: '지출 카드 묶음을 보여준다' }, ctx);
-    expect(r.issues.some((i) => i.code === 'forbidden')).toBe(true);
+  // 원칙 9: forbidden 은 금지 목록이 아니라 **검출 지표**다. 세되 되돌리지 않는다(24-37).
+  it('금지 어휘는 세지만 되돌리지 않는다', () => {
+    const out = { ...good, why: '지출 카드 묶음을 보여준다' };
+    const r = validateExpression(out, ctx);
+    expect(r.issues.some((i) => i.code === 'forbidden')).toBe(false);
+    expect(forbiddenHitsDeep(out, cfg.elements.forbidden)).toContain('카드');
   });
 
   it('문구 속 데이터 값을 거부한다', () => {

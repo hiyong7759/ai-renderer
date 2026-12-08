@@ -45,6 +45,8 @@ export interface SayCase {
   expect: string;
   /** 어느 경로를 집어야 하나. 갈래만 보면 엉뚱한 것을 집어도 통과한다(24-35). */
   path?: string;
+  /** 경로가 하나로 정해지지 않을 때 — 이 아래면 맞다. "항목별로" 는 항목[] 아래 무엇이든 된다. */
+  path_prefix?: string;
 }
 
 export interface SayRow {
@@ -155,7 +157,7 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
   }
 
   const page = (es: RenderEntity[]): string =>
-    documentHtml(es, { viewport, camera: { x: 0, y: 0, scale: 1 } }, rctx);
+    documentHtml(es, { viewport }, rctx);
 
   /**
    * 화면 전체에서 **대상 개체의 구간만 도려낸** 나머지.
@@ -212,7 +214,12 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
     const understood =
       c.expect === 'none'
         ? asks.length === 0
-        : asks.some((a) => a.kind === c.expect && (c.path === undefined || a.path === c.path));
+        : asks.some(
+            (a) =>
+              a.kind === c.expect &&
+              (c.path === undefined || a.path === c.path) &&
+              (c.path_prefix === undefined || (a.path ?? '').startsWith(c.path_prefix)),
+          );
     let applied0 = false;
     let drew = false;
     let onlyTarget: boolean | null = null;

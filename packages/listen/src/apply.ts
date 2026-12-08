@@ -94,10 +94,16 @@ export function applyAsks(
         c.require.push(a.path!);
         notes.push(`${a.path} 를 보이게 한다`);
         break;
-      case 'hide':
-        c.forbid.push(a.path!);
-        notes.push(`${a.path} 를 뺀다`);
+      case 'hide': {
+        // **엔진이 바로 뗀다**(24-37). 경로 하나를 떼는 데 모델이 필요 없다.
+        // 전에는 모델에게 "걸지 마라" 고 부탁했는데 모델이 그대로 걸어 요청지킴이 떨어졌다.
+        // 곧바로 되는 것은 모델을 부르지 않는다(2장).
+        const base: Expression = expr ?? current;
+        const left = base.bind.filter((b) => b.path !== a.path);
+        if (left.length !== base.bind.length) expr = { ...base, bind: left };
+        notes.push(`${a.path} 를 뺐다`);
         break;
+      }
       case 'split':
         c.split.push(a.path!);
         notes.push(`${a.path} 를 항목마다 나눈다`);

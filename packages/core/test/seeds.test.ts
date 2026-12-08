@@ -11,17 +11,18 @@ describe('씨앗 — 1세대 조상 (DECISIONS 18장, 24-24)', () => {
   });
 
   it('어휘는 원소 목록 것만 쓴다', () => {
-    const prim = new Set(cfg.elements.primitives);
+    const slots = new Set(cfg.elements.slots);
     const perc = new Set(cfg.elements.perception);
-    const mat = new Set(cfg.elements.materials);
     const rel = new Set(cfg.elements.relations);
     for (const s of seeds) {
       const ids = new Set<string>();
       for (const raw of s.form) {
         const f = raw as Record<string, unknown>;
         ids.add(f['id'] as string);
-        expect(prim.has(f['primitive'] as string)).toBe(true);
-        if (f['material']) expect(mat.has(f['material'] as string)).toBe(true);
+        expect(slots.has(f['slot'] as string)).toBe(true);
+        // 아무도 안 읽는 칸은 씨앗에 없어야 한다(24-37)
+        expect(f['primitive']).toBeUndefined();
+        expect(f['material']).toBeUndefined();
         for (const k of Object.keys((f['perception'] as object) ?? {})) expect(perc.has(k)).toBe(true);
       }
       for (const raw of s.relations ?? []) {

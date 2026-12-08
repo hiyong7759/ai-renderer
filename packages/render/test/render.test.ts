@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig, type Expression } from '@genesis/core';
-import { baseCss, documentHtml, entityHtml, measure, measureAll, resolveBinds } from '../src/index.js';
+import { baseCss, documentHtml, entityHtml, resolveBinds } from '../src/index.js';
 
 const cfg = loadConfig();
 const r = cfg.render;
@@ -12,8 +12,8 @@ function expr(extra: Partial<Expression> = {}): Expression {
   return {
     act: 'gauge',
     form: [
-      { id: 'area', primitive: 'region', slot: 'ground', material: 'ground', shape: 'soft' },
-      { id: 'lump', primitive: 'mark', slot: 'track', parent: 'area', material: 'water', shape: 'round' },
+      { id: 'area', slot: 'ground', shape: 'soft' },
+      { id: 'lump', slot: 'track', parent: 'area', shape: 'round' },
     ],
     perception: { size: 0.5, density: 0.5 },
     bind: [{ primitive_id: 'lump', path: 'items[].amount', channel: 'size' }],
@@ -22,42 +22,6 @@ function expr(extra: Partial<Expression> = {}): Expression {
     ...extra,
   };
 }
-
-describe('크기 재기', () => {
-  it('같은 구성안이면 늘 같은 크기다', () => {
-    expect(measure(expr(), r)).toEqual(measure(expr(), r));
-  });
-
-  it('지각 size 가 클수록 커지고, 상·하한을 넘지 않는다', () => {
-    const small = measure(expr({ perception: { size: 0 } }), r);
-    const big = measure(expr({ perception: { size: 1 } }), r);
-    expect(big.w).toBeGreaterThan(small.w);
-    for (const m of [small, big]) {
-      for (const v of [m.w, m.h]) {
-        expect(v).toBeGreaterThanOrEqual(r.box.min);
-        expect(v).toBeLessThanOrEqual(r.box.max);
-      }
-    }
-  });
-
-  it('지각 값이 없어도 잰다', () => {
-    const m = measure(expr({ perception: {} }), r);
-    expect(Number.isFinite(m.w)).toBe(true);
-    expect(Number.isFinite(m.h)).toBe(true);
-  });
-
-  it('형태 항목이 많을수록 커진다', () => {
-    const many = expr({
-      form: Array.from({ length: 10 }, (_, i) => ({ id: `m${i}`, primitive: 'mark', slot: 'sign' as const })),
-    });
-    expect(measure(many, r).w).toBeGreaterThanOrEqual(measure(expr(), r).w);
-  });
-
-  it('여러 개체를 배치용 네모 목록으로 바꾼다', () => {
-    const boxes = measureAll([{ id: 'a', expression: expr() }, { id: 'b', expression: expr() }], r);
-    expect(boxes.map((b) => b.id)).toEqual(['a', 'b']);
-  });
-});
 
 describe('HTML 번역', () => {
   const pos = { x: 0, y: 0, w: 100, h: 80 };
@@ -91,7 +55,7 @@ describe('HTML 번역', () => {
         id: 'e1',
         data: DATA,
         expression: expr({
-          form: [{ id: 'g', primitive: 'mark', slot: 'track' }],
+          form: [{ id: 'g', slot: 'track' }],
           bind: [{ primitive_id: 'g', path: 'items[].amount', channel: 'size' }],
         }),
       },
@@ -107,7 +71,7 @@ describe('HTML 번역', () => {
   it('양이 걸리지 않은 길은, 기다림이면 끝 모르는 기다림이 되고 그 밖에는 그려지지 않는다', () => {
     const one = (act: string) =>
       entityHtml(
-        { id: 'e1', expression: expr({ act, form: [{ id: 'g', primitive: 'mark', slot: 'track' }], bind: [] }) },
+        { id: 'e1', expression: expr({ act, form: [{ id: 'g', slot: 'track' }], bind: [] }) },
         pos,
         { cfg: r },
       );
@@ -121,7 +85,7 @@ describe('HTML 번역', () => {
         id: 'e1',
         data: { 쓴_돈: 2600000 },
         expression: expr({
-          form: [{ id: 'g', primitive: 'mark', slot: 'track' }],
+          form: [{ id: 'g', slot: 'track' }],
           bind: [{ primitive_id: 'g', path: '쓴_돈', channel: 'size' }],
         }),
       },
@@ -139,7 +103,7 @@ describe('HTML 번역', () => {
           id: 'e1',
           data: { t: '같은 글' },
           expression: expr({
-            form: [{ id: 'g', primitive: 'glyph', slot }],
+            form: [{ id: 'g', slot }],
             bind: [{ primitive_id: 'g', path: 't', channel: 'text' }],
           }),
         },
@@ -154,7 +118,7 @@ describe('HTML 번역', () => {
 
   it('손잡이는 집을 수 있는 자리로 표시된다', () => {
     const html = entityHtml(
-      { id: 'e1', expression: expr({ form: [{ id: 'h', primitive: 'handle', slot: 'grip' }] }) },
+      { id: 'e1', expression: expr({ form: [{ id: 'h', slot: 'grip' }] }) },
       pos,
       { cfg: r },
     );
@@ -173,7 +137,7 @@ describe('HTML 번역', () => {
         id: 'e"1',
         data: DATA,
         expression: expr({
-          form: [{ id: '<a>', primitive: 'glyph', slot: 'name' }],
+          form: [{ id: '<a>', slot: 'name' }],
           bind: [{ primitive_id: '<a>', path: 't', channel: 'text' }],
         }),
       },
@@ -209,8 +173,8 @@ describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22
   it('차례 관계가 줄 안의 앞뒤를 정한다', () => {
     const base = {
       form: [
-        { id: 'a', primitive: 'glyph', slot: 'name' },
-        { id: 'b', primitive: 'glyph', slot: 'note' },
+        { id: 'a', slot: 'name' },
+        { id: 'b', slot: 'note' },
       ],
       bind: [
         { primitive_id: 'a', path: 't', channel: 'text' },
@@ -239,8 +203,8 @@ describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22
         data: DATA,
         expression: E({
           form: [
-            { id: 'a', primitive: 'mark', slot: 'track' },
-            { id: 'b', primitive: 'mark', slot: 'track' },
+            { id: 'a', slot: 'track' },
+            { id: 'b', slot: 'track' },
           ],
           bind: [
             { primitive_id: 'a', path: 'items[].amount', channel: 'size' },
@@ -261,8 +225,8 @@ describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22
         id: 'e',
         expression: E({
           form: [
-            { id: 'a', primitive: 'mark', slot: 'sign' },
-            { id: 'b', primitive: 'mark', slot: 'sign' },
+            { id: 'a', slot: 'sign' },
+            { id: 'b', slot: 'sign' },
           ],
           relations: [{ from: 'a', to: 'b', kind: 'cause' }],
         }),
@@ -278,7 +242,7 @@ describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22
       {
         id: 'e',
         expression: E({
-          form: [{ id: 'h', primitive: 'handle', slot: 'grip' }],
+          form: [{ id: 'h', slot: 'grip' }],
           interactions: [{ primitive_id: 'h', gesture: 'turn', effect: { kind: 'period' } }],
         }),
       },
@@ -309,12 +273,12 @@ describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22
     expect(css).toContain('--size-touch:');
   });
 
-  it('행위가 묶음의 생김새를 정한다', () => {
-    const find = entityHtml({ id: 'e', expression: E({ act: 'find', form: [{ id: 'a', primitive: 'mark', slot: 'sign' }] }) }, pos, { cfg: r });
-    const warn = entityHtml({ id: 'e', expression: E({ act: 'warn', form: [{ id: 'a', primitive: 'mark', slot: 'sign' }] }) }, pos, { cfg: r });
-    expect(find).toContain(`k-${r.act['find']!.kind}`);
-    expect(warn).toContain(`k-${r.act['warn']!.kind}`);
-    expect(find).not.toBe(warn);
+  // 24-37: 행위->생김새 표(`k-*`)는 부품 CSS 에 하나도 없어서 뺐다.
+  // 생김새는 씨앗과 자리가 정하고, 행위는 data-act 로만 남는다.
+  it('행위는 data-act 로 남고, 생김새는 자리가 정한다', () => {
+    const find = entityHtml({ id: 'e', expression: E({ act: 'find', form: [{ id: 'a', slot: 'sign' }] }) }, pos, { cfg: r });
+    expect(find).toContain('data-act="find"');
+    expect(find).not.toMatch(/\bk-\w+/);
   });
 });
 
@@ -324,7 +288,7 @@ describe('데이터를 결로 푸는 규칙', () => {
   const opts = { maxRepeat: 32, maxLabel: 12, units: [['억', 100000000], ['만', 10000], ['천', 1000]] as [string, number][], decimals: 1 };
 
   function bound(channel: string, path: string) {
-    const e = expr({ form: [{ id: 'a', primitive: 'mark', slot: 'sign' }], bind: [{ primitive_id: 'a', path, channel: channel as 'size' }] });
+    const e = expr({ form: [{ id: 'a', slot: 'sign' }], bind: [{ primitive_id: 'a', path, channel: channel as 'size' }] });
     return resolveBinds(e, data, shape, opts).get('a');
   }
 
@@ -392,9 +356,9 @@ describe('자리 — 기성 해법에서 가져온 것 (DECISIONS 24-28)', () =>
         expression: {
           act: 'find',
           form: [
-            { id: 'shelf', primitive: 'region', slot: 'ground' },
-            { id: 'here', primitive: 'mark', slot: 'here', parent: 'shelf' },
-            { id: 'name', primitive: 'glyph', slot: 'name', parent: 'shelf' },
+            { id: 'shelf', slot: 'ground' },
+            { id: 'here', slot: 'here', parent: 'shelf' },
+            { id: 'name', slot: 'name', parent: 'shelf' },
           ],
           perception: {},
           bind: [
@@ -422,7 +386,6 @@ describe('자리 — 기성 해법에서 가져온 것 (DECISIONS 24-28)', () =>
             form: [
               {
                 id: 's',
-                primitive: 'mark',
                 slot: 'sign',
                 ...(warmth === undefined ? {} : { perception: { warmth } }),
               },
@@ -452,8 +415,8 @@ describe('상태 — 데이터가 켠다 (DECISIONS 24-32)', () => {
         expression: {
           act: 'warn',
           form: [
-            { id: 'n', primitive: 'glyph', slot: 'name' },
-            { id: 's', primitive: 'mark', slot: 'sign' },
+            { id: 'n', slot: 'name' },
+            { id: 's', slot: 'sign' },
           ],
           perception: {},
           bind: [
@@ -477,8 +440,8 @@ describe('상태 — 데이터가 켠다 (DECISIONS 24-32)', () => {
         expression: {
           act: 'warn',
           form: [
-            { id: 'n', primitive: 'glyph', slot: 'name' },
-            { id: 's', primitive: 'mark', slot: 'sign' },
+            { id: 'n', slot: 'name' },
+            { id: 's', slot: 'sign' },
           ],
           perception: {},
           bind: [
@@ -508,7 +471,7 @@ describe('크기·빽빽함 — 말이 화면에 닿는가 (DECISIONS 24-33)', (
         data: { 이름: '아침 정리' },
         expression: {
           act: 'find',
-          form: [{ id: 'n', primitive: 'glyph', slot: 'name' }],
+          form: [{ id: 'n', slot: 'name' }],
           perception,
           bind: [{ primitive_id: 'n', path: '이름', channel: 'text' }],
           relations: [],
@@ -553,10 +516,10 @@ describe('되풀이되는 묶음 안의 고정 글 (DECISIONS 24-36)', () => {
         expression: {
           act: 'find',
           form: [
-            { id: 'shelf', primitive: 'region', slot: 'ground' },
-            { id: 'item', primitive: 'region', slot: 'ground', parent: 'shelf' },
-            { id: 'over', primitive: 'glyph', slot: 'over', parent: 'item' },
-            { id: 'name', primitive: 'glyph', slot: 'name', parent: 'item' },
+            { id: 'shelf', slot: 'ground' },
+            { id: 'item', slot: 'ground', parent: 'shelf' },
+            { id: 'over', slot: 'over', parent: 'item' },
+            { id: 'name', slot: 'name', parent: 'item' },
           ],
           perception: {},
           bind: [

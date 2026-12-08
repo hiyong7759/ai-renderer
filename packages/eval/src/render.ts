@@ -13,15 +13,13 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import {
-  fitCamera,
-  layout,
   loadConfig,
   sha256,
   type Expression,
   type GenesisConfig,
 } from '@genesis/core';
 import { bindPaths, describe as describeShape } from '@genesis/express';
-import { documentHtml, measureAll, tokenValue, type RenderEntity } from '@genesis/render';
+import { documentHtml, tokenValue, type RenderEntity } from '@genesis/render';
 import { loadFixtures } from './fixtures.js';
 
 /**
@@ -68,9 +66,7 @@ const SLOTS = [
   'ground', 'edge', 'head', 'over', 'name', 'note', 'value', 'tag',
   'sign', 'face', 'count', 'here', 'track', 'fill', 'grip', 'rule',
 ] as const;
-const PRIMITIVES = ['region', 'mark', 'path', 'glyph', 'handle', 'flow'] as const;
 const SHAPES = ['round', 'soft', 'sharp', 'line', 'free'] as const;
-const MATERIALS = ['ground', 'water', 'sky', 'paper', 'glass', 'thread'] as const;
 
 /**
  * 구성안을 결정적으로 만든다. 모양을 정하려는 것이 아니라
@@ -97,16 +93,14 @@ export function syntheticExpression(
     const parentIndex = i === 0 ? -1 : byte(10 + i) % i;
     form.push({
       id: `f${i}`,
-      primitive: pick(PRIMITIVES, 1 + i),
       slot: pick(SLOTS, 40 + i),
       ...(i === 0 ? {} : { parent: `f${parentIndex}` }),
       shape: pick(SHAPES, 20 + i),
-      material: pick(MATERIALS, 25 + i),
       perception: { size: u(2 + i), density: u(6 + i) },
     });
   }
   // 데이터 경로를 결에 건다. 여기가 "데이터가 형태를 만든다" 가 실제로 걸리는 자리다.
-  const channels = ['size', 'warmth', 'distance', 'density', 'opening', 'motion', 'text'] as const;
+  const channels = ['size', 'warmth', 'density', 'opening', 'text'] as const;
   const bind: Expression['bind'] = [];
   if (binds.length > 0) {
     const howMany = 1 + (byte(31) % Math.min(3, binds.length));
@@ -140,12 +134,8 @@ export function syntheticExpression(
     perception: {
       size: u(3),
       density: u(4),
-      distance: u(5),
       warmth: u(6),
-      emphasis: u(7),
       opening: u(8),
-      motion: u(9),
-      texture: u(11),
     },
     genes_used: [],
   };
@@ -173,20 +163,8 @@ export async function runRender(args: RenderArgs) {
   }));
   const ctx = { cfg: r, design: cfg.design, data: fixture.data, shape };
 
-  const boxes = measureAll(entities, r, ctx);
-  const relations = entities.slice(1).map((e, i) => ({
-    id: `rel${String(i).padStart(3, '0')}`,
-    world_id: 'm2',
-    from: entities[i]!.id,
-    to: e.id,
-    kind: 'contain',
-    strength: 1,
-  }));
-  const laid = layout(boxes, relations, r.layout);
-
-  // 같은 입력 좌표 100% 동일: 입력 순서를 뒤집어도 같아야 한다.
-  const reversed = layout([...boxes].reverse(), [...relations].reverse(), r.layout);
-  const coordsStable = JSON.stringify(reversed.placed) === JSON.stringify(laid.placed);
+  // 자리잡기·카메라를 계산하지 않는다(24-37). 화면은 위에서 아래로 흐르고 좌표를 쓰지 않는다.
+  // 전에는 계산해 놓고 화면에 안 쓰는 숫자로 "좌표 재현" 을 쟀다.
 
   const require_ = createRequire(import.meta.url);
   const { chromium } = require_('playwright') as PlaywrightLike;
@@ -199,11 +177,7 @@ export async function runRender(args: RenderArgs) {
 
   try {
     for (const [name, viewport] of Object.entries(r.viewports)) {
-      const camera = fitCamera(laid.bounds, viewport, {
-        margin: r.camera.margin,
-        precision: r.layout.precision,
-      });
-      const view = { viewport, camera };
+      const view = { viewport };
       const html = documentHtml(entities, view, ctx);
       if (documentHtml(entities, view, ctx) !== html) {
         htmlStable = false;
@@ -275,7 +249,6 @@ export async function runRender(args: RenderArgs) {
       innerClipTotal += innerClipped.length;
       views[name] = {
         viewport,
-        camera,
         drawn: rects.length,
         overlaps: overlaps.length,
         overlap_pairs: overlaps.slice(0, 10),
@@ -303,21 +276,17 @@ export async function runRender(args: RenderArgs) {
       tap_too_small: { need: 0, got: overlapTotal },
       side_overflow: { need: 0, got: clipTotal },
       text_clipped: { need: 0, got: innerClipTotal },
-      coords_stable: { need: true, got: coordsStable },
       html_stable: { need: true, got: htmlStable },
       all_drawn: { need: true, got: drawnAll },
       viewports: { need: 2, got: Object.keys(r.viewports).length },
     },
-    bounds: laid.bounds,
     views,
-    placed: laid.placed,
   };
 
   const pass =
     overlapTotal === 0 &&
     clipTotal === 0 &&
     innerClipTotal === 0 &&
-    coordsStable &&
     htmlStable &&
     drawnAll &&
     Object.keys(r.viewports).length >= 2;

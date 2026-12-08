@@ -1,4 +1,4 @@
-version: seeds-0.2
+version: seeds-0.3
 # 씨앗 = 1세대 조상 (DECISIONS 18장 "원시 개체", 24-16 "검증된 기성 형태에서 출발").
 #
 # 0.2 에서 바뀐 것 (24-28): 0.1 은 **뼈대만** 옮겼다. 자리가 두세 개뿐이고 글자 층도
@@ -12,6 +12,8 @@ version: seeds-0.2
 # - bind 는 없다. 데이터는 발현할 때 붙는다(원칙 5).
 # - slot 이 생김새와 글자 층을 정한다. 조각이 무엇으로 보일지는 slot 이 혼자 정한다.
 # - must: true 인 자리는 **반드시 데이터가 걸려야 한다.** 검사(④)가 비면 되돌린다.
+#   **머리글(head)에는 걸지 않는다**(24-37). 묶음 제목은 포털이 이미 준다(일정·할일…).
+#   must 를 걸었더니 모델이 제목으로 쓸 자료를 억지로 찾아 "2026-12" 같은 것을 제목 줄에 올렸다.
 #   다만 **표식(sign)과 끝을 모르는 기다림에는 걸지 않는다.** 그것은 데이터가 아니라
 #   씨앗이 들고 있는 뜻이다. 걸 데이터가 없는 자리에 must 를 걸면 되돌림만 난다(24-28).
 # - from 과 to 에 같은 id 를 쓰면 "그 되풀이들끼리" 라는 뜻이다.
@@ -31,12 +33,12 @@ seeds:
     source: 바탕이 있는 묶음 상자 — 머티리얼 filled card, 애플 box
     fits: { device: [0.0, 1.0], space_room: [0.2, 1.0], view_distance: [0.0, 0.8], data: [text] }
     cost: { space: 0.45, attention: 0.35 }
-    perception: { density: 0.55, emphasis: 0.4 }
+    perception: { density: 0.55 }
     states: [on, off]
     form:
-      - { id: bundle, primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.55, emphasis: 0.3 } }
-      - { id: head,   primitive: glyph,  slot: head, parent: bundle, anchor: start, must: true, perception: { emphasis: 0.8 } }
-      - { id: piece,  primitive: region, slot: ground, parent: bundle, shape: soft, perception: { density: 0.65 } }
+      - { id: bundle, slot: ground, shape: soft, perception: { density: 0.55 } }
+      - { id: head,   slot: head, parent: bundle, anchor: start }
+      - { id: piece,  slot: ground, parent: bundle, shape: soft, perception: { density: 0.65 } }
     relations:
       - { from: head, to: piece, kind: order }
 
@@ -46,12 +48,12 @@ seeds:
     source: 테두리형 묶음 — 머티리얼 outlined card. 바탕이 겹치면 층이 많아 보이므로 윤곽만 쓴다
     fits: { device: [0.0, 1.0], space_room: [0.15, 1.0], view_distance: [0.0, 0.7], data: [text] }
     cost: { space: 0.3, attention: 0.25 }
-    perception: { density: 0.35, emphasis: 0.3 }
+    perception: { density: 0.35 }
     states: [on, off]
     form:
-      - { id: frame, primitive: region, slot: edge, material: paper, shape: soft, perception: { density: 0.3, emphasis: 0.25 } }
-      - { id: head,  primitive: glyph,  slot: head, parent: frame, anchor: start, must: true, perception: { emphasis: 0.7 } }
-      - { id: piece, primitive: region, slot: ground, parent: frame, shape: soft, perception: { density: 0.6 } }
+      - { id: frame, slot: edge, shape: soft, perception: { density: 0.3 } }
+      - { id: head,  slot: head, parent: frame, anchor: start }
+      - { id: piece, slot: ground, parent: frame, shape: soft, perception: { density: 0.6 } }
     relations:
       - { from: head, to: piece, kind: order }
 
@@ -62,12 +64,12 @@ seeds:
     source: 윤곽이 있는 쥘 자리 — 머티리얼 outlined button, 애플 bordered. 손가락 최소 44
     fits: { device: [0.0, 1.0], space_room: [0.05, 1.0], view_distance: [0.0, 0.6], data: [text] }
     cost: { space: 0.2, attention: 0.6 }
-    perception: { emphasis: 0.8, size: 0.5 }
+    perception: { size: 0.5 }
     states: [on, off]
     form:
-      - { id: grip, primitive: handle, slot: grip, shape: soft, anchor: center, perception: { emphasis: 0.85, size: 0.5 } }
-      - { id: word, primitive: glyph,  slot: name, parent: grip, anchor: center, must: true, perception: { emphasis: 0.7 } }
-      - { id: sign, primitive: mark,   slot: sign, parent: grip, anchor: start, perception: { emphasis: 0.5 } }
+      - { id: grip, slot: grip, shape: soft, anchor: center, perception: { size: 0.5 } }
+      - { id: word, slot: name, parent: grip, anchor: center, must: true }
+      - { id: sign, slot: sign, parent: grip, anchor: start }
     relations:
       - { from: sign, to: word, kind: order }
     interactions:
@@ -79,11 +81,11 @@ seeds:
     source: 글자형 쥘 자리 — 머티리얼 text button, 애플 plain. 주된 동작 옆의 보조 동작에 쓴다
     fits: { device: [0.0, 1.0], space_room: [0.02, 0.6], view_distance: [0.0, 0.5], data: [text] }
     cost: { space: 0.08, attention: 0.35 }
-    perception: { emphasis: 0.55, size: 0.35 }
+    perception: { size: 0.35 }
     states: [off]
     form:
-      - { id: grip, primitive: handle, slot: grip, shape: soft, anchor: center, perception: { emphasis: 0.5, size: 0.35 } }
-      - { id: word, primitive: glyph,  slot: name, parent: grip, anchor: center, must: true, perception: { emphasis: 0.6 } }
+      - { id: grip, slot: grip, shape: soft, anchor: center, perception: { size: 0.35 } }
+      - { id: word, slot: name, parent: grip, anchor: center, must: true }
     interactions:
       - { primitive_id: grip, gesture: push, effect: { kind: detail } }
 
@@ -95,18 +97,18 @@ seeds:
       줄 사이에 선을 두지 않는다. 선이 비교를 끊는다
     fits: { device: [0.3, 1.0], space_room: [0.4, 1.0], view_distance: [0.2, 1.0], data: [repeats, quantity] }
     cost: { space: 0.75, attention: 0.6 }
-    perception: { density: 0.7, emphasis: 0.5 }
+    perception: { density: 0.7 }
     states: [on, off, bad]
     form:
-      - { id: set,    primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.7 } }
-      - { id: row,    primitive: region, slot: ground, parent: set, shape: sharp, perception: { density: 0.8 } }
-      - { id: name,   primitive: glyph,  slot: name,  parent: row, anchor: start, must: true, perception: { emphasis: 0.55 } }
-      - { id: track,  primitive: region, slot: track, parent: row, shape: round, perception: { density: 0.3 } }
-      - { id: amount, primitive: mark,   slot: fill,  parent: track, must: true, perception: { emphasis: 0.75 } }
-      - { id: figure, primitive: glyph,  slot: value, parent: row, anchor: end, must: true, perception: { emphasis: 0.65 } }
+      - { id: set,    slot: ground, shape: soft, perception: { density: 0.7 } }
+      - { id: row,    slot: ground, parent: set, shape: sharp, perception: { density: 0.8 } }
+      - { id: name,   slot: name,  parent: row, anchor: start, must: true }
+      - { id: track,  slot: track, parent: row, shape: round, perception: { density: 0.3 } }
+      - { id: amount, slot: fill,  parent: track, must: true }
+      - { id: figure, slot: value, parent: row, anchor: end, must: true }
       # 막대 옆 숫자는 막대의 값이어야 한다. 그러면 **다른 것을 말할 자리**가 따로 있어야 한다 —
       # 없으면 엔진이 맞추면서 모델이 고른 것이 그냥 사라진다(24-36).
-      - { id: note,   primitive: glyph,  slot: note,  parent: row, anchor: start, perception: { emphasis: 0.35 } }
+      - { id: note,   slot: note,  parent: row, anchor: start }
     relations:
       - { from: row,  to: row,    kind: compare }
       - { from: name, to: note,   kind: order }
@@ -119,13 +121,13 @@ seeds:
       숫자는 자릿수를 맞춰 세운다
     fits: { device: [0.2, 1.0], space_room: [0.25, 1.0], view_distance: [0.0, 0.7], data: [repeats, quantity] }
     cost: { space: 0.45, attention: 0.5 }
-    perception: { density: 0.8, emphasis: 0.45 }
+    perception: { density: 0.8 }
     states: [on, off, bad]
     form:
-      - { id: set,    primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.8 } }
-      - { id: row,    primitive: region, slot: ground, parent: set, shape: sharp, perception: { density: 0.85 } }
-      - { id: name,   primitive: glyph,  slot: name,  parent: row, anchor: start, must: true, perception: { emphasis: 0.55 } }
-      - { id: figure, primitive: glyph,  slot: value, parent: row, anchor: end, must: true, perception: { emphasis: 0.7 } }
+      - { id: set,    slot: ground, shape: soft, perception: { density: 0.8 } }
+      - { id: row,    slot: ground, parent: set, shape: sharp, perception: { density: 0.85 } }
+      - { id: name,   slot: name,  parent: row, anchor: start, must: true }
+      - { id: figure, slot: value, parent: row, anchor: end, must: true }
     relations:
       - { from: row,  to: row,    kind: compare }
       - { from: name, to: figure, kind: order }
@@ -139,14 +141,14 @@ seeds:
     # 한도가 있는 양에만 맞는다. 한도가 없으면 채움이 뜻을 갖지 못한다
     fits: { device: [0.0, 1.0], space_room: [0.1, 1.0], view_distance: [0.3, 1.0], data: [bounded] }
     cost: { space: 0.3, attention: 0.4 }
-    perception: { emphasis: 0.6, density: 0.45 }
+    perception: { density: 0.45 }
     states: [bad, off]
     form:
-      - { id: meter,  primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.4 } }
-      - { id: name,   primitive: glyph,  slot: name,  parent: meter, anchor: start, must: true, perception: { emphasis: 0.55 } }
-      - { id: track,  primitive: region, slot: track, parent: meter, material: water, shape: round, perception: { density: 0.3 } }
-      - { id: level,  primitive: mark,   slot: fill,  parent: track, must: true, perception: { emphasis: 0.85 } }
-      - { id: figure, primitive: glyph,  slot: value, parent: meter, anchor: end, must: true, perception: { emphasis: 0.6 } }
+      - { id: meter,  slot: ground, shape: soft, perception: { density: 0.4 } }
+      - { id: name,   slot: name,  parent: meter, anchor: start, must: true }
+      - { id: track,  slot: track, parent: meter, shape: round, perception: { density: 0.3 } }
+      - { id: level,  slot: fill,  parent: track, must: true }
+      - { id: figure, slot: value, parent: meter, anchor: end, must: true }
     relations:
       - { from: name,  to: figure, kind: order }
       - { from: level, to: figure, kind: cause }
@@ -157,13 +159,13 @@ seeds:
     source: 큰 숫자 하나 + 갈래 한 줄 — 애플 widget·complication. 한도가 없으면 막대를 쓰지 않는다
     fits: { device: [0.0, 1.0], space_room: [0.05, 1.0], view_distance: [0.0, 1.0], data: [quantity] }
     cost: { space: 0.2, attention: 0.5 }
-    perception: { emphasis: 0.8, density: 0.3 }
+    perception: { density: 0.3 }
     states: [bad, off]
     form:
-      - { id: plate,  primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.3 } }
-      - { id: over,   primitive: glyph,  slot: over,  parent: plate, anchor: start, perception: { emphasis: 0.35 } }
-      - { id: figure, primitive: glyph,  slot: value, parent: plate, anchor: start, must: true, perception: { emphasis: 0.9, size: 0.8 } }
-      - { id: note,   primitive: glyph,  slot: note,  parent: plate, anchor: start, perception: { emphasis: 0.3 } }
+      - { id: plate,  slot: ground, shape: soft, perception: { density: 0.3 } }
+      - { id: over,   slot: over,  parent: plate, anchor: start }
+      - { id: figure, slot: value, parent: plate, anchor: start, must: true, perception: { size: 0.8 } }
+      - { id: note,   slot: note,  parent: plate, anchor: start }
     relations:
       - { from: over,   to: figure, kind: order }
       - { from: figure, to: note,   kind: order }
@@ -176,15 +178,15 @@ seeds:
       줄 사이 얕은 선이 어디서 끊기는지 말한다
     fits: { device: [0.0, 1.0], space_room: [0.3, 1.0], view_distance: [0.2, 1.0], data: [repeats, text] }
     cost: { space: 0.7, attention: 0.5 }
-    perception: { density: 0.75, emphasis: 0.45 }
+    perception: { density: 0.75 }
     states: [on, off, bad, held]
     form:
-      - { id: shelf, primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.75 } }
-      - { id: item,  primitive: region, slot: ground, parent: shelf, shape: sharp, perception: { density: 0.8 } }
-      - { id: sign,  primitive: mark,   slot: sign,  parent: item, anchor: start, perception: { emphasis: 0.4 } }
-      - { id: name,  primitive: glyph,  slot: name,  parent: item, anchor: start, must: true, perception: { emphasis: 0.65 } }
-      - { id: value, primitive: glyph,  slot: value, parent: item, anchor: end, perception: { distance: 0.45, emphasis: 0.4 } }
-      - { id: edge,  primitive: path,   slot: rule,  parent: shelf, shape: line, perception: { distance: 0.6 } }
+      - { id: shelf, slot: ground, shape: soft, perception: { density: 0.75 } }
+      - { id: item,  slot: ground, parent: shelf, shape: sharp, perception: { density: 0.8 } }
+      - { id: sign,  slot: sign,  parent: item, anchor: start }
+      - { id: name,  slot: name,  parent: item, anchor: start, must: true }
+      - { id: value, slot: value, parent: item, anchor: end }
+      - { id: edge,  slot: rule,  parent: shelf, shape: line }
     relations:
       - { from: item, to: item,  kind: order }
       - { from: name, to: value, kind: order }
@@ -198,18 +200,18 @@ seeds:
       주 글 아래 보조 글이 한 줄 붙고, 앞에 얼굴이나 표식이 선다
     fits: { device: [0.0, 1.0], space_room: [0.4, 1.0], view_distance: [0.0, 0.8], data: [repeats, text] }
     cost: { space: 0.85, attention: 0.55 }
-    perception: { density: 0.7, emphasis: 0.5 }
+    perception: { density: 0.7 }
     states: [on, off, bad, held]
     form:
-      - { id: shelf, primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.7 } }
-      - { id: item,  primitive: region, slot: ground, parent: shelf, shape: sharp, perception: { density: 0.75 } }
-      - { id: face,  primitive: mark,   slot: face,  parent: item, anchor: start, perception: { emphasis: 0.5 } }
-      - { id: over,  primitive: glyph,  slot: over,  parent: item, anchor: start, perception: { emphasis: 0.3 } }
-      - { id: name,  primitive: glyph,  slot: name,  parent: item, anchor: start, must: true, perception: { emphasis: 0.7 } }
-      - { id: note,  primitive: glyph,  slot: note,  parent: item, anchor: start, must: true, perception: { emphasis: 0.35 } }
-      - { id: count, primitive: mark,   slot: count, parent: item, anchor: end, perception: { emphasis: 0.8, warmth: 0.8 } }
-      - { id: value, primitive: glyph,  slot: value, parent: item, anchor: end, perception: { distance: 0.45, emphasis: 0.4 } }
-      - { id: edge,  primitive: path,   slot: rule,  parent: shelf, shape: line, perception: { distance: 0.6 } }
+      - { id: shelf, slot: ground, shape: soft, perception: { density: 0.7 } }
+      - { id: item,  slot: ground, parent: shelf, shape: sharp, perception: { density: 0.75 } }
+      - { id: face,  slot: face,  parent: item, anchor: start }
+      - { id: over,  slot: over,  parent: item, anchor: start }
+      - { id: name,  slot: name,  parent: item, anchor: start, must: true }
+      - { id: note,  slot: note,  parent: item, anchor: start, must: true }
+      - { id: count, slot: count, parent: item, anchor: end, perception: { warmth: 0.8 } }
+      - { id: value, slot: value, parent: item, anchor: end }
+      - { id: edge,  slot: rule,  parent: shelf, shape: line }
     relations:
       - { from: item, to: item,  kind: order }
       - { from: over, to: name,  kind: order }
@@ -229,12 +231,12 @@ seeds:
     perception: { opening: 0.35, density: 0.6 }
     states: [on, off]
     form:
-      - { id: lid,   primitive: region, slot: ground, material: paper, shape: soft, perception: { opening: 0.3, density: 0.6 } }
-      - { id: title, primitive: glyph,  slot: head,  parent: lid, anchor: start, must: true, perception: { emphasis: 0.75 } }
-      - { id: note,  primitive: glyph,  slot: note,  parent: lid, anchor: start, perception: { emphasis: 0.3 } }
-      - { id: pull,  primitive: handle, slot: grip,  parent: lid, anchor: end, perception: { emphasis: 0.5, size: 0.3 } }
-      - { id: sign,  primitive: mark,   slot: sign,  parent: pull, perception: { emphasis: 0.6 } }
-      - { id: body,  primitive: region, slot: ground, parent: lid, shape: sharp, perception: { opening: 0.3, density: 0.65 } }
+      - { id: lid,   slot: ground, shape: soft, perception: { opening: 0.3, density: 0.6 } }
+      - { id: title, slot: head,  parent: lid, anchor: start }
+      - { id: note,  slot: note,  parent: lid, anchor: start }
+      - { id: pull,  slot: grip,  parent: lid, anchor: end, perception: { size: 0.3 } }
+      - { id: sign,  slot: sign,  parent: pull }
+      - { id: body,  slot: ground, parent: lid, shape: sharp, perception: { opening: 0.3, density: 0.65 } }
     relations:
       - { from: title, to: note, kind: order }
       - { from: title, to: body, kind: order }
@@ -249,14 +251,14 @@ seeds:
       끝을 아는 기다림에만 쓴다
     fits: { device: [0.0, 1.0], space_room: [0.05, 1.0], view_distance: [0.2, 1.0], data: [bounded] }
     cost: { space: 0.25, attention: 0.35 }
-    perception: { motion: 0.6, opening: 0.5 }
+    perception: { opening: 0.5 }
     states: [bad, off]
     form:
-      - { id: span,   primitive: region, slot: ground, shape: soft, perception: { density: 0.5 } }
-      - { id: name,   primitive: glyph,  slot: name,  parent: span, anchor: start, must: true, perception: { emphasis: 0.55 } }
-      - { id: track,  primitive: region, slot: track, parent: span, material: water, shape: round, perception: { density: 0.3 } }
-      - { id: moving, primitive: flow,   slot: fill,  parent: track, must: true, perception: { motion: 0.7, opening: 0.5 } }
-      - { id: left,   primitive: glyph,  slot: value, parent: span, anchor: end, must: true, perception: { distance: 0.35 } }
+      - { id: span,   slot: ground, shape: soft, perception: { density: 0.5 } }
+      - { id: name,   slot: name,  parent: span, anchor: start, must: true }
+      - { id: track,  slot: track, parent: span, shape: round, perception: { density: 0.3 } }
+      - { id: moving, slot: fill,  parent: track, must: true, perception: { opening: 0.5 } }
+      - { id: left,   slot: value, parent: span, anchor: end, must: true }
     relations:
       - { from: name,   to: left, kind: order }
       - { from: moving, to: left, kind: cause }
@@ -268,12 +270,12 @@ seeds:
       가짜 진행률을 꾸며내지 않는다
     fits: { device: [0.0, 1.0], space_room: [0.02, 1.0], view_distance: [0.2, 1.0], data: [state] }
     cost: { space: 0.12, attention: 0.3 }
-    perception: { motion: 0.8, opening: 0.2 }
+    perception: { opening: 0.2 }
     states: [bad, off]
     form:
-      - { id: span,   primitive: region, slot: track, material: water, shape: round, perception: { density: 0.3 } }
-      - { id: moving, primitive: flow,   slot: fill, parent: span, perception: { motion: 0.9 } }
-      - { id: word,   primitive: glyph,  slot: note, parent: span, anchor: start, must: true, perception: { emphasis: 0.35 } }
+      - { id: span,   slot: track, shape: round, perception: { density: 0.3 } }
+      - { id: moving, slot: fill, parent: span }
+      - { id: word,   slot: note, parent: span, anchor: start, must: true }
     relations:
       - { from: moving, to: word, kind: cause }
 
@@ -285,14 +287,14 @@ seeds:
       머티리얼 banner, 애플 alert. 색만으로 말하지 않는다. 표식이 같이 말한다
     fits: { device: [0.0, 1.0], space_room: [0.05, 1.0], view_distance: [0.0, 1.0], data: [state] }
     cost: { space: 0.3, attention: 0.9 }
-    perception: { emphasis: 0.95, warmth: 0.85, density: 0.4 }
+    perception: { warmth: 0.85, density: 0.4 }
     states: [bad, off]
     form:
-      - { id: band, primitive: region, slot: ground, material: ground, shape: sharp, perception: { emphasis: 0.95, warmth: 0.9, density: 0.4 } }
-      - { id: sign, primitive: mark,   slot: sign, parent: band, anchor: start, perception: { emphasis: 0.9, warmth: 0.9 } }
-      - { id: word, primitive: glyph,  slot: name, parent: band, anchor: start, must: true, perception: { emphasis: 0.85 } }
-      - { id: note, primitive: glyph,  slot: note, parent: band, anchor: start, perception: { emphasis: 0.4 } }
-      - { id: step, primitive: handle, slot: grip, parent: band, anchor: end, perception: { emphasis: 0.7, size: 0.4 } }
+      - { id: band, slot: ground, shape: sharp, perception: { warmth: 0.9, density: 0.4 } }
+      - { id: sign, slot: sign, parent: band, anchor: start, perception: { warmth: 0.9 } }
+      - { id: word, slot: name, parent: band, anchor: start, must: true }
+      - { id: note, slot: note, parent: band, anchor: start }
+      - { id: step, slot: grip, parent: band, anchor: end, perception: { size: 0.4 } }
     relations:
       - { from: sign, to: word, kind: order }
       - { from: word, to: note, kind: order }
@@ -306,8 +308,8 @@ seeds:
     source: 짧은 딱지 — 머티리얼 chip·badge, 애플 label. 글이 색과 같이 말한다
     fits: { device: [0.0, 1.0], space_room: [0.02, 0.5], view_distance: [0.0, 0.6], data: [state] }
     cost: { space: 0.08, attention: 0.45 }
-    perception: { emphasis: 0.7, warmth: 0.6 }
+    perception: { warmth: 0.6 }
     states: [bad, off]
     form:
-      - { id: tag,  primitive: region, slot: tag, shape: round, perception: { emphasis: 0.7, warmth: 0.6 } }
-      - { id: word, primitive: glyph,  slot: name, parent: tag, anchor: center, must: true, perception: { emphasis: 0.75 } }
+      - { id: tag,  slot: tag, shape: round, perception: { warmth: 0.6 } }
+      - { id: word, slot: name, parent: tag, anchor: center, must: true }

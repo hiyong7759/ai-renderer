@@ -3,7 +3,7 @@
  * 엔진과 상호작용 코드는 이 인터페이스에만 기댄다.
  * 1차 구현체는 HTML/CSS 이고, 나중에 Canvas·WebGPU 구현체를 같은 자리에 끼운다.
  */
-import type { Camera, Expression, Placed } from '@genesis/core';
+import type { Expression } from '@genesis/core';
 
 /** 그릴 개체 하나: 어떤 구성안을, 어느 자리에. */
 export interface RenderEntity {
@@ -26,20 +26,17 @@ export interface RenderEntity {
   title?: string;
 }
 
-export interface RenderLayout {
-  placed: Placed[];
-  camera: Camera;
-}
-
-/** 보는 창. 화면이 아니라 "지금 어디를 얼마나 보고 있는가" 이다. */
+/**
+ * 보는 창. **넓이 하나다**(24-37). 화면은 위에서 아래로 흐르므로 좌표도 카메라도 없다.
+ * 무한 캔버스 위 "어디를 얼마나 보나" 는 보통 UI 로 다시 쓴 뒤(24-23) 쓰이지 않았다.
+ */
 export interface View {
   viewport: { w: number; h: number };
-  camera: Camera;
 }
 
 export interface Renderer {
   mount(root: unknown): void;
-  render(entities: readonly RenderEntity[], layout: RenderLayout, view: View): void;
+  render(entities: readonly RenderEntity[], view: View): void;
   patch(entityId: string, expression: Expression): void;
   /** 그 지점에 있는 개체 id. 없으면 null. */
   hitTest(point: { x: number; y: number }): string | null;

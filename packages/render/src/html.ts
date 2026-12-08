@@ -12,7 +12,7 @@ import type { Expression, RenderConfig } from '@genesis/core';
 import { labelAt, levelAt, repeatCount, resolveBinds, type Bound } from './bind.js';
 import type { DataShapeLike } from './shape-types.js';
 import { tokensCss, type DesignTokens } from './tokens.js';
-import type { RenderEntity, RenderLayout, View } from './types.js';
+import type { RenderEntity, View } from './types.js';
 
 /** 디자인 시스템 사본. 번역기는 이것만 보고 생김새를 정한다. */
 export interface Design {
@@ -494,13 +494,14 @@ export function entityHtml(
   });
   // 개체마다 새로 센다. 앞 개체가 쓴 자리가 다음 개체에 넘어가지 않는다.
   const ectx: RenderContext = { ...ctx, once: new Set<string>() };
-  const kind = (cfg.act[expr.act] ?? cfg.default_act).kind;
+  // 행위→생김새 표(`k-*` 클래스)를 뺐다(24-37). 부품 CSS 에 `k-*` 가 하나도 없었다.
+  // 생김새는 씨앗과 자리가 정한다. 행위는 `data-act` 로만 남긴다.
   const flags = [entity.selected ? 'is-selected' : '', entity.important ? 'is-important' : '']
     .filter(Boolean)
     .join(' ');
   const rels = (expr.relations ?? []).map((r) => `${r.kind}:${r.from}>${r.to}`).join(' ');
   return (
-    `<section class="rw-group e k-${esc(kind)}${flags ? ` ${flags}` : ''}"` +
+    `<section class="rw-group e${flags ? ` ${flags}` : ''}"` +
     ` data-entity="${esc(entity.id)}" data-act="${esc(expr.act)}"` +
     (rels ? ` data-rel="${esc(rels)}"` : '') +
     `>` +

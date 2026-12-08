@@ -9,11 +9,13 @@ import type { Seeds } from './seeds.js';
 export interface Elements {
   version: string;
   acts: string[];
-  primitives: string[];
   perception: string[];
-  materials: string[];
   relations: string[];
   forbidden: string[];
+  /** 자리 — 조각이 묶음 안에서 맡은 구실. 생김새와 글자 층을 정한다(24-28). */
+  slots: string[];
+  /** 상태 — 데이터가 켠다. */
+  states: string[];
   /** 자료 생김새. **뒤로 갈수록 더 구체적이다** (씨앗 고르기의 동점 규칙). */
   data_shapes: string[];
 }
@@ -38,7 +40,7 @@ export interface Principles {
     gates: {
       act_kept: number;
       bind_path_kept: number;
-      primitive_kept: number;
+      slot_kept: number;
       tree_edge_kept: number;
     };
     max_inert_share: number;
@@ -78,33 +80,9 @@ export interface Personas {
 
 /** 구성안 -> HTML/CSS 번역 수치와 표 (SPEC 6). 렌더러만 읽는다. */
 /** 재질 하나의 축 (DECISIONS 21장 재질 라이브러리). 색조만으로는 질감이 안 생긴다. */
-export interface MaterialSpec {
-  hue: number;
-  sat: number;
-  rough: number;
-  alpha: number;
-  edge: number;
-  weight: number;
-  grain: 'none' | 'band' | 'wave' | 'speck' | 'line';
-}
-
 export interface RenderConfig {
   version: string;
-  box: {
-    base: number;
-    min: number;
-    max: number;
-    per_item: number;
-    size_gain: number;
-    wide: number;
-    tall: number;
-    squeeze: number;
-  };
-  layout: { gap: number; ring: number; probes: number; precision: number };
-  camera: { margin: number };
   viewports: Record<string, { w: number; h: number }>;
-  act: Record<string, { kind: string; title: string; columns: number }>;
-  default_act: { kind: string; title: string; columns: number };
   /** 자리 -> 세계 안 부품. **생김새는 자리가 정한다**(24-28). */
   slot: Record<string, { tag: string; cls: string; mod?: string }>;
   default_slot: { tag: string; cls: string; mod?: string };
@@ -121,31 +99,8 @@ export interface RenderConfig {
   /** 온도 -> 뜻이 있는 색 갈래. 문턱값은 설정에서 읽는다. */
   tone: { caution_above: number; quiet_below: number };
   shape: Record<string, string>;
-  anchor: Record<string, string>;
-  material: Record<string, MaterialSpec>;
-  default_material: MaterialSpec;
   bind: { max_repeat: number; max_label: number };
-  label: {
-    min_px: number;
-    max_px: number;
-    pad: number;
-    number_units: [string, number][];
-    decimals: number;
-    max_per_entity: number;
-  };
-  relation: {
-    order_axis: string;
-    compare_axis: string;
-    cause_line: number;
-    contain: string;
-  };
-  perception: {
-    warmth_shift: number;
-    density_gap: number;
-    opening_min: number;
-    motion_ms: number;
-    emphasis_ring: number;
-  };
+  label: { number_units: [string, number][]; decimals: number };
 }
 
 export interface Biomes {

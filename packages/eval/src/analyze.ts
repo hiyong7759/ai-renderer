@@ -46,7 +46,7 @@ export function analyze(path: string): void {
     // 평가 본체와 같은 정의를 쓴다. 각자 세면 두 수치가 비교되지 않는다.
     const paths = runs.map((r) => bindPathKeys(r.expression!));
     const pairs = runs.map((r) => bindKeys(r.expression!));
-    const prims = runs.map((r) => [...new Set(r.expression!.form.map((f) => f.primitive))].sort());
+    const prims = runs.map((r) => [...new Set(r.expression!.form.map((f) => f.slot))].sort());
 
     const op = overlap(paths);
     const oq = overlap(pairs);

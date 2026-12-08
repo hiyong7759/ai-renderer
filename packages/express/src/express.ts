@@ -47,51 +47,43 @@ function issueText(issues: ValidationIssue[]): string {
 }
 
 /**
- * 부모가 들고 있던 관계·동작을 자식이 떨어뜨렸는지 본다.
+ * **빠뜨린 관계·손 동작을 엔진이 물려준다**(24-37). 되돌리지 않는다.
  *
- * 형태는 그대로 이어받으면서 관계만 빠뜨리는 일이 잦다. 그러면 "무엇과 무엇이 어떤 사이인가"
- * 가 사라져 번역기가 흩어 놓을 수밖에 없다. 프롬프트로 달래는 대신 **엔진이 되돌린다**
- * (절대원칙 4). 자식 form 에 양쪽 id 가 다 있는 관계만 따진다 — 형태를 바꾸면서 없앤 관계는
- * 떨어뜨린 것이 아니라 바꾼 것이기 때문이다.
+ * 전에는 되돌려 다시 불렀다(`droppedIssues`). 그런데 CLAUDE.md 작업 방식이 바로 이것을 말한다 —
+ * "흔들림이 보이면 프롬프트를 더 조이기 전에 상속·엔진 쪽에서 흡수할 수 있는지 먼저 본다."
+ * 조각 id 가 그대로 남아 있으면 부모의 관계·동작을 옮겨 적는 것은 **규칙이지 판단이 아니다.**
+ * 모델을 다시 부를 까닭이 없다. 옮긴 것은 `repairs` 에 남긴다(원칙 3).
  */
-function droppedIssues(req: ExpressRequest, child: Expression): ValidationIssue[] {
-  if (req.parents.length === 0) return [];
+function carryOver(
+  req: ExpressRequest,
+  child: Expression,
+): { expression: Expression; notes: string[] } {
+  if (req.parents.length === 0) return { expression: child, notes: [] };
   const ids = new Set(child.form.map((f) => f.id));
-  const has = (k: string, a: string, b: string): boolean =>
-    (child.relations ?? []).some((r) => r.kind === k && r.from === a && r.to === b);
+  const rels = [...(child.relations ?? [])];
+  const acts = [...(child.interactions ?? [])];
+  const notes: string[] = [];
   for (const parent of req.parents) {
     const v = validateParentSpec(parent);
     if (!v) continue;
-    const owed = (v.relations ?? []).filter((r) => ids.has(r.from) && ids.has(r.to));
-    const missing = owed.filter((r) => !has(r.kind, r.from, r.to));
-    if (missing.length > 0) {
-      return [
-        {
-          code: 'dropped_relations',
-          message:
-            `부모가 들고 있던 관계를 빠뜨렸다: ` +
-            missing.map((r) => `${r.from}-${r.to}(${r.kind})`).join(', ') +
-            `. 형태를 그대로 이어받았으면 관계도 그대로 이어받는다.`,
-        },
-      ];
+    for (const r of v.relations ?? []) {
+      if (!ids.has(r.from) || !ids.has(r.to)) continue;
+      if (rels.some((x) => x.kind === r.kind && x.from === r.from && x.to === r.to)) continue;
+      rels.push(r);
+      notes.push(`관계 ${r.from}-${r.to}(${r.kind}) 를 부모에게서 물려줬다`);
     }
-    const owedActs = (v.interactions ?? []).filter((x) => ids.has(x.primitive_id));
-    const missingActs = owedActs.filter(
-      (x) => !(child.interactions ?? []).some((y) => y.primitive_id === x.primitive_id),
-    );
-    if (missingActs.length > 0) {
-      return [
-        {
-          code: 'dropped_interactions',
-          message:
-            `부모가 들고 있던 손 동작을 빠뜨렸다: ` +
-            missingActs.map((x) => `${x.primitive_id}(${x.gesture})`).join(', ') +
-            `. 쥘 자리가 그대로면 동작도 그대로 이어받는다.`,
-        },
-      ];
+    for (const x of v.interactions ?? []) {
+      if (!ids.has(x.primitive_id)) continue;
+      if (acts.some((y) => y.primitive_id === x.primitive_id)) continue;
+      acts.push(x);
+      notes.push(`손 동작 ${x.primitive_id}(${x.gesture}) 를 부모에게서 물려줬다`);
     }
   }
-  return [];
+  if (notes.length === 0) return { expression: child, notes };
+  return {
+    expression: { ...child, relations: rels, ...(acts.length > 0 ? { interactions: acts } : {}) },
+    notes,
+  };
 }
 
 /**
@@ -148,9 +140,9 @@ function emptyMustIssues(req: ExpressRequest, child: Expression): ValidationIssu
           message:
             `반드시 채워야 하는 자리에 **그려질 것이 없다**: ` +
             empty.map((f) => `${f.id}(${f.slot})`).join(', ') +
-            `. 경로를 적는 것만으로는 안 된다 — 길이는 폭에서 나오므로 ` +
-            `한도 없는 숫자 하나를 막대에 걸면 아무것도 그려지지 않는다. ` +
-            `되풀이되는 경로를 걸거나, 걸 것이 없으면 그 자리를 쓰지 않는 형태로 바꾼다.`,
+            `. 글 자리라면 그 자리에 text 결로 경로를 건다. ` +
+            `막대 자리(fill·track)라면 경로를 적는 것만으로는 안 된다 — 길이는 폭에서 나오므로 ` +
+            `되풀이되는 숫자를 건다. 걸 것이 없으면 그 자리를 쓰지 않는 형태로 바꾼다.`,
         },
       ];
     }
@@ -466,7 +458,6 @@ export async function express(
     const issues = v.ok
         ? [
             ...inertIssues(req, v.value),
-            ...droppedIssues(req, v.value),
             ...emptyMustIssues(req, v.value),
             ...flatCompareIssues(req, v.value),
             ...textLostIssues(v.value),
@@ -477,8 +468,10 @@ export async function express(
     if (v.ok && issues.length === 0) {
       // 엔진이 마지막으로 손본다. 모델을 다시 부르지 않는다 — 규칙이지 취향이 아니다.
       // **고친 사실은 반드시 남긴다**(원칙 3: 원인 없는 생성 경로를 만들지 않는다).
-      const fixed = repairMeter(v.value);
-      if (fixed.note !== null) attempts[attempts.length - 1]!.repairs = [fixed.note];
+      const carried = carryOver(req, v.value);
+      const fixed = repairMeter(carried.expression);
+      const repairs = [...carried.notes, ...(fixed.note === null ? [] : [fixed.note])];
+      if (repairs.length > 0) attempts[attempts.length - 1]!.repairs = repairs;
       return {
         ok: true,
         expression: fixed.expression,
@@ -486,7 +479,7 @@ export async function express(
         attempts,
         ...versions(cfg),
         fallback: null,
-        repairs: fixed.note === null ? [] : [fixed.note],
+        repairs,
       };
     }
   }
@@ -544,7 +537,7 @@ export interface FingerprintParts {
 
 /** bind 가 붙은 항목의 프리미티브 종류. 없는 id 를 가리키면 '?'. */
 function targetPrimitive(expr: Expression, primitiveId: string): string {
-  return expr.form.find((f) => f.id === primitiveId)?.primitive ?? '?';
+  return expr.form.find((f) => f.id === primitiveId)?.slot ?? '?';
 }
 
 /** 데이터 연결의 지문 조각. 중복을 걷어내고 정해진 순서로 둔다. */
@@ -563,7 +556,7 @@ export function fingerprintParts(expr: Expression): FingerprintParts {
   const children = (parent: string | undefined): unknown[] =>
     expr.form
       .filter((f) => f.parent === parent || (parent === undefined && f.parent === undefined))
-      .map((f) => ({ p: f.primitive, c: children(f.id) }))
+      .map((f) => ({ p: f.slot, c: children(f.id) }))
       .map((n) => canonical(n))
       .sort()
       .map((s) => JSON.parse(s) as unknown);
@@ -592,7 +585,7 @@ export function partFingerprints(expr: Expression): Record<string, string> {
     // 데이터 경로만 (붙는 자리와 결은 뺀다)
     bind_paths: h(bindPathKeys(expr)),
     // 쓰인 그리기 단위의 모둠 (중첩 구조는 뺀다). 같은 단위를 몇 개 썼는지도 센다.
-    primitive_bag: h([...expr.form.map((f) => f.primitive)].sort()),
+    slot_bag: h([...expr.form.map((f) => f.slot)].sort()),
     // 항목 수
     form_size: h(expr.form.length),
   };
