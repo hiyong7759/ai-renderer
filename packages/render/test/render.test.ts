@@ -315,7 +315,7 @@ describe('데이터를 결로 푸는 규칙', () => {
   it('숫자를 글자로 찍어도 크기 값은 같이 들고 있다 (둘 다여야 한다)', () => {
     const b = bound('text', 'items[].amount');
     expect(b?.[0]!.channel).toBe('text');
-    expect(b?.[0]!.labels).toEqual(['23만', '19.7만']);
+    expect(b?.[0]!.labels).toEqual(['amount 23만', 'amount 19.7만']); // 줄 이름이 없으면 자료 이름을 단다(24-39)
     expect(b?.[0]!.levels).toHaveLength(2);
   });
 

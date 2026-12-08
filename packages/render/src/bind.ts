@@ -155,10 +155,24 @@ export function resolveBinds(
       // 이름 자리(머리글·윗글·주글)에 선 숫자도 마찬가지다 — 되풀이되어도 "36" 은 이름이 아니다.
       const slot = expr.form.find((f) => f.id === b.primitive_id)?.slot ?? '';
       const allNum = values.every((v) => typeof v === 'number' && Number.isFinite(v));
+      // 되풀이되는 숫자인데 같은 되풀이 안에 **글 이름이 하나도 걸리지 않았으면** 이것도 이름을 단다.
+      // 자료에 글 이름이 아예 없는 목록(주별 평균)은 검사가 물을 곳이 없다 — 번역기가 맡는다.
+      const arr = b.path.includes('[]') ? b.path.slice(0, b.path.lastIndexOf('[]') + 2) : null;
+      const rowNamed =
+        arr !== null &&
+        expr.bind.some(
+          (x) =>
+            x !== b &&
+            x.channel === 'text' &&
+            x.path.startsWith(arr) &&
+            readPath(data, x.path).some((v) => typeof v === 'string'),
+        );
       const lone =
         labels.length > 0 &&
         allNum &&
-        ((labels.length === 1 && !b.path.includes('[]')) || NAME_SLOTS.has(slot));
+        ((labels.length === 1 && !b.path.includes('[]')) ||
+          NAME_SLOTS.has(slot) ||
+          (arr !== null && !rowNamed));
       const named = lone ? labels.map((l) => `${keyName(b.path)} ${l}`) : labels;
       bound =
         labels.length > 0

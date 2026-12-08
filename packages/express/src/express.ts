@@ -448,28 +448,38 @@ function repairMeter(child: Expression): { expression: Expression; note: string 
     .filter((f) => f.slot === 'note' && !child.bind.some((x) => x.primitive_id === f.id))
     .map((f) => f.id);
   const bind: Expression['bind'] = [];
+  const form = [...child.form];
   const moved: string[] = [];
+  let made: string | null = null;
   let fixedOne = false;
   for (const b of child.bind) {
-    const isValue = child.form.some((f) => f.id === b.primitive_id && f.slot === 'value');
+    const own = child.form.find((f) => f.id === b.primitive_id && f.slot === 'value');
     // **값 자리 하나만 막대에 맞춘다.** 전부 덮으면 같은 숫자가 여러 번 나온다.
-    if (!isValue || b.path === bar || fixedOne) {
+    if (!own || b.path === bar || fixedOne) {
       bind.push(b);
       continue;
     }
     fixedOne = true;
     moved.push(b.path);
     bind.push({ ...b, path: bar });
-    const spare = spares.shift();
-    if (spare) bind.push({ primitive_id: spare, path: b.path, channel: 'text' });
+    // 원래 걸려 있던 것은 **버리지 않는다** — 그 줄의 이름(날짜 등)일 수 있다(24-39).
+    // 빈 보조 글 자리가 없으면 값 자리 곁에 보조 글 자리를 하나 둔다.
+    let spare = spares.shift();
+    if (!spare) {
+      spare = `${own.id}_note`;
+      while (form.some((f) => f.id === spare)) spare += '_';
+      form.push({ id: spare, slot: 'note', ...(own.parent === undefined ? {} : { parent: own.parent }) });
+      made = spare;
+    }
+    bind.push({ primitive_id: spare, path: b.path, channel: 'text' });
   }
   return {
-    expression: { ...child, bind },
+    expression: { ...child, form, bind },
     note:
       moved.length === 0
         ? null
-        : `막대 옆 숫자를 ${moved.join(', ')} 에서 ${bar} 로 맞췄다` +
-          (spares.length < 1 && moved.length > 0 ? ' (옮길 보조 글 자리가 없어 그 값은 빠졌다)' : ''),
+        : `막대 옆 숫자를 ${moved.join(', ')} 에서 ${bar} 로 맞췄다. 원래 것은 보조 글로 옮겼다` +
+          (made ? ` (보조 글 자리 ${made} 를 새로 두었다)` : ''),
   };
 }
 
