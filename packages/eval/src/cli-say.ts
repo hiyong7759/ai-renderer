@@ -32,6 +32,7 @@ async function main(): Promise<void> {
     return s + ' '.repeat(Math.max(0, n - w));
   };
   console.log(`\n관문 4 — 말로 고치기 (${biome}/${view})\n`);
+  const yn = (v: boolean | null): string => (v === null ? '—' : v ? 'O' : 'X');
   for (const r of rows) {
     console.log(`  ${pad(r.id, 12)} "${r.words}"`);
     console.log(`  ${pad('', 12)}   읽음: ${r.read}`);
@@ -41,42 +42,49 @@ async function main(): Promise<void> {
       }`,
     );
     console.log(
-      `  ${pad('', 12)}   원문보존 ${r.kept_words ? 'O' : 'X'}  알아들음 ${
-        r.understood ? 'O' : 'X'
-      }  그개체만 ${r.only_target ? 'O' : 'X'}  요청지킴 ${r.ask_met ? 'O' : 'X'}${
-        r.undone === null ? '' : `  되돌아감 ${r.undone ? 'O' : 'X'}`
-      }${r.note ? `  (${r.note})` : ''}`,
+      `  ${pad('', 12)}   원문보존 ${yn(r.kept_words)}  알아들음 ${yn(r.understood)}  ` +
+        `고침 ${yn(r.applied)}  그개체만 ${yn(r.only_target)}  안밀림 ${yn(r.no_shove)}  ` +
+        `요청지킴 ${yn(r.ask_met)}${r.undone === null ? '' : `  되돌아감 ${yn(r.undone)}`}` +
+        `${r.note ? `  (${r.note})` : ''}`,
     );
   }
 
   const n = rows.length;
+  // **고친 것만 센다.** 아무것도 안 바꾸면 "그 개체만 바뀌었다" 가 저절로 참이 된다.
+  // 그래서 전에는 모델이 여덟 번 다 실패해도 8/8 통과가 나왔다 (24-32).
+  const did = rows.filter((r) => r.applied);
+  const want = rows.filter((r) => r.expect !== 'none').length;
+  const need = Math.ceil(want * 0.75);
+  const count = (f: (r: typeof rows[number]) => boolean | null): number =>
+    did.filter((r) => f(r) === true).length;
+
   const g = {
-    원문보존: rows.filter((r) => r.kept_words).length,
-    알아들음: rows.filter((r) => r.understood).length,
-    그개체만: rows.filter((r) => r.only_target).length,
-    요청지킴: rows.filter((r) => r.ask_met).length,
+    원문보존: { got: rows.filter((r) => r.kept_words).length, of: n, need: n },
+    알아들음: { got: rows.filter((r) => r.understood).length, of: n, need },
+    고침: { got: did.length, of: want, need },
+    그개체만: { got: count((r) => r.only_target), of: did.length, need: did.length },
+    안밀림: { got: count((r) => r.no_shove), of: did.length, need: did.length },
+    요청지킴: { got: count((r) => r.ask_met), of: did.length, need: did.length },
   };
   console.log('');
-  // 통과 기준: 원문 보존과 "그 개체만" 은 타협 없다(문턱). 알아듣기는 모델이라 흔들린다.
-  const hard = g.원문보존 === n && g.그개체만 === n && g.요청지킴 === n;
-  const soft = g.알아들음 >= Math.ceil(n * 0.75);
   for (const [k, v] of Object.entries(g)) {
-    const need = k === '알아들음' ? `기준 ${Math.ceil(n * 0.75)}/${n}` : `기준 ${n}/${n}`;
-    const ok = k === '알아들음' ? soft : v === n;
-    console.log(`${pad(k, 12)} ${v}/${n}  (${need})  ${ok ? '통과' : '미달'}`);
+    const ok = v.got >= v.need;
+    console.log(`${pad(k, 12)} ${v.got}/${v.of}  (기준 ${v.need})  ${ok ? '통과' : '미달'}`);
   }
-  console.log(`결과: ${hard && soft ? '관문 4 통과' : '관문 4 미달'}`);
+  // 고친 것이 기준에 못 미치면 나머지가 다 O 여도 통과가 아니다.
+  const pass = Object.values(g).every((v) => v.got >= v.need) && did.length >= need;
+  console.log(`결과: ${pass ? '관문 4 통과' : '관문 4 미달'}`);
 
   const out = join(cfg.root, 'out', 'say');
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, `${biome}-${view}.html`), html);
   writeFileSync(
     join(cfg.root, 'out', 'eval', 'latest-say.json'),
-    JSON.stringify({ version: 'say-0.1', rows, gates: g, pass: hard && soft }, null, 2),
+    JSON.stringify({ version: 'say-0.2', rows, gates: g, pass }, null, 2),
   );
   console.log(`기록: ${join(cfg.root, 'out', 'eval', 'latest-say.json')}`);
   console.log(`화면: ${join(out, `${biome}-${view}.html`)}`);
-  if (!(hard && soft)) process.exitCode = 1;
+  if (!pass) process.exitCode = 1;
 }
 
 void main();

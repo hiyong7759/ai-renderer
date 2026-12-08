@@ -79,12 +79,7 @@ export async function runPreview(file: string, outDir: string, viewName: string)
         margin: r.camera.margin,
         precision: r.layout.precision,
       });
-      const html = documentHtml(
-        entities,
-        { placed: laid.placed, camera },
-        { viewport, camera },
-        ctx,
-      );
+      const html = documentHtml(entities, { viewport, camera }, ctx);
 
       const page = await browser.newPage({
         viewport: { width: viewport.w, height: viewport.h },

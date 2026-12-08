@@ -96,8 +96,12 @@ function itemVars(item: FormItem, mine: readonly Bound[] | undefined, i: number,
   const out: string[] = [];
   const shapeToken = item.shape ? cfg.shape[item.shape] : undefined;
   if (shapeToken) out.push(`--radius:${shapeToken.endsWith('px') ? shapeToken : `var(--${shapeToken})`}`);
-  const fill = levelAt(mine, 'size', i) ?? levelAt(mine, 'density', i) ?? levelAt(mine, 'opening', i);
-  if (fill !== null) out.push(`--fill:${n3(fill)}`);
+  // 채움은 **길과 채움 자리에만** 싣는다. `--fill` 은 물려받는 성질이라
+  // 묶음에 실으면 그 안의 막대가 제 값도 없이 엉뚱하게 찬다(24-32).
+  if (item.slot === 'track' || item.slot === 'fill') {
+    const fill = levelAt(mine, 'size', i) ?? levelAt(mine, 'density', i) ?? levelAt(mine, 'opening', i);
+    if (fill !== null) out.push(`--fill:${n3(fill)}`);
+  }
   return out.join(';');
 }
 
@@ -197,7 +201,7 @@ function renderLines(
   // 같은 자로 견주려면 세로로 쌓아야 한다. 한 줄에 몰면 견줌이 아니다(디자인 시스템 Compare).
   const ids = new Set(leaves.map((f) => f.id));
   const vs = (expr.relations ?? []).some(
-    (r) => r.kind === 'compare' && r.from !== r.to && ids.has(r.from) && ids.has(r.to),
+    (r) => r.kind === 'compare' && ids.has(r.from) && ids.has(r.to),
   );
   if (vs && times === 1) {
     const each = leaves
@@ -212,6 +216,12 @@ function renderLines(
     const body: string[] = [];
     const back: string[] = [];
     let grab = false;
+    // 상태는 **데이터가 정한다**(원칙 4). 줄 하나를 훑으며 두 가지를 본다.
+    //   bad  어느 자리든 온도가 주의 문턱을 넘었다
+    //   on   지금여기가 이 줄에 섰다
+    // (못씀·끌림은 손이 닿는 동안의 상태라 1막에는 켤 자리가 없다. 2막에서 켠다. 24-32)
+    let bad = false;
+    let on = false;
     for (const f of leaves) {
       const n = own(f);
       const paired = parentTimes > 1 && n === parentTimes;
@@ -223,19 +233,25 @@ function renderLines(
       if (!html) continue;
       if (f.slot === 'grip' || (expr.interactions ?? []).some((x) => x.primitive_id === f.id))
         grab = true;
+      if (toneOf(bounds.get(f.id), i, cfg) === ' caution') bad = true;
+      if (f.slot === 'here' && html !== '') on = true;
       if (FRONT.has(f.slot)) front.push(html);
       else if (cfg.stacked.includes(f.slot)) body.push(html);
       else back.push(html);
     }
     if (front.length + body.length + back.length === 0) continue;
     const lineMod = cfg.line_class[String(Math.min(body.length, 3))] ?? '';
-    const cls = ['rw-line', lineMod, grab ? 'rw-touch' : ''].filter(Boolean).join(' ');
+    const cls = ['rw-line', lineMod, on ? 'on' : '', bad ? 'bad' : '', grab ? 'rw-touch' : '']
+      .filter(Boolean)
+      .join(' ');
     const mid = body.length > 0 ? `<span class="rw-body">${body.join('')}</span>` : '';
     lines.push(`<div class="${cls}">${front.join('')}${mid}${back.join('')}</div>`);
   }
   if (lines.length === 0) return '';
   if (lines.length === 1) return lines[0]!;
-  return `<div class="${cfg.axis['order']}">${lines.join('')}</div>`;
+  // 줄이 여럿일 때 무엇으로 묶는지도 **관계가 정한다**. 견주는 사이면 견줌으로 묶는다
+  // (줄 사이에 선을 두지 않는다 — 선이 비교를 끊는다. 디자인 시스템 Compare).
+  return `<div class="${vs ? cfg.axis['compare'] : cfg.axis['order']}">${lines.join('')}</div>`;
 }
 
 /** 이 길에 정말로 양이 걸려 있나. 없으면 끝을 모르는 기다림이다. */
@@ -301,16 +317,30 @@ function renderLeaf(
   switch (item.slot) {
     case 'track': {
       // 막대: 길 + 그 안에 찬 만큼. 숫자는 옆의 value 자리가 맡는다.
-      // 걸린 것이 없으면 **끝을 모르는 기다림**이다. 가짜 진행률을 꾸며내지 않는다.
-      const inner = fillHtml(expr, item.id, cfg, bounds, i);
-      const wait = inner.includes('--fill:0"') && !hasLevel(expr, item.id, bounds, i) ? ' waiting' : '';
-      return `<span class="rw-meter${tone}${wait}"${id}${sty}${gesture}>${inner}</span>`;
+      if (hasLevel(expr, item.id, bounds, i)) {
+        return `<span class="rw-meter${tone}"${id}${sty}${gesture}>${fillHtml(
+          expr,
+          item.id,
+          cfg,
+          bounds,
+          i,
+        )}</span>`;
+      }
+      // 찰 것이 없다. 두 갈래뿐이다.
+      // - 기다림이면 **끝을 모르는 기다림**으로 그린다 (길 위를 오간다)
+      // - 그 밖에는 **아예 그리지 않는다.** 한도를 모르는 양에 막대를 두면
+      //   사람이 없는 눈금을 읽는다 (원칙 13 문턱). 숫자는 옆의 value 가 말한다.
+      if (expr.act === 'wait') {
+        return `<span class="rw-meter${tone} waiting"${id}${sty}${gesture}><i style="--fill:0"></i></span>`;
+      }
+      return '';
     }
-    case 'fill':
-      // 길 없이 홀로 놓인 채움은 자기 길을 만든다.
-      return `<span class="rw-meter${tone}"${id}${sty}><i style="--fill:${n3(
-        levelAt(mine, 'size', i) ?? levelAt(mine, 'density', i) ?? 0,
-      )}"></i></span>`;
+    case 'fill': {
+      // 길 없이 홀로 놓인 채움은 자기 길을 만든다. 찰 것이 없으면 그리지 않는다.
+      const lvl = levelAt(mine, 'size', i) ?? levelAt(mine, 'density', i);
+      if (lvl === null) return '';
+      return `<span class="rw-meter${tone}"${id}${sty}><i style="--fill:${n3(lvl)}"></i></span>`;
+    }
     case 'here': {
       // 지금 여기는 글이 없다. 걸린 것이 없으면 두지 않는다.
       // 그리고 **개체 하나에 하나뿐**이다 (디자인 시스템 Slots).
@@ -464,9 +494,16 @@ export function baseCss(cfg: RenderConfig, design?: Design): string {
 }
 
 /** 한 판 전체를 문자열로. 위에서 아래로 흐르는 보통 화면이다. */
+/**
+ * 한 판. 위에서 아래로 흐른다.
+ *
+ * **좌표를 받지 않는다**(24-32). 번역기를 보통 UI 로 다시 쓴 뒤(24-23) 자리잡기는
+ * 줄 짝짓기·줄 높이·한 줄에 넷까지로 바뀌었고 그건 전부 `html.ts` 안에서 일어난다.
+ * `core/layout.ts` 의 좌표 계산은 이 화면에 쓰이지 않는다. 받아만 놓고 안 쓰면
+ * 쓰는 줄 알고 그것을 재는 관문이 생긴다 — 실제로 그랬다.
+ */
 export function documentHtml(
   entities: readonly RenderEntity[],
-  _layout: RenderLayout | undefined,
   view: View,
   ctx: RenderContext,
 ): string {

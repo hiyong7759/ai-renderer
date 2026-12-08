@@ -5,6 +5,9 @@ import { baseCss, documentHtml, entityHtml, measure, measureAll, resolveBinds } 
 const cfg = loadConfig();
 const r = cfg.render;
 
+/** 폭이 있는 자료. 한도가 없으면 막대를 그리지 않는 것이 맞는 동작이다(24-32). */
+const DATA = { items: [{ amount: 1 }, { amount: 5 }, { amount: 9 }], t: '글' };
+
 function expr(extra: Partial<Expression> = {}): Expression {
   return {
     act: 'gauge',
@@ -74,7 +77,7 @@ describe('HTML 번역', () => {
   });
 
   it('포함 관계가 요소 중첩으로 옮겨진다', () => {
-    const html = entityHtml({ id: 'e1', expression: expr() }, pos, { cfg: r });
+    const html = entityHtml({ id: 'e1', data: DATA, expression: expr() }, pos, { cfg: r });
     const area = html.indexOf('data-id="area"');
     const lump = html.indexOf('data-id="lump"');
     expect(area).toBeGreaterThan(-1);
@@ -84,7 +87,14 @@ describe('HTML 번역', () => {
   // 생김새를 정하는 것은 그리기 단위가 아니라 **자리**다 (DECISIONS 24-28).
   it('자리가 번역표의 부품을 정한다', () => {
     const html = entityHtml(
-      { id: 'e1', expression: expr({ form: [{ id: 'g', primitive: 'mark', slot: 'track' }] }) },
+      {
+        id: 'e1',
+        data: DATA,
+        expression: expr({
+          form: [{ id: 'g', primitive: 'mark', slot: 'track' }],
+          bind: [{ primitive_id: 'g', path: 'items[].amount', channel: 'size' }],
+        }),
+      },
       pos,
       { cfg: r },
     );
@@ -92,26 +102,34 @@ describe('HTML 번역', () => {
   });
 
   // 24-28: 가짜 진행률을 꾸며내지 않는다. 걸린 양이 없으면 끝을 모르는 기다림이다.
-  it('양이 걸리지 않은 길은 끝 모르는 기다림이 된다', () => {
-    const bare = entityHtml(
-      { id: 'e1', expression: expr({ form: [{ id: 'g', primitive: 'mark', slot: 'track' }], bind: [] }) },
-      pos,
-      { cfg: r },
-    );
-    const filled = entityHtml(
+  // 24-32: 찰 것이 없는 길은 둘 중 하나다 — 기다림이면 길 위를 오가고, 그 밖에는 안 그린다.
+  // 한도를 모르는 양에 막대를 두면 사람이 없는 눈금을 읽는다 (원칙 13 문턱).
+  it('양이 걸리지 않은 길은, 기다림이면 끝 모르는 기다림이 되고 그 밖에는 그려지지 않는다', () => {
+    const one = (act: string) =>
+      entityHtml(
+        { id: 'e1', expression: expr({ act, form: [{ id: 'g', primitive: 'mark', slot: 'track' }], bind: [] }) },
+        pos,
+        { cfg: r },
+      );
+    expect(one('wait')).toContain('waiting');
+    expect(one('gauge')).not.toContain('rw-meter');
+  });
+
+  it('한도를 모르는 숫자 하나에는 막대를 두지 않는다 (절반 찬 막대 금지)', () => {
+    const html = entityHtml(
       {
         id: 'e1',
-        data: { n: 7, cap: 10 },
+        data: { 쓴_돈: 2600000 },
         expression: expr({
           form: [{ id: 'g', primitive: 'mark', slot: 'track' }],
-          bind: [{ primitive_id: 'g', path: 'n', channel: 'size' }],
+          bind: [{ primitive_id: 'g', path: '쓴_돈', channel: 'size' }],
         }),
       },
       pos,
       { cfg: r },
     );
-    expect(bare).toContain('waiting');
-    expect(filled).not.toContain('waiting');
+    expect(html).not.toContain('--fill:0.5');
+    expect(html).not.toContain('rw-meter');
   });
 
   it('같은 글자라도 자리에 따라 다르게 생긴다', () => {
@@ -151,7 +169,14 @@ describe('HTML 번역', () => {
 
   it('값에 따옴표나 꺾쇠가 있어도 HTML 이 깨지지 않는다', () => {
     const html = entityHtml(
-      { id: 'e"1', expression: expr({ form: [{ id: '<a>', primitive: 'mark', slot: 'track' }] }) },
+      {
+        id: 'e"1',
+        data: DATA,
+        expression: expr({
+          form: [{ id: '<a>', primitive: 'glyph', slot: 'name' }],
+          bind: [{ primitive_id: '<a>', path: 't', channel: 'text' }],
+        }),
+      },
       pos,
       { cfg: r },
     );
@@ -169,8 +194,8 @@ describe('HTML 번역', () => {
       camera: { x: 100, y: 0, scale: 1 },
     };
     const view = { viewport: r.viewports['phone']!, camera: layout.camera };
-    const a = documentHtml(entities, layout, view, { cfg: r });
-    const b = documentHtml([...entities].reverse(), layout, view, { cfg: r });
+    const a = documentHtml(entities, view, { cfg: r });
+    const b = documentHtml([...entities].reverse(), view, { cfg: r });
     expect(b).toBe(a);
     expect(a).toContain('<!doctype html>');
   });
@@ -184,17 +209,21 @@ describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22
   it('차례 관계가 줄 안의 앞뒤를 정한다', () => {
     const base = {
       form: [
-        { id: 'a', primitive: 'mark', slot: 'track' },
-        { id: 'b', primitive: 'mark', slot: 'track' },
+        { id: 'a', primitive: 'glyph', slot: 'name' },
+        { id: 'b', primitive: 'glyph', slot: 'note' },
+      ],
+      bind: [
+        { primitive_id: 'a', path: 't', channel: 'text' },
+        { primitive_id: 'b', path: 't', channel: 'text' },
       ],
     };
     const ab = entityHtml(
-      { id: 'e', expression: E({ ...base, relations: [{ from: 'a', to: 'b', kind: 'order' }] }) },
+      { id: 'e', data: DATA, expression: E({ ...base, relations: [{ from: 'a', to: 'b', kind: 'order' }] }) },
       pos,
       { cfg: r },
     );
     const ba = entityHtml(
-      { id: 'e', expression: E({ ...base, relations: [{ from: 'b', to: 'a', kind: 'order' }] }) },
+      { id: 'e', data: DATA, expression: E({ ...base, relations: [{ from: 'b', to: 'a', kind: 'order' }] }) },
       pos,
       { cfg: r },
     );
@@ -207,10 +236,15 @@ describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22
     const compare = entityHtml(
       {
         id: 'e',
+        data: DATA,
         expression: E({
           form: [
             { id: 'a', primitive: 'mark', slot: 'track' },
             { id: 'b', primitive: 'mark', slot: 'track' },
+          ],
+          bind: [
+            { primitive_id: 'a', path: 'items[].amount', channel: 'size' },
+            { primitive_id: 'b', path: 'items[].amount', channel: 'size' },
           ],
           relations: [{ from: 'a', to: 'b', kind: 'compare' }],
         }),
@@ -404,5 +438,62 @@ describe('자리 — 기성 해법에서 가져온 것 (DECISIONS 24-28)', () =>
       );
     expect(one()).not.toContain('rw-sign');
     expect(one(0.95)).toContain('rw-sign');
+  });
+});
+
+describe('상태 — 데이터가 켠다 (DECISIONS 24-32)', () => {
+  const r3 = cfg.render;
+  const pos3 = { x: 0, y: 0, w: 390, h: 400 };
+  const one = (warmth: number) =>
+    entityHtml(
+      {
+        id: 'e',
+        data: { 이름: '서버', 상태: warmth },
+        expression: {
+          act: 'warn',
+          form: [
+            { id: 'n', primitive: 'glyph', slot: 'name' },
+            { id: 's', primitive: 'mark', slot: 'sign' },
+          ],
+          perception: {},
+          bind: [
+            { primitive_id: 'n', path: '이름', channel: 'text' },
+            { primitive_id: 's', path: '상태', channel: 'warmth' },
+          ],
+          relations: [],
+          genes_used: [],
+        },
+      },
+      pos3,
+      { cfg: r3 },
+    );
+
+  it('온도가 주의 문턱을 넘으면 그 줄이 오류 상태가 된다', () => {
+    // 값 하나뿐이라 폭이 없다 -> levelsOf 가 빈 배열을 준다. 그래서 두 값으로 잰다.
+    const hot = entityHtml(
+      {
+        id: 'e',
+        data: { 목록: [{ 이름: '가', 상태: 0 }, { 이름: '나', 상태: 1 }] },
+        expression: {
+          act: 'warn',
+          form: [
+            { id: 'n', primitive: 'glyph', slot: 'name' },
+            { id: 's', primitive: 'mark', slot: 'sign' },
+          ],
+          perception: {},
+          bind: [
+            { primitive_id: 'n', path: '목록[].이름', channel: 'text' },
+            { primitive_id: 's', path: '목록[].상태', channel: 'warmth' },
+          ],
+          relations: [],
+          genes_used: [],
+        },
+      },
+      pos3,
+      { cfg: r3 },
+    );
+    // 두 줄 중 뜨거운 줄만 오류다
+    expect((hot.match(/rw-line[^"]*\bbad\b/g) ?? []).length).toBe(1);
+    expect(one(0)).not.toContain('bad');
   });
 });

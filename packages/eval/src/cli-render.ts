@@ -20,7 +20,8 @@ async function main() {
   console.log(`작은 손잡이     ${g.tap_too_small.got}건  (기준 0, 손가락이 닿는 크기 아래)  ${mark(g.tap_too_small.got === 0)}`);
   console.log(`가로 넘침       ${g.side_overflow.got}건  (기준 0, 세로 스크롤은 정상)  ${mark(g.side_overflow.got === 0)}`);
   console.log(`글자 잘림       ${g.text_clipped.got}건  (기준 0, 끝까지 읽혀야 한다)  ${mark(g.text_clipped.got === 0)}`);
-  console.log(`좌표 재현       ${g.coords_stable.got ? '같음' : '다름'}  ${mark(g.coords_stable.got)}`);
+  // 좌표 재현은 **화면에 안 가는 숫자**를 재고 있었다. 번역기를 보통 UI 로 다시 쓴 뒤
+  // (24-23) 자리잡기는 세로 흐름이라 좌표를 쓰지 않는다. 재는 척하는 줄을 지운다(24-32).
   console.log(`HTML 재현       ${g.html_stable.got ? '같음' : '다름'}  ${mark(g.html_stable.got)}`);
   console.log(`전부 그려짐     ${g.all_drawn.got ? '예' : '아니오'}  ${mark(g.all_drawn.got)}`);
   console.log(`보는 창 종류    ${g.viewports.got}종  (기준 2종)  ${mark(g.viewports.got >= 2)}`);

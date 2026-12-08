@@ -48,9 +48,12 @@ export async function listen(
         ? req.selected
         : null;
   const checked = checkAsks(heard.asks, req.binds);
+  // 해석은 **한 줄**이어야 한다. 길면 자른다 — 버리지 않는다.
+  const cap = cfg.principles.say.read_max;
+  const read = heard.read.length > cap ? `${heard.read.slice(0, cap - 1)}…` : heard.read;
   return {
     ok: true,
-    said: { words: req.words, read: heard.read, target, asks: checked.asks, at: now },
+    said: { words: req.words, read, target, asks: checked.asks, at: now },
     dropped: checked.dropped,
     error: null,
   };

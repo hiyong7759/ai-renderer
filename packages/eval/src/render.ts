@@ -204,8 +204,8 @@ export async function runRender(args: RenderArgs) {
         precision: r.layout.precision,
       });
       const view = { viewport, camera };
-      const html = documentHtml(entities, { placed: laid.placed, camera }, view, ctx);
-      if (documentHtml(entities, { placed: laid.placed, camera }, view, ctx) !== html) {
+      const html = documentHtml(entities, view, ctx);
+      if (documentHtml(entities, view, ctx) !== html) {
         htmlStable = false;
       }
 

@@ -58,7 +58,11 @@ export function levelsOf(values: unknown[], node: { min?: number; max?: number }
   const lo = node?.min ?? Math.min(...nums);
   const hi = node?.max ?? Math.max(...nums);
   const span = hi - lo;
-  if (!Number.isFinite(span) || span <= 0) return nums.map(() => 0.5);
+  // **한도가 없으면 길이가 없다.** 폭이 0이면 그 숫자가 "얼마나" 인지 알 길이 없는데
+  // 전에는 0.5 를 돌려주었다. 그러면 막대가 정확히 절반 차서 사람은 "반쯤 썼다" 로
+  // 읽는다. 아무 뜻 없는 눈금은 틀린 눈금보다 나쁘지 않다 — 똑같이 나쁘다.
+  // (원칙 13 문턱: 정확한 값 읽기는 타협 없다. 24-32)
+  if (!Number.isFinite(span) || span <= 0) return [];
   return nums.map((v) => clamp01((v - lo) / span));
 }
 

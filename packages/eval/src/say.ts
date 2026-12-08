@@ -1,12 +1,26 @@
 /**
  * 관문 4 — 말로 고치기 (DECISIONS 12장 4번: "선택 + 말하기로 해당 개체만 바뀌는가").
  *
- * 재는 것은 다섯이다.
+ * **[2026-12-08 자를 고쳤다 — 24-32]** 처음 자는 느슨했다. 독립 검증 세션이 찾아낸 것:
+ * 열쇠를 못 읽어 **모델 호출이 여덟 번 다 실패한 상태에서도 8/8 통과**가 나왔다.
+ * 아무것도 안 바뀌면 "그 개체만 바뀌었다" 가 저절로 참이 되기 때문이다.
+ * 세 군데를 고쳤다.
+ *   ① **적용된 것만 센다.** 못 알아들어 아무것도 안 한 건은 분모에서 뺀다.
+ *      그리고 **적용 건수가 기준에 못 미치면 통과가 아니다** — 다 실패하면 미달이다.
+ *   ② **개체 하나씩이 아니라 화면 전체**를 견준다. 말하기 전후의 문서 HTML 에서
+ *      대상 개체의 구간만 도려내고, **남은 글자가 하나라도 다르면 미달**이다.
+ *      개체를 따로 그려 견주면 공유 상태가 새는 것을 못 잡는다.
+ *   ③ **옆이 밀리는지도 잰다.** 진짜 브라우저에 띄워 대상 아닌 묶음들의 네모를 잰다.
+ *      대상 **위쪽**은 꼼짝해선 안 되고, **아래쪽**은 크기가 같은 채로 **같은 만큼만**
+ *      내려가야 한다. 한 묶음이 길어져 옆이 깨지는 것은 이것으로만 잡힌다.
+ *
+ * 재는 것 여섯.
  *   1. **원문 보존**  사람이 한 말이 글자 그대로 남아 있나 (원칙 8)
  *   2. **알아들음**   알아들어야 할 말을 알아들었나 / 못 알아들을 말에 지어내지 않았나
- *   3. **그 개체만**  말한 개체 말고 다른 개체의 HTML 이 **글자 그대로** 같나  ← 관문 4의 핵심
- *   4. **요청 지킴**  보여달라고 한 것이 걸렸나, 빼달라고 한 것이 빠졌나
- *   5. **되돌아감**   되돌리면 직전 화면과 글자 그대로 같나
+ *   3. **그 개체만**  화면 전체에서 대상 구간을 뺀 나머지가 글자 그대로 같나  ← 핵심
+ *   4. **안 밀림**    대상 아닌 묶음의 네모가 제자리인가 (브라우저 실측)
+ *   5. **요청 지킴**  보여달라고 한 것이 걸렸나, 빼달라고 한 것이 빠졌나
+ *   6. **되돌아감**   되돌리면 그 개체가 직전 모습으로 돌아가나
  */
 import { loadConfig, seedFormSpec, seedsFor, type Expression, type Seed } from '@genesis/core';
 import { bindPaths, describe as describeShape, express, type ModelCaller } from '@genesis/express';
@@ -18,7 +32,8 @@ import {
   Past,
   type Said,
 } from '@genesis/listen';
-import { entityHtml, documentHtml, type RenderEntity } from '@genesis/render';
+import { documentHtml, type RenderEntity } from '@genesis/render';
+import { boxes, sameExceptShift } from './boxes.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -32,14 +47,19 @@ export interface SayCase {
 export interface SayRow {
   id: string;
   words: string;
+  /** 알아들어야 할 갈래. `none` 이면 "못 알아듣는 것이 맞다" 는 뜻이다. */
+  expect: string;
   read: string;
   target: string | null;
   asks: string[];
   dropped: string[];
   kept_words: boolean;
   understood: boolean;
-  only_target: boolean;
-  ask_met: boolean;
+  /** 정말로 무언가를 바꿨나. 안 바꿨으면 아래 셋은 셀 것이 없다. */
+  applied: boolean;
+  only_target: boolean | null;
+  no_shove: boolean | null;
+  ask_met: boolean | null;
   undone: boolean | null;
   note: string;
 }
@@ -126,8 +146,25 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
     seedOf.set(sec.id, seed.id);
   }
 
-  const snap = (es: RenderEntity[]): Map<string, string> =>
-    new Map(es.map((e) => [e.id, entityHtml(e, pos, rctx)]));
+  const page = (es: RenderEntity[]): string =>
+    documentHtml(es, { viewport, camera: { x: 0, y: 0, scale: 1 } }, rctx);
+
+  /**
+   * 화면 전체에서 **대상 개체의 구간만 도려낸** 나머지.
+   * 개체를 따로 그려 견주면 공유 상태가 새는 것을 못 잡는다(24-32).
+   */
+  const rest = (html: string, target: string): string => {
+    const mark = `data-entity="${target}"`;
+    const at = html.indexOf(mark);
+    if (at < 0) return html;
+    const open = html.lastIndexOf('<section', at);
+    // 개체 묶음은 최상위라 다음 개체가 시작하는 곳까지가 그 구간이다.
+    const nextAt = html.indexOf('data-entity="', at + mark.length);
+    const close = nextAt < 0 ? html.lastIndexOf('</div></body>') : html.lastIndexOf('<section', nextAt);
+    return html.slice(0, open) + html.slice(close);
+  };
+
+  const shots = await boxes.open();
 
   const rows: SayRow[] = [];
   // 걸음은 **개체마다** 쌓는다. 판 전체를 되감으면 말하지 않은 개체까지 돌아간다.
@@ -136,7 +173,8 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
   let now = entities;
 
   for (const c of cases) {
-    const before = snap(now);
+    const beforeHtml = page(now);
+    const beforeBoxes = await shots.measure(beforeHtml);
     const binds = bindPaths(describeShape(all[plan.sections.find((s) => s.id === c.target)?.source ?? ''], shapeOpts));
     const heard = await listen(
       cfg,
@@ -152,8 +190,10 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
     const said: Said | null = heard.said;
     const asks = said?.asks ?? [];
     const understood = c.expect === 'none' ? asks.length === 0 : asks.some((a) => a.kind === c.expect);
-    let onlyTarget = true;
-    let askMet = true;
+    let applied0 = false;
+    let onlyTarget: boolean | null = null;
+    let noShove: boolean | null = null;
+    let askMet: boolean | null = null;
     let undone: boolean | null = null;
     let note = heard.error ?? '';
 
@@ -161,6 +201,8 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
       const idx = now.findIndex((e) => e.id === said.target);
       if (idx >= 0) {
         const applied = applyAsks(cfg, now[idx]!.expression, asks);
+        applied0 = true;
+        askMet = true;
         let next = now.map((e) => ({ ...e }));
         if (applied.undo) {
           const back = past.back(said.target);
@@ -187,12 +229,11 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
             }
           }
         }
-        const after = snap(next);
-        // **관문 4의 핵심**: 말한 개체 말고는 글자 하나 달라지면 안 된다.
-        for (const [id, html] of after) {
-          if (id === said.target) continue;
-          if (before.get(id) !== html) onlyTarget = false;
-        }
+        const afterHtml = page(next);
+        // **관문 4의 핵심**: 화면 전체에서 대상 구간을 뺀 나머지가 글자 그대로 같아야 한다.
+        onlyTarget = rest(beforeHtml, said.target) === rest(afterHtml, said.target);
+        // 그리고 **옆이 밀려서도 안 된다.** 진짜 브라우저에 띄워 네모를 잰다.
+        noShove = sameExceptShift(beforeBoxes, await shots.measure(afterHtml), said.target);
         if (!applied.undo) past.push(said.target, next[idx]!.expression);
         now = next;
       }
@@ -201,19 +242,22 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
     rows.push({
       id: c.id,
       words: c.words,
+      expect: c.expect,
       read: said?.read ?? '',
       target: said?.target ?? null,
       asks: asks.map((a) => a.kind + (a.path ? `:${a.path}` : a.dir ? `:${a.dir}` : '')),
       dropped: heard.dropped.map((d) => `${d.ask.kind}(${d.why})`),
       kept_words: said?.words === c.words,
       understood,
+      applied: applied0,
       only_target: onlyTarget,
+      no_shove: noShove,
       ask_met: askMet,
       undone,
       note,
     });
   }
 
-  const html = documentHtml(now, undefined, { viewport, camera: { x: 0, y: 0, scale: 1 } }, rctx);
-  return { rows, html, biome };
+  await shots.close();
+  return { rows, html: page(now), biome };
 }

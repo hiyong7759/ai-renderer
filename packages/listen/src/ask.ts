@@ -27,7 +27,9 @@ export const askSchema = z
 
 export const heardSchema = z
   .object({
-    read: z.string().max(80),
+    // 길이로 떨어뜨리지 않는다. 길면 **엔진이 자른다**(24-32).
+    // 해석 한 줄이 길다고 답 전체를 버리면 **사람이 한 말까지 같이 잃는다**.
+    read: z.string(),
     target: z.string().optional(),
     asks: z.array(askSchema).max(4),
   })
