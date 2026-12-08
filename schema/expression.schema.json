@@ -75,34 +75,6 @@
             "type": "string",
             "description": "elements.yaml materials 중 하나 또는 제안 재질"
           },
-          "input": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "kind",
-              "bind"
-            ],
-            "properties": {
-              "kind": {
-                "enum": [
-                  "number",
-                  "text",
-                  "date",
-                  "choice"
-                ],
-                "description": "받는 값의 갈래."
-              },
-              "bind": {
-                "type": "string",
-                "description": "값이 들어갈 데이터 경로. 주어진 binds 에 있는 글자를 그대로 옮겨 적는다."
-              },
-              "options_path": {
-                "type": "string",
-                "description": "고를 거리가 담긴 데이터 경로. 주어진 binds 에 있는 글자를 그대로 옮겨 적는다. 짧은 이름을 지어내지 않는다."
-              }
-            },
-            "description": "사람이 값을 넣는 자리일 때만 쓴다."
-          },
           "perception": {
             "$ref": "#/$defs/perception",
             "description": "이 항목 하나에만 걸리는 지각 값. 아래 이름만 쓴다."

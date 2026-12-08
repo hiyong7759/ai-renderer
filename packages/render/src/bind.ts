@@ -60,17 +60,47 @@ export function levelsOf(values: unknown[], node: { min?: number; max?: number }
   return nums.map((v) => clamp01((v - lo) / span));
 }
 
+/** 숫자를 읽기 좋게 줄여 쓴다. 649800000 -> "6.5억". 단위는 설정에서 읽는다. */
+export function formatNumber(v: number, units: [string, number][], decimals: number): string {
+  const neg = v < 0;
+  const a = Math.abs(v);
+  for (const [suffix, step] of units) {
+    if (a >= step) {
+      const q = a / step;
+      // 정수로 떨어지면 소수점을 붙이지 않는다.
+      const body = Number.isInteger(q) ? String(q) : q.toFixed(decimals).replace(/\.0+$/, '');
+      return `${neg ? '-' : ''}${body}${suffix}`;
+    }
+  }
+  const body = Number.isInteger(a) ? String(a) : a.toFixed(decimals).replace(/\.0+$/, '');
+  return `${neg ? '-' : ''}${body}`;
+}
+
 /**
  * 글자로 보여줄 값. 길면 자른다.
  *
- * 숫자와 참·거짓은 글자로 찍지 않는다. 이상향 5번이 "양과 변화는 숫자를 읽지 않아도
- * 가늠된다" 이므로 6498000 이나 false 를 그대로 내보이는 것은 그 반대다.
- * 양은 크기·빽빽함 같은 결로 드러내야 한다.
+ * DECISIONS 21장: "글자·숫자는 지도의 지명처럼 또렷한 글자 층으로 별도 유지
+ * (정확한 값 읽기 보장)". 그러므로 **숫자도 글자로 찍는다.**
+ * 이상향 5번("숫자를 읽지 않아도 가늠된다")은 숫자를 지우라는 뜻이 아니라
+ * 숫자 없이도 가늠되게 하라는 뜻이다. 둘 다여야 한다. (24-11 되돌림)
+ *
+ * 참·거짓만은 글자로 찍지 않는다. true/false 자체는 사람에게 뜻이 없고,
+ * 21장이 말한 "글자·숫자" 에 들지 않는다. 그것은 결로 드러낸다.
  */
-function labelsOf(values: unknown[], maxLen: number): string[] {
-  return values
-    .filter((v): v is string => typeof v === 'string')
-    .map((s) => (s.length > maxLen ? `${s.slice(0, maxLen)}…` : s));
+function labelsOf(values: unknown[], opts: LabelOpts): string[] {
+  const out: string[] = [];
+  for (const v of values) {
+    if (typeof v === 'string') out.push(v);
+    else if (typeof v === 'number' && Number.isFinite(v))
+      out.push(formatNumber(v, opts.units, opts.decimals));
+  }
+  return out.map((s) => (s.length > opts.maxLen ? `${s.slice(0, opts.maxLen)}…` : s));
+}
+
+export interface LabelOpts {
+  maxLen: number;
+  units: [string, number][];
+  decimals: number;
 }
 
 /**
@@ -81,7 +111,7 @@ export function resolveBinds(
   expr: Expression,
   data: unknown,
   shape: DataShapeLike | undefined,
-  opts: { maxRepeat: number; maxLabel: number },
+  opts: { maxRepeat: number; maxLabel: number; units: [string, number][]; decimals: number },
 ): Map<string, Bound[]> {
   const nodeByPath = new Map((shape?.nodes ?? []).map((n) => [n.path, n]));
   const out = new Map<string, Bound[]>();
@@ -94,12 +124,15 @@ export function resolveBinds(
     if (values.length === 0) continue;
     let bound: Bound;
     if (b.channel === 'text') {
-      const labels = labelsOf(values, opts.maxLabel);
-      // 글자가 아닌 것(숫자·참거짓)을 글자 결에 걸었으면 크기로 돌린다.
-      // 모델이 결을 잘못 고른 것이고, 숫자를 찍는 대신 양으로 드러내는 쪽이 이상향에 맞는다.
+      const labels = labelsOf(values, {
+        maxLen: opts.maxLabel,
+        units: opts.units,
+        decimals: opts.decimals,
+      });
+      // 참·거짓만 남은 경로는 글자가 되지 않는다. 그때만 크기로 돌린다.
       bound =
         labels.length > 0
-          ? { channel: 'text', levels: [], labels }
+          ? { channel: 'text', levels: levelsOf(values, nodeByPath.get(b.path)), labels }
           : { channel: 'size', levels: levelsOf(values, nodeByPath.get(b.path)), labels: [] };
     } else {
       bound = { channel: b.channel, levels: levelsOf(values, nodeByPath.get(b.path)), labels: [] };

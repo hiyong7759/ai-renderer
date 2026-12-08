@@ -45,15 +45,45 @@ anchor:                 # 놓이는 자리 -> 정렬
   end:    flex-end
   around: space-around
 
-material:               # 재질 -> 색상환 위치와 선명도
-  ground: { hue: 32,  sat: 30 }
-  water:  { hue: 205, sat: 44 }
-  sky:    { hue: 215, sat: 28 }
-  paper:  { hue: 45,  sat: 14 }
-  glass:  { hue: 190, sat: 18 }
-  thread: { hue: 12,  sat: 32 }
+# 재질 라이브러리 (DECISIONS 21장).
+# 색조만으로는 땅·물·유리가 다 똑같이 생긴다. 재질마다 축을 준다.
+#   hue/sat  색
+#   rough    거칢. 결 무늬의 세기 0~1
+#   alpha    불투명도 0~1
+#   edge     가장자리가 얼마나 또렷한가 0~1 (유리는 테두리만 남는다)
+#   weight   무게. 그림자 깊이 0~1
+#   grain    결의 생김새: none / band(층) / wave(물결) / speck(점) / line(결)
+material:
+  ground: { hue: 32,  sat: 30, rough: 0.70, alpha: 1.00, edge: 0.10, weight: 0.80, grain: band }
+  water:  { hue: 205, sat: 44, rough: 0.12, alpha: 0.78, edge: 0.00, weight: 0.20, grain: wave }
+  sky:    { hue: 215, sat: 28, rough: 0.00, alpha: 0.38, edge: 0.00, weight: 0.00, grain: none }
+  paper:  { hue: 45,  sat: 14, rough: 0.35, alpha: 1.00, edge: 0.55, weight: 0.30, grain: speck }
+  glass:  { hue: 190, sat: 18, rough: 0.00, alpha: 0.20, edge: 1.00, weight: 0.10, grain: none }
+  thread: { hue: 12,  sat: 32, rough: 0.22, alpha: 1.00, edge: 0.25, weight: 0.10, grain: line }
 
-default_material: { hue: 220, sat: 10 }
+default_material: { hue: 220, sat: 10, rough: 0, alpha: 1, edge: 0.2, weight: 0.2, grain: none }
+
+# 글자 층 (DECISIONS 21장: "지도의 지명처럼 또렷한 글자 층으로 별도 유지").
+# 칸 안에 끼워 넣지 않고 위에 겹쳐 그린다. 칸이 작아도 숨기지 않는다.
+label:
+  min_px: 9             # 이보다 작아지지 않는다. 읽히지 않으면 글자 층이 아니다
+  max_px: 14
+  pad: 2
+  number_units: [['억', 100000000], ['만', 10000], ['천', 1000]]   # 숫자를 줄여 쓰는 단위
+  decimals: 1
+  # 한 개체 안에 한 번에 올릴 수 있는 글자 수. 사람이 한 번에 쥘 수 있는 덩어리 수에서 왔다.
+  # 이것이 원리 2(경쟁)의 "자원 한계" 의 글자 쪽 몫이다 (DECISIONS 9장, 원칙 1).
+  # 넘치면 두드러짐(emphasis) 낮은 것부터 글자 층에 올리지 않는다. 동점은 id 순 — 무작위 금지.
+  # 초기값. 7 은 한 번에 쥐는 덩어리 수지만 글자는 목록으로 훑을 수 있어 더 들어간다.
+  # 겹쳐서 못 읽히면 줄이고, 비어 보이면 올린다.
+  max_per_entity: 24
+
+# 관계 (elements.yaml 의 relations) -> 배치와 선
+relation:
+  order_axis: column    # 순서가 있는 것은 한 줄로 세운다 (격자로 흩지 않는다)
+  compare_axis: row     # 견줄 것은 나란히, 같은 바닥선에
+  cause_line: 1.5       # 원인 선의 굵기(px)
+  contain: nest         # 담김은 이미 parent 로 표현된다
 
 bind:                   # 데이터 경로를 결(channel)로 풀 때의 한계
   max_repeat: 96        # 값이 여럿인 경로를 몇 개까지 되풀이해 그릴지 (90일치 같은 흐름이 잘리지 않게)

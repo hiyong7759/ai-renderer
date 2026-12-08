@@ -68,5 +68,7 @@ export function boundsFor(
   return resolveBinds(expr, ctx.data, ctx.shape, {
     maxRepeat: cfg.bind.max_repeat,
     maxLabel: cfg.bind.max_label,
+    units: cfg.label.number_units,
+    decimals: cfg.label.decimals,
   });
 }

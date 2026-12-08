@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig, type Expression } from '@genesis/core';
-import { documentHtml, entityHtml, measure, measureAll, resolveBinds } from '../src/index.js';
+import { baseCss, documentHtml, entityHtml, measure, measureAll, resolveBinds } from '../src/index.js';
 
 const cfg = loadConfig();
 const r = cfg.render;
@@ -86,7 +86,8 @@ describe('HTML 번역', () => {
       pos,
       { cfg: r },
     );
-    expect(html).toContain(`<${r.primitive['glyph']!.tag} class="u ${r.primitive['glyph']!.cls}"`);
+    // 재질의 결 무늬 class 가 뒤에 붙는다 (DECISIONS 21장 재질 라이브러리).
+    expect(html).toContain(`<${r.primitive['glyph']!.tag} class="u ${r.primitive['glyph']!.cls} m-`);
   });
 
   it('손잡이는 집을 수 있는 자리로 표시된다', () => {
@@ -131,10 +132,88 @@ describe('HTML 번역', () => {
   });
 });
 
+describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22장)', () => {
+  const E = (over: Record<string, unknown>) => expr(over as never);
+  const pos = { x: 0, y: 0, w: 100, h: 80 };
+
+  it('관계가 있으면 그 관계가 안쪽 축을 정한다 (격자로 흩지 않는다)', () => {
+    const base = {
+      form: [
+        { id: 'a', primitive: 'mark' },
+        { id: 'b', primitive: 'mark' },
+      ],
+    };
+    const grid = entityHtml({ id: 'e', expression: E(base) }, pos, { cfg: r });
+    const order = entityHtml(
+      { id: 'e', expression: E({ ...base, relations: [{ from: 'a', to: 'b', kind: 'order' }] }) },
+      pos,
+      { cfg: r },
+    );
+    const compare = entityHtml(
+      { id: 'e', expression: E({ ...base, relations: [{ from: 'a', to: 'b', kind: 'compare' }] }) },
+      pos,
+      { cfg: r },
+    );
+    expect(grid).not.toBe(order);
+    expect(order).not.toBe(compare);
+    expect(order).toContain('grid-template-rows:repeat(2,1fr)');
+    expect(compare).toContain('align-items:end');
+  });
+
+  it('관계는 버리지 않고 실린다', () => {
+    const html = entityHtml(
+      {
+        id: 'e',
+        expression: E({
+          form: [
+            { id: 'a', primitive: 'mark' },
+            { id: 'b', primitive: 'mark' },
+          ],
+          relations: [{ from: 'a', to: 'b', kind: 'cause' }],
+        }),
+      },
+      pos,
+      { cfg: r },
+    );
+    expect(html).toContain('data-rel="cause:a&gt;b"');
+  });
+
+  it('인터랙션은 버리지 않고 손잡이로 드러난다', () => {
+    const html = entityHtml(
+      {
+        id: 'e',
+        expression: E({
+          form: [{ id: 'h', primitive: 'handle' }],
+          interactions: [{ primitive_id: 'h', gesture: 'turn', effect: { kind: 'period' } }],
+        }),
+      },
+      pos,
+      { cfg: r },
+    );
+    expect(html).toContain('data-gesture="turn"');
+    expect(html).toContain('data-effect="period"');
+  });
+
+  it('재질마다 다른 결 무늬가 붙는다 (색조만 쓰지 않는다)', () => {
+    const g = entityHtml({ id: 'e', expression: E({ form: [{ id: 'a', primitive: 'region', material: 'ground' }] }) }, pos, { cfg: r });
+    const w = entityHtml({ id: 'e', expression: E({ form: [{ id: 'a', primitive: 'region', material: 'water' }] }) }, pos, { cfg: r });
+    expect(g).toContain('m-band');
+    expect(w).toContain('m-wave');
+    expect(g).not.toBe(w);
+  });
+
+  it('글자는 작다고 숨기지 않는다 (글자 층으로 띄운다)', () => {
+    const css = baseCss(r);
+    expect(css).not.toContain('.t{display:none}');
+    expect(css).toContain('position:absolute');
+    expect(css).toContain(`${r.label.min_px}px`);
+  });
+});
+
 describe('데이터를 결로 푸는 규칙', () => {
   const data = { month: '2026-11', total: 6498000, items: [{ name: '식비', amount: 230000, fixed: false }, { name: '교통', amount: 197000, fixed: true }] };
   const shape = { nodes: [{ path: 'items[].amount', min: 100000, max: 300000 }] };
-  const opts = { maxRepeat: 32, maxLabel: 12 };
+  const opts = { maxRepeat: 32, maxLabel: 12, units: [['억', 100000000], ['만', 10000], ['천', 1000]] as [string, number][], decimals: 1 };
 
   function bound(channel: string, path: string) {
     const e = expr({ form: [{ id: 'a', primitive: 'mark' }], bind: [{ primitive_id: 'a', path, channel: channel as 'size' }] });
@@ -153,13 +232,23 @@ describe('데이터를 결로 푸는 규칙', () => {
     expect(b?.[0]!.levels[1]).toBeCloseTo(0.485, 2);
   });
 
-  it('숫자를 글자 결에 걸면 크기로 돌린다 (숫자를 찍지 않는다)', () => {
+  // DECISIONS 21장: "글자·숫자는 지도의 지명처럼 또렷한 글자 층으로 별도 유지
+  // (정확한 값 읽기 보장)". 숫자를 찍지 않던 것은 위반이었고 되돌렸다 (24-11).
+  it('숫자도 글자로 찍는다. 단위로 줄여 쓴다', () => {
     const b = bound('text', 'total');
-    expect(b?.[0]!.channel).toBe('size');
-    expect(b?.[0]!.labels).toEqual([]);
+    expect(b?.[0]!.channel).toBe('text');
+    expect(b?.[0]!.labels).toEqual(['649.8만']); // 6498000
   });
 
-  it('참·거짓도 글자로 찍지 않고 0 과 1 로 본다', () => {
+  it('숫자를 글자로 찍어도 크기 값은 같이 들고 있다 (둘 다여야 한다)', () => {
+    const b = bound('text', 'items[].amount');
+    expect(b?.[0]!.channel).toBe('text');
+    expect(b?.[0]!.labels).toEqual(['23만', '19.7만']);
+    expect(b?.[0]!.levels).toHaveLength(2);
+  });
+
+  // 참·거짓은 21장이 말한 "글자·숫자" 가 아니다. true/false 자체는 사람에게 뜻이 없다.
+  it('참·거짓만은 글자로 찍지 않고 0 과 1 로 본다', () => {
     const b = bound('text', 'items[].fixed');
     expect(b?.[0]!.channel).toBe('size');
     expect(b?.[0]!.labels).toEqual([]);

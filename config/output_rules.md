@@ -1,5 +1,5 @@
 ---
-version: output-0.6
+version: output-0.7
 ---
 - 반드시 emit_expression 도구로만 답한다. 그 밖의 글은 쓰지 않는다.
 - act 는 행위 목록 중 하나를 고른다.
@@ -25,7 +25,6 @@ version: output-0.6
 - 포함 관계는 parent 에 부모 항목의 id 를 적는다.
 - 가장 바깥 항목은 parent 칸 자체를 쓰지 않는다. null 이나 빈 글자를 넣지 않는다.
 - bind 와 relations 는 항목 안에 넣지 않는다. 둘 다 가장 바깥 칸이다.
-- input 의 bind 와 options_path 에도 주어진 binds 에 있는 글자를 그대로 옮겨 적는다. 짧은 이름을 추측해 적지 않는다.
 
 ### bind (데이터 연결)
 - bind 는 가장 바깥의 배열이다. 각 항목에 쓰는 칸은 이뿐이다: {{bind_keys}}

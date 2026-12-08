@@ -72,6 +72,17 @@ export interface Personas {
 }
 
 /** 구성안 -> HTML/CSS 번역 수치와 표 (SPEC 6). 렌더러만 읽는다. */
+/** 재질 하나의 축 (DECISIONS 21장 재질 라이브러리). 색조만으로는 질감이 안 생긴다. */
+export interface MaterialSpec {
+  hue: number;
+  sat: number;
+  rough: number;
+  alpha: number;
+  edge: number;
+  weight: number;
+  grain: 'none' | 'band' | 'wave' | 'speck' | 'line';
+}
+
 export interface RenderConfig {
   version: string;
   box: { base: number; min: number; max: number; per_item: number; size_gain: number };
@@ -81,9 +92,23 @@ export interface RenderConfig {
   primitive: Record<string, { tag: string; cls: string }>;
   shape: Record<string, string>;
   anchor: Record<string, string>;
-  material: Record<string, { hue: number; sat: number }>;
-  default_material: { hue: number; sat: number };
+  material: Record<string, MaterialSpec>;
+  default_material: MaterialSpec;
   bind: { max_repeat: number; max_label: number };
+  label: {
+    min_px: number;
+    max_px: number;
+    pad: number;
+    number_units: [string, number][];
+    decimals: number;
+    max_per_entity: number;
+  };
+  relation: {
+    order_axis: string;
+    compare_axis: string;
+    cause_line: number;
+    contain: string;
+  };
   perception: {
     warmth_shift: number;
     density_gap: number;
