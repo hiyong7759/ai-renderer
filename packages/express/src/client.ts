@@ -33,8 +33,22 @@ export class ModelError extends Error {
  * 샘플링 파라미터(temperature/top_p/top_k)는 싣지 않는다 — 이 모델은 기본값 외의 값을 거부한다.
  * strict 는 도구 입력이 스키마를 정확히 지키도록 API 가 강제하게 한다.
  */
+/**
+ * 열쇠를 씻는다. 복사해 붙일 때 눈에 보이지 않는 문자(폭 없는 공백 등)가 섞여 들어오면
+ * 머리글에 실을 수 없어 호출이 통째로 실패하고, 원인이 열쇠라는 것도 드러나지 않는다.
+ * 보이는 글자만 남긴다.
+ */
+export function cleanKey(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const cleaned = [...raw].filter((c) => {
+    const n = c.codePointAt(0) ?? 0;
+    return n > 32 && n < 127;
+  }).join('');
+  return cleaned || undefined;
+}
+
 export function anthropicCaller(cfg: GenesisConfig, opts: { apiKey?: string; baseUrl?: string } = {}): ModelCaller {
-  const apiKey = opts.apiKey ?? process.env['ANTHROPIC_API_KEY'];
+  const apiKey = cleanKey(opts.apiKey ?? process.env['ANTHROPIC_API_KEY']);
   const baseUrl = (opts.baseUrl ?? process.env['ANTHROPIC_BASE_URL'] ?? 'https://api.anthropic.com').replace(/\/$/, '');
   const model = cfg.principles.model.expression_model;
   const strict = cfg.principles.model.strict_tool_input;

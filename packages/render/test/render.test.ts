@@ -14,6 +14,7 @@ function expr(extra: Partial<Expression> = {}): Expression {
     ],
     perception: { size: 0.5, density: 0.5 },
     bind: [{ primitive_id: 'lump', path: 'items[].amount', channel: 'size' }],
+    relations: [],
     genes_used: [],
     ...extra,
   };

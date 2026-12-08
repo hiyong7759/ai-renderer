@@ -87,9 +87,11 @@ export const expressionSchema = z
         })
         .strict(),
     ),
-    relations: z
-      .array(z.object({ from: z.string(), to: z.string(), kind: z.string() }).strict())
-      .optional(),
+    // 필수다. 칸이 없으면 모델이 통째로 빠뜨려 "무엇과 무엇이 어떤 사이인가" 가 사라진다.
+    // 사이가 없으면 빈 배열을 적는다 (24-24).
+    relations: z.array(
+      z.object({ from: z.string(), to: z.string(), kind: z.string() }).strict(),
+    ),
     genes_used: z.array(z.string()),
     proposal: z
       .object({
@@ -143,7 +145,9 @@ export interface ValidationIssue {
     | 'interaction'
     | 'forbidden'
     | 'value_literal'
-    | 'inert';
+    | 'inert'
+    | 'dropped_relations'
+    | 'dropped_interactions';
   message: string;
 }
 

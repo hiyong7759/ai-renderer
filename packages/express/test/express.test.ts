@@ -21,6 +21,7 @@ const good: Expression = {
     { primitive_id: 'heap', path: 'items[].amount', channel: 'size' },
     { primitive_id: 'label', path: 'items[].name', channel: 'text' },
   ],
+  relations: [],
   genes_used: [],
 };
 
@@ -187,6 +188,7 @@ describe('지문의 데이터 연결 정의', () => {
       { id: 'lump', primitive: 'mark' as const, parent: 'area' },
     ],
     perception: { size: 0.5 },
+    relations: [],
     genes_used: [],
   };
 
@@ -228,6 +230,7 @@ describe('적응하지 않은 자식은 엔진이 되돌린다', () => {
     form: [{ id: 'a', primitive: 'region' as const, material: 'ground' }],
     perception: { size: 0.5 },
     bind: [{ primitive_id: 'a', path: 'items[].amount', channel: 'size' as const }],
+    relations: [],
     genes_used: [],
   };
   const parentReq = {

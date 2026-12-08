@@ -220,7 +220,14 @@ export async function runInherit(caller: ModelCaller, args: InheritArgs) {
           act: parent.act,
           // 해법 전체를 물려준다. form 만 넘기면 자식은 부모가 무엇을 어디에
           // 이었는지 못 보고 데이터 연결을 맨손으로 다시 고르게 된다.
-          form_spec: { form: parent.form, bind: parent.bind, perception: parent.perception },
+          // 관계와 동작도 넘긴다. 빠지면 자식이 물려받을 길이 없다 (24-24).
+          form_spec: {
+            form: parent.form,
+            bind: parent.bind,
+            perception: parent.perception,
+            relations: parent.relations ?? [],
+            interactions: parent.interactions ?? [],
+          },
         },
       ],
       adapt_axes: axes,

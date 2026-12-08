@@ -13,7 +13,8 @@
     "eval:why": "tsx packages/eval/src/analyze.ts",
     "eval:inherit": "tsx packages/eval/src/cli-inherit.ts",
     "eval:render": "tsx packages/eval/src/cli-render.ts",
-    "eval:preview": "tsx packages/eval/src/cli-preview.ts"
+    "eval:preview": "tsx packages/eval/src/cli-preview.ts",
+    "eval:seed": "tsx packages/eval/src/cli-seed.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

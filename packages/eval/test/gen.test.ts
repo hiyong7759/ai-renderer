@@ -15,6 +15,7 @@ function shaped(binds: string[], extra: Partial<Expression> = {}): Expression {
     ],
     perception: { size: 0.6 },
     bind: [{ primitive_id: 'heap', path: binds[0]!, channel: 'size' }],
+    relations: [],
     genes_used: [],
     ...extra,
   };

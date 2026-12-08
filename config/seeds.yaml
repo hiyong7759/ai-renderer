@@ -1,0 +1,145 @@
+version: seeds-0.1
+# 씨앗 = 1세대 조상 (DECISIONS 18장 "원시 개체", 24-16 "검증된 기성 형태에서 출발").
+#
+# 백지에서 짓지 않는다. 인류가 30년 다듬은 해법을 **우리 어휘로 옮긴 것**이 여기다.
+# 3층 구조(행위 -> 형태 -> 지각)의 가운데가 비어 있어 모델이 받는 말이 사실상
+# "네모 하나 그려" 였다. 그 빈칸을 채우는 것이 씨앗이다.
+#
+# 규칙
+# - 어휘는 elements.yaml 것만 쓴다. 카드·버튼 같은 말은 여기에도 쓰지 않는다(원칙 9).
+#   가져오는 것은 **이름이 아니라 해법**이다.
+# - bind 는 없다. 데이터는 발현할 때 붙는다(원칙 5).
+# - from 과 to 에 같은 id 를 쓰면 "그 되풀이들끼리" 라는 뜻이다.
+#   (목록의 줄들이 서로 견주어진다 / 차례를 이룬다)
+# - fits 는 이 유전자가 맞는 환경 범위다(9장). 원리 1(적응)이 읽는다.
+# - cost 는 자리와 관심을 얼마나 먹는지다(9장). 원리 2(경쟁)가 읽는다.
+
+seeds:
+  # -------------------------------------------------------------------------
+  - id: hold.bundle
+    act: hold
+    why: 흩어진 것을 하나로 묶어 지닌다
+    source: 공통 바탕 + 안쪽 여백 + 얕은 들림 + 머리 한 줄 (머티리얼 묶음 상자, 애플 지침 묶음)
+    fits: { device: [0.0, 1.0], space_room: [0.2, 1.0], view_distance: [0.0, 0.8] }
+    cost: { space: 0.45, attention: 0.35 }
+    perception: { density: 0.55, emphasis: 0.4 }
+    form:
+      - { id: bundle, primitive: region, material: paper, shape: soft, perception: { density: 0.55, emphasis: 0.3 } }
+      - { id: name,   primitive: glyph,  parent: bundle, anchor: start, perception: { emphasis: 0.8 } }
+      - { id: piece,  primitive: region, parent: bundle, shape: soft, perception: { density: 0.65 } }
+    relations:
+      - { from: name, to: piece, kind: order }
+
+  # -------------------------------------------------------------------------
+  - id: grasp.grip
+    act: grasp
+    why: 조작할 지점을 쥔다
+    source: 손가락이 닿는 최소 크기 + 눌림이 드러나는 테두리 + 글자 대비 확보 (머티리얼 누름, 애플 지침 조작 요소)
+    fits: { device: [0.0, 1.0], space_room: [0.05, 1.0], view_distance: [0.0, 0.6] }
+    cost: { space: 0.2, attention: 0.6 }
+    perception: { emphasis: 0.8, size: 0.5 }
+    form:
+      - { id: grip, primitive: handle, shape: soft, anchor: center, perception: { emphasis: 0.85, size: 0.5 } }
+      - { id: word, primitive: glyph,  parent: grip, anchor: center, perception: { emphasis: 0.7 } }
+    interactions:
+      - { primitive_id: grip, gesture: push, effect: { kind: detail } }
+
+  # -------------------------------------------------------------------------
+  - id: compare.rows
+    act: compare
+    why: 여럿을 같은 잣대로 나란히 본다
+    source: 같은 바닥선 + 같은 척도 + 이름은 앞쪽 값은 뒤쪽 (머티리얼 자료 줄, 애플 지침 견줌)
+    fits: { device: [0.3, 1.0], space_room: [0.4, 1.0], view_distance: [0.2, 1.0] }
+    cost: { space: 0.75, attention: 0.6 }
+    perception: { density: 0.7, emphasis: 0.5 }
+    form:
+      - { id: set,    primitive: region, material: paper, shape: soft, perception: { density: 0.7 } }
+      - { id: row,    primitive: region, parent: set, shape: sharp, perception: { density: 0.8 } }
+      - { id: name,   primitive: glyph,  parent: row, anchor: start, perception: { emphasis: 0.55 } }
+      - { id: amount, primitive: mark,   parent: row, anchor: end,   perception: { emphasis: 0.75 } }
+    relations:
+      - { from: row,  to: row,    kind: compare }
+      - { from: name, to: amount, kind: order }
+
+  # -------------------------------------------------------------------------
+  - id: gauge.meter
+    act: gauge
+    why: 양과 정도를 숫자를 읽지 않아도 안다
+    source: 가로로 채워지는 길이 + 가득 참과의 대비 + 또렷한 숫자를 곁에 (머티리얼 진행 길이, 애플 지침 눈금)
+    fits: { device: [0.0, 1.0], space_room: [0.1, 1.0], view_distance: [0.3, 1.0] }
+    cost: { space: 0.3, attention: 0.4 }
+    perception: { emphasis: 0.6, density: 0.45 }
+    form:
+      - { id: meter,  primitive: region, material: water, shape: round, perception: { density: 0.4 } }
+      - { id: level,  primitive: mark,   parent: meter, anchor: start, perception: { emphasis: 0.85 } }
+      - { id: figure, primitive: glyph,  parent: meter, anchor: end,   perception: { emphasis: 0.6 } }
+    relations:
+      - { from: level, to: figure, kind: order }
+
+  # -------------------------------------------------------------------------
+  - id: find.shelf
+    act: find
+    why: 많은 것 가운데 찾는 것으로 간다
+    source: 한 줄에 하나 + 같은 높이 + 이름은 앞쪽 곁들인 것은 뒤쪽 + 훑기 좋은 차례 (머티리얼 줄 묶음, 애플 지침 훑어보기)
+    fits: { device: [0.0, 1.0], space_room: [0.3, 1.0], view_distance: [0.2, 1.0] }
+    cost: { space: 0.7, attention: 0.5 }
+    perception: { density: 0.75, emphasis: 0.45 }
+    form:
+      - { id: shelf, primitive: region, material: paper, shape: soft,  perception: { density: 0.75 } }
+      - { id: item,  primitive: region, parent: shelf, shape: sharp,   perception: { density: 0.8 } }
+      - { id: name,  primitive: glyph,  parent: item,  anchor: start,  perception: { emphasis: 0.65 } }
+      - { id: hint,  primitive: glyph,  parent: item,  anchor: end,    perception: { distance: 0.45, emphasis: 0.3 } }
+      - { id: edge,  primitive: path,   parent: shelf, shape: line,    perception: { distance: 0.6 } }
+    relations:
+      - { from: item, to: item, kind: order }
+      - { from: name, to: hint, kind: order }
+
+  # -------------------------------------------------------------------------
+  - id: open.lid
+    act: open
+    why: 감춘 것이 열린다는 것을 알리고 연다
+    source: 머리 줄은 늘 보이고 몸통은 접힌 채 + 열림을 알리는 쥘 자리 (머티리얼 펼침, 애플 지침 드러내기)
+    fits: { device: [0.0, 1.0], space_room: [0.1, 0.8], view_distance: [0.0, 0.7] }
+    cost: { space: 0.35, attention: 0.45 }
+    perception: { opening: 0.35, density: 0.6 }
+    form:
+      - { id: lid,   primitive: region, material: paper, shape: soft, perception: { opening: 0.3, density: 0.6 } }
+      - { id: title, primitive: glyph,  parent: lid, anchor: start, perception: { emphasis: 0.75 } }
+      - { id: pull,  primitive: handle, parent: lid, anchor: end,   perception: { emphasis: 0.5, size: 0.3 } }
+      - { id: body,  primitive: region, parent: lid, shape: sharp,  perception: { opening: 0.3, density: 0.65 } }
+    relations:
+      - { from: title, to: body, kind: order }
+    interactions:
+      - { primitive_id: pull, gesture: pull, effect: { kind: open } }
+
+  # -------------------------------------------------------------------------
+  - id: wait.course
+    act: wait
+    why: 얼마나 갔고 얼마나 남았는지 안다
+    source: 채워지는 길이 + 느린 움직임 + 남은 것을 곁에 (머티리얼 진행 알림, 애플 지침 기다림)
+    fits: { device: [0.0, 1.0], space_room: [0.05, 1.0], view_distance: [0.2, 1.0] }
+    cost: { space: 0.25, attention: 0.35 }
+    perception: { motion: 0.6, opening: 0.5 }
+    form:
+      - { id: span,   primitive: region, shape: round, perception: { density: 0.5 } }
+      - { id: moving, primitive: flow,   parent: span, material: water, perception: { motion: 0.7, opening: 0.5 } }
+      - { id: left,   primitive: glyph,  parent: span, anchor: end, perception: { distance: 0.35 } }
+    relations:
+      - { from: moving, to: left, kind: order }
+
+  # -------------------------------------------------------------------------
+  - id: warn.band
+    act: warn
+    why: 주의가 필요한 상태를 알린다
+    source: 눈에 먼저 드는 띠 + 따뜻한 색 + 짧은 글 + 할 일 하나 (머티리얼 알림 띠, 애플 지침 경고)
+    fits: { device: [0.0, 1.0], space_room: [0.05, 1.0], view_distance: [0.0, 1.0] }
+    cost: { space: 0.3, attention: 0.9 }
+    perception: { emphasis: 0.95, warmth: 0.85, density: 0.4 }
+    form:
+      - { id: band, primitive: region, material: ground, shape: sharp, perception: { emphasis: 0.95, warmth: 0.9, density: 0.4 } }
+      - { id: word, primitive: glyph,  parent: band, anchor: start, perception: { emphasis: 0.85 } }
+      - { id: step, primitive: handle, parent: band, anchor: end,   perception: { emphasis: 0.7, size: 0.4 } }
+    relations:
+      - { from: word, to: step, kind: cause }
+    interactions:
+      - { primitive_id: step, gesture: push, effect: { kind: detail } }

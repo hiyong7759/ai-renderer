@@ -42,6 +42,54 @@ function issueText(issues: ValidationIssue[]): string {
 }
 
 /**
+ * 부모가 들고 있던 관계·동작을 자식이 떨어뜨렸는지 본다.
+ *
+ * 형태는 그대로 이어받으면서 관계만 빠뜨리는 일이 잦다. 그러면 "무엇과 무엇이 어떤 사이인가"
+ * 가 사라져 번역기가 흩어 놓을 수밖에 없다. 프롬프트로 달래는 대신 **엔진이 되돌린다**
+ * (절대원칙 4). 자식 form 에 양쪽 id 가 다 있는 관계만 따진다 — 형태를 바꾸면서 없앤 관계는
+ * 떨어뜨린 것이 아니라 바꾼 것이기 때문이다.
+ */
+function droppedIssues(req: ExpressRequest, child: Expression): ValidationIssue[] {
+  if (req.parents.length === 0) return [];
+  const ids = new Set(child.form.map((f) => f.id));
+  const has = (k: string, a: string, b: string): boolean =>
+    (child.relations ?? []).some((r) => r.kind === k && r.from === a && r.to === b);
+  for (const parent of req.parents) {
+    const v = validateParentSpec(parent);
+    if (!v) continue;
+    const owed = (v.relations ?? []).filter((r) => ids.has(r.from) && ids.has(r.to));
+    const missing = owed.filter((r) => !has(r.kind, r.from, r.to));
+    if (missing.length > 0) {
+      return [
+        {
+          code: 'dropped_relations',
+          message:
+            `부모가 들고 있던 관계를 빠뜨렸다: ` +
+            missing.map((r) => `${r.from}-${r.to}(${r.kind})`).join(', ') +
+            `. 형태를 그대로 이어받았으면 관계도 그대로 이어받는다.`,
+        },
+      ];
+    }
+    const owedActs = (v.interactions ?? []).filter((x) => ids.has(x.primitive_id));
+    const missingActs = owedActs.filter(
+      (x) => !(child.interactions ?? []).some((y) => y.primitive_id === x.primitive_id),
+    );
+    if (missingActs.length > 0) {
+      return [
+        {
+          code: 'dropped_interactions',
+          message:
+            `부모가 들고 있던 손 동작을 빠뜨렸다: ` +
+            missingActs.map((x) => `${x.primitive_id}(${x.gesture})`).join(', ') +
+            `. 쥘 자리가 그대로면 동작도 그대로 이어받는다.`,
+        },
+      ];
+    }
+  }
+  return [];
+}
+
+/**
  * 환경이 달라졌는데 부모와 완전히 똑같이 낸 자식을 걸러낸다.
  *
  * adapt_axes 가 비어 있지 않다는 것은 엔진이 "이 축들이 이만큼 달라졌다" 고 알려준 것이다.
@@ -80,6 +128,11 @@ function validateParentSpec(parent: ParentForm): Expression | null {
     form: form as Expression['form'],
     perception: perception as Expression['perception'],
     bind: (Array.isArray(spec['bind']) ? spec['bind'] : []) as Expression['bind'],
+    // 관계와 동작도 부모에게서 온다. 빠져 있으면 물려줄 수가 없다 (24-24).
+    relations: (Array.isArray(spec['relations']) ? spec['relations'] : []) as Expression['relations'],
+    interactions: (Array.isArray(spec['interactions'])
+      ? spec['interactions']
+      : []) as Expression['interactions'],
     genes_used: [],
   };
 }
@@ -120,7 +173,7 @@ export async function express(
       continue;
     }
     const v = validateExpression(raw, ctx);
-    const issues = v.ok ? inertIssues(req, v.value) : v.issues;
+    const issues = v.ok ? [...inertIssues(req, v.value), ...droppedIssues(req, v.value)] : v.issues;
     attempts.push({ kind, raw, issues, usage });
     if (v.ok && issues.length === 0) {
       return {

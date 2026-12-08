@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseYaml } from 'yaml';
+import type { Seeds } from './seeds.js';
 
 /** 파라미터·어휘·프롬프트·모델 ID는 코드에 두지 않고 여기서 읽는다 (CLAUDE.md 11). */
 
@@ -144,6 +145,8 @@ export interface GenesisConfig {
   personas: Personas;
   biomes: Biomes;
   render: RenderConfig;
+  /** 1세대 조상 (DECISIONS 18장, 24-24). */
+  seeds: Seeds;
   expressionSchema: Record<string, unknown>;
 }
 
@@ -185,6 +188,7 @@ export function loadConfig(root = repoRoot(), useCache = true): GenesisConfig {
     personas: readYaml<Personas>(join(root, 'config', 'personas.yaml'), 'personas.yaml'),
     biomes: readYaml<Biomes>(join(root, 'config', 'biomes.yaml'), 'biomes.yaml'),
     render: readYaml<RenderConfig>(join(root, 'config', 'render.yaml'), 'render.yaml'),
+    seeds: readYaml<Seeds>(join(root, 'config', 'seeds.yaml'), 'seeds.yaml'),
     expressionSchema: JSON.parse(
       readFileSync(join(root, 'schema', 'expression.schema.json'), 'utf8'),
     ) as Record<string, unknown>,

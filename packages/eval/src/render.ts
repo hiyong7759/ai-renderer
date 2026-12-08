@@ -115,10 +115,23 @@ export function syntheticExpression(
   }
 
   const acts = cfg.elements.acts;
+  // 관계: 형제 둘을 정해진 자리에서 골라 잇는다. 같은 씨앗이면 늘 같다(원칙 2).
+  const relKinds = cfg.elements.relations;
+  const relations =
+    form.length >= 2
+      ? [
+          {
+            from: form[byte(41) % form.length]!.id,
+            to: form[byte(44) % form.length]!.id,
+            kind: relKinds[byte(47) % relKinds.length]!,
+          },
+        ]
+      : [];
   return {
     act: acts[byte(30) % acts.length]!,
     form,
     bind,
+    relations,
     perception: {
       size: u(3),
       density: u(4),

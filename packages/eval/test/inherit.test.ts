@@ -11,6 +11,7 @@ function expr(form: Expression['form'], extra: Partial<Expression> = {}): Expres
     form,
     perception: { size: 0.5 },
     bind: [{ primitive_id: form[0]!.id, path: 'items[].amount', channel: 'size' }],
+    relations: [],
     genes_used: [],
     ...extra,
   };

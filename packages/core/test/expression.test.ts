@@ -17,6 +17,7 @@ const good: Expression = {
     { primitive_id: 'heap', path: 'spend.items[].amount', channel: 'size' },
     { primitive_id: 'name', path: 'spend.total', channel: 'text' },
   ],
+  relations: [],
   genes_used: [],
 };
 
