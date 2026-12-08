@@ -1,0 +1,327 @@
+<title>AI 랜더러 지도</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 세로로 흐르는 한 줄기 — 씨앗이 심기고 자라 기록되기까지 */
+:root{
+  --bg:#FBFAF7; --surface:#FFFFFF; --sunk:#F4F1EB;
+  --ink:#221E1A; --muted:#6E675E; --line:#E4DED4;
+  --leaf:#2F6B4F; --leaf-soft:#E6F0E9;
+  --water:#2C5578; --water-soft:#E4EDF5;
+  --ok:#2F6B4F; --half:#A8661B; --bone:#8E877D;
+  --warn:#9B3A2F; --warn-soft:#F6E7E4;
+  --display:'Gowun Dodum',system-ui,sans-serif;
+  --body:'Noto Sans KR',system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#15130F; --surface:#1E1B16; --sunk:#262219;
+  --ink:#F0EBE2; --muted:#A79F93; --line:#332E26;
+  --leaf:#7FC39B; --leaf-soft:#1E2E25;
+  --water:#8FB8DC; --water-soft:#1A2530;
+  --ok:#7FC39B; --half:#E0A45E; --bone:#8E877D;
+  --warn:#E08E82; --warn-soft:#2E1E1B;
+  color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#15130F; --surface:#1E1B16; --sunk:#262219;
+  --ink:#F0EBE2; --muted:#A79F93; --line:#332E26;
+  --leaf:#7FC39B; --leaf-soft:#1E2E25;
+  --water:#8FB8DC; --water-soft:#1A2530;
+  --ok:#7FC39B; --half:#E0A45E; --bone:#8E877D;
+  --warn:#E08E82; --warn-soft:#2E1E1B;
+  color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.72;margin:0}
+.wrap{max-width:900px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 5rem}
+h1,h2,h3{font-family:var(--display);font-weight:400;text-wrap:balance;margin:0}
+h1{font-size:clamp(1.9rem,6vw,2.9rem);line-height:1.25}
+h2{font-size:clamp(1.3rem,4vw,1.75rem);margin-bottom:.35rem}
+p{margin:0}
+.hero{margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 3.5rem);padding-bottom:2.5rem}
+.eyebrow{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:.9rem}
+.lede{font-size:1.1rem;color:var(--muted);margin-top:1rem;max-width:62ch}
+section{margin-top:3.4rem}
+.sub{color:var(--muted);font-size:.95rem;margin-bottom:1.4rem;max-width:64ch}
+
+/* 붕어빵 vs 씨앗 */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:1.4rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.3rem}
+.panel.now{background:var(--sunk);border-style:dashed}
+.panel h3{font-size:1.05rem;margin-bottom:.5rem}
+.panel .tag{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:.6rem}
+.panel p{font-size:.94rem;color:var(--muted)}
+.panel strong{color:var(--ink);font-weight:500}
+
+/* 흐름 */
+.flow{display:grid;gap:0;margin-top:1.2rem}
+.step{display:grid;grid-template-columns:52px 1fr;gap:1rem;position:relative;padding-bottom:1.1rem}
+.step:not(:last-child)::before{content:"";position:absolute;left:25px;top:50px;bottom:-4px;width:2px;background:var(--line)}
+.num{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:1.25rem;background:var(--sunk);color:var(--ink);border:1px solid var(--line);position:relative;z-index:1}
+.step.ai .num{background:var(--water);color:#fff;border-color:var(--water)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.2rem;min-width:0}
+.step.ai .card{border-color:var(--water);background:var(--water-soft)}
+.card h3{font-size:1.1rem;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.says{font-size:1rem;margin-top:.5rem}
+.where{font-size:.82rem;color:var(--muted);margin-top:.7rem;font-variant-numeric:tabular-nums}
+.where code{background:var(--sunk);padding:.1rem .4rem;border-radius:5px;font-size:.95em}
+.aiflag{display:inline-block;background:var(--water);color:#fff;font-size:.72rem;padding:.12rem .55rem;border-radius:99px;letter-spacing:.04em}
+
+/* 상태 */
+.dot{display:inline-flex;align-items:center;gap:.35rem;font-size:.76rem;color:var(--muted);letter-spacing:.02em}
+.dot::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--bone)}
+.dot.ok::before{background:var(--ok)} .dot.ok{color:var(--ok)}
+.dot.half::before{background:var(--half)} .dot.half{color:var(--half)}
+
+/* 재료 */
+.chips{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.8rem}
+.chip{font-size:.78rem;background:var(--leaf-soft);color:var(--leaf);border-radius:99px;padding:.2rem .65rem;white-space:nowrap}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.8rem;margin-top:1.2rem}
+.mat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.9rem 1rem}
+.mat b{display:block;font-weight:500;font-size:.98rem}
+.mat span{font-size:.85rem;color:var(--muted);display:block;margin-top:.2rem}
+.mat em{font-style:normal;font-size:.74rem;color:var(--leaf);display:block;margin-top:.45rem}
+
+/* 원리 */
+.law{display:grid;grid-template-columns:auto 1fr auto;gap:.9rem;align-items:center;padding:.75rem 0;border-bottom:1px solid var(--line)}
+.law:last-child{border-bottom:0}
+.law b{font-weight:500;font-size:1rem;min-width:3.2em}
+.law span{font-size:.9rem;color:var(--muted);min-width:0}
+
+/* 통과 */
+.goal{display:grid;grid-template-columns:2rem 1fr auto;gap:.9rem;align-items:start;padding:.8rem 0;border-bottom:1px solid var(--line)}
+.goal:last-child{border-bottom:0}
+.goal .n{font-family:var(--display);font-size:1.15rem;color:var(--muted)}
+.goal b{font-weight:500;display:block}
+.goal span{font-size:.88rem;color:var(--muted)}
+.goal.key{background:var(--warn-soft);border-radius:10px;padding:.8rem;border-bottom:0;margin:.3rem 0}
+
+/* 문제 */
+.why{counter-reset:w;display:grid;gap:.7rem;margin-top:1.2rem}
+.why li{list-style:none;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:0 12px 12px 0;padding:.85rem 1.05rem}
+.why li b{font-weight:500}
+.why li span{display:block;font-size:.84rem;color:var(--muted);margin-top:.3rem}
+
+/* 갈림길 */
+.fork{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.2rem;margin-top:.8rem}
+.fork b{font-weight:500;font-size:1.02rem}
+.fork ul{margin:.7rem 0 0;padding-left:1.1rem}
+.fork li{font-size:.92rem;color:var(--muted);margin-bottom:.35rem}
+.fork li strong{color:var(--ink);font-weight:500}
+
+/* 문서 */
+.docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem;margin-top:1.2rem}
+.doc{background:var(--sunk);border-radius:12px;padding:.9rem 1rem}
+.doc b{display:block;font-weight:500;font-family:var(--display);font-size:1rem}
+.doc span{font-size:.85rem;color:var(--muted)}
+.foot{margin-top:3rem;padding-top:1.2rem;border-top:1px solid var(--line);font-size:.83rem;color:var(--muted)}
+</style>
+
+<div class="wrap">
+
+<div class="hero">
+  <p class="eyebrow">AI 랜더러 · 프로젝트 코드명 genesis</p>
+  <h1>화면을 미리 만들지 않는다.<br>그때그때 자라게 한다.</h1>
+  <p class="lede">보통 웹사이트는 틀을 먼저 만들고 데이터를 붓는다. 이 프로젝트는 틀이 없다.
+  AI가 지금의 데이터·요청·환경을 보고 그때마다 모습을 짓고, 그 모습은 다음 세대에 <b>물려진다</b>.
+  아래는 그 일이 실제로 어떻게 돌아가는지, 지금 어디까지 됐는지 한 장으로 본 것이다.</p>
+</div>
+
+<section>
+  <h2>무엇이 다른가</h2>
+  <p class="sub">한 문장으로: <b>붕어빵 틀</b>이 아니라 <b>씨앗</b>이다.</p>
+  <div class="two">
+    <div class="panel now">
+      <span class="tag">보통 웹사이트</span>
+      <h3>붕어빵 틀</h3>
+      <p>사람이 <strong>화면을 먼저 그려둔다.</strong> 데이터가 바뀌어도 틀은 그대로다.
+      폰에서 보든 큰 화면에서 보든, 급하든 느긋하든 같은 틀이 나온다.</p>
+    </div>
+    <div class="panel">
+      <span class="tag">이 프로젝트</span>
+      <h3>씨앗</h3>
+      <p>틀이 없다. <strong>지금 상황에 맞는 모습을 그때 짓는다.</strong>
+      잘 자란 모습은 자식에게 물려주고, 안 쓰이는 모습은 잊혀진다. 현실의 생명처럼.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>한 번 그려지기까지 — 일곱 걸음</h2>
+  <p class="sub">사람이 뭘 묻거나 데이터가 바뀌면 이 순서로 세계가 생긴다.
+  걸음마다 따로 떨어진 부품이라, 하나가 고장나면 그것만 고치면 된다.
+  <b>AI는 ③번에서만 일한다</b> — 나머지는 전부 계산기처럼 정해진 대로 돈다.</p>
+
+  <div class="flow">
+
+    <div class="step">
+      <div class="num">1</div>
+      <div class="card">
+        <h3>환경을 읽는다 <span class="dot ok">됨</span></h3>
+        <p class="says">지금 <b>누가</b>, <b>어떤 기기에서</b>, <b>무엇을</b> 보려 하나?
+        손바닥만 한 폰에서 급하게 보는 건지, 큰 책상에서 깊이 파는 건지.</p>
+        <p class="where">쓰는 재료 — <code>biomes.yaml</code>(환경) · <code>personas.yaml</code>(관찰자)</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">2</div>
+      <div class="card">
+        <h3>부모를 찾는다 <span class="dot half">반쪽</span></h3>
+        <p class="says">비슷한 상황에서 <b>이미 잘 살던 형</b>이 있나? 있으면 그 형을 닮게 만든다.
+        매번 처음부터 짓지 않는 이유가 이것이다. 그래야 볼 때마다 딴판이 되지 않는다.</p>
+        <p class="where">지금은 자(평가 도구) 안에서만 돈다. 실제 세계에는 아직 안 붙었다.</p>
+      </div>
+    </div>
+
+    <div class="step ai">
+      <div class="num">3</div>
+      <div class="card">
+        <h3>모습을 짓는다 <span class="aiflag">AI는 여기서만 일한다</span> <span class="dot ok">됨</span></h3>
+        <p class="says">AI가 <b>설계도</b>를 그린다. 그림을 그리는 게 아니라
+        “무엇을 하려는가(행위) → 어떤 모양인가(형태) → 어떻게 느껴지는가(지각)”를 적는다.
+        AI는 HTML을 직접 쓰지 않고, 숫자 값도 직접 쓰지 않는다. <b>데이터가 있는 자리만 가리킨다.</b></p>
+        <p class="where">쓰는 재료 — <code>ideal.md</code>(방향) · <code>elements.yaml</code>(쓸 수 있는 말) · <code>output_rules.md</code>(지킬 것) · <code>expression.schema.json</code>(채울 빈칸 44개)</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">4</div>
+      <div class="card">
+        <h3>말이 되는지 본다 <span class="dot ok">됨</span></h3>
+        <p class="says">설계도에 빠진 칸은 없나? 쓰면 안 되는 말(카드·버튼·탭 같은)을 쓰진 않았나?
+        그리고 <b>형을 그대로 베끼진 않았나?</b> 상황이 달라졌는데 똑같이 그렸으면 돌려보내고 다시 시킨다.</p>
+        <p class="where">AI에게 다시 물어보지 않고 <b>기계가 판정한다.</b> 살고 죽는 판단을 AI에게 맡기지 않는 게 원칙이다.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">5</div>
+      <div class="card">
+        <h3>자리를 잡는다 <span class="dot ok">됨</span></h3>
+        <p class="says">누가 어디에 얼마나 크게 앉을지 정한다. 서로 <b>겹치지 않게</b>, 화면 밖으로 <b>삐져나가지 않게</b>.
+        여기에 AI는 끼어들지 않는다. 같은 입력이면 늘 같은 자리가 나온다.</p>
+        <p class="where">순수 계산. 주사위를 굴리지 않는다.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">6</div>
+      <div class="card">
+        <h3>눈에 보이게 한다 <span class="dot half">반쪽</span></h3>
+        <p class="says">설계도를 진짜 그림으로 바꾼다. 번역기 역할이다.
+        <b>지금 여기가 제일 약하다</b> — AI가 보낸 정보의 절반을 버리고 있다. 아래 “왜 심심한가” 참고.</p>
+        <p class="where">쓰는 재료 — <code>render.yaml</code>(크기·색·재질 표). AI는 이 표에 관여하지 않는다.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">7</div>
+      <div class="card">
+        <h3>왜 이렇게 됐는지 적는다 <span class="dot">뼈대만</span></h3>
+        <p class="says">일기장이다. <b>고칠 수도 지울 수도 없게</b> 쌓는다.
+        나중에 “왜 이렇게 생겼어?” 하고 물으면 답하기 위해서다. 족보이자 증거다.</p>
+        <p class="where">아직 안 쌓인다. 이게 없어서 아래 원리 4개를 못 돌린다.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section>
+  <h2>재료 — 코드보다 먼저 고치는 것</h2>
+  <p class="sub">숫자와 어휘는 코드에 박아넣지 않고 전부 설정 파일에 둔다.
+  방향을 바꾸고 싶으면 코드가 아니라 여기를 고친다.</p>
+  <div class="grid3">
+    <div class="mat"><b>이상향</b><span>AI에게 주는 방향 원칙. 모양을 지시하지 않고 “사람이 겪어야 할 결과”만 적는다.</span><em>③ 모습을 짓는다</em></div>
+    <div class="mat"><b>원소</b><span>쓸 수 있는 말의 목록. 행위·형태·지각·관계·재질. 카드·버튼 같은 웹 용어는 금지.</span><em>③ 모습을 짓는다</em></div>
+    <div class="mat"><b>출력 규칙</b><span>AI가 지켜야 할 양식. 어긴 답은 ④에서 돌려보낸다.</span><em>③ → ④</em></div>
+    <div class="mat"><b>구성안 양식</b><span>AI가 채워야 할 빈칸 44개의 정의. 여기 설명을 채웠더니 통과율이 84%→94%가 됐다.</span><em>③ 모습을 짓는다</em></div>
+    <div class="mat"><b>환경</b><span>기기·공간 여유·시야 거리·목적을 숫자로 적어둔 표.</span><em>① 환경을 읽는다</em></div>
+    <div class="mat"><b>관찰자</b><span>가상의 사람들. 급한 사람, 깊이 보는 사람, 처음 온 사람.</span><em>① 환경을 읽는다</em></div>
+    <div class="mat"><b>번역 표</b><span>재질·크기·색의 숫자. 렌더러만 읽는다.</span><em>⑥ 눈에 보이게 한다</em></div>
+  </div>
+</section>
+
+<section>
+  <h2>세계를 움직이는 원리 여섯 개</h2>
+  <p class="sub">개별 상황마다 규칙을 붙이지 않는다. 이 여섯 개만 두고 나머지는 저절로 나오게 한다.
+  <b>여섯 개 모두 기계가 계산한다.</b> AI에게 맡기지 않는다.</p>
+  <div>
+    <div class="law"><b>적응</b><span>지금 환경에 맞는 유전자일수록 모습으로 드러난다</span><span class="dot">안 돎</span></div>
+    <div class="law"><b>경쟁</b><span>자리가 모자라면 값어치 낮은 것부터 작아진다</span><span class="dot">안 돎</span></div>
+    <div class="law"><b>전파</b><span>변화는 가까운 이웃에게 번진다</span><span class="dot">안 돎</span></div>
+    <div class="law"><b>상속</b><span>새로 생긴 것은 가장 비슷한 선배에게서 물려받는다</span><span class="dot ok">돈다</span></div>
+    <div class="law"><b>변이</b><span>부모와 환경이 다른 만큼만 달라진다</span><span class="dot ok">돈다</span></div>
+    <div class="law"><b>망각</b><span>오래 안 쓰인 유전자는 약해지다 사라진다</span><span class="dot">안 돎</span></div>
+  </div>
+  <p class="sub" style="margin-top:1rem">안 도는 네 개는 전부 <b>⑦ 일기장</b>이 없어서다. 원인이 안 쌓이면 적응도 경쟁도 계산할 수 없다.</p>
+</section>
+
+<section>
+  <h2>지금 어디까지 왔나</h2>
+  <p class="sub">설계(DECISIONS 12장)가 정해둔 여섯 개의 관문이다.
+  <b>1~3번을 통과하면 “이게 현실에서 된다”</b>고 보기로 했고, 4~6번을 통과하면 생명 모델로 확장할 수 있다고 봤다.</p>
+  <div>
+    <div class="goal"><span class="n">1</span><span><b>생성</b><span>AI가 설계도를 제대로 내는가</span></span><span class="dot ok">통과</span></div>
+    <div class="goal"><span class="n">2</span><span><b>렌더</b><span>그걸 의미 있게 그리는가 — 안 겹치고 안 잘린다. “의미 있게”는 못 쟀다</span></span><span class="dot half">반쪽</span></div>
+    <div class="goal key"><span class="n">3</span><span><b>차이 — 매번 다른 모습이 고정 화면보다 나은가</b><span>이 프로젝트가 존재할 이유 그 자체다. 그런데 <b>재는 방법조차 아직 없다.</b></span></span><span class="dot">안 함</span></div>
+    <div class="goal"><span class="n">4</span><span><b>대화형 수정</b><span>“이거 좀 크게” 라고 말하면 그것만 바뀌는가</span></span><span class="dot">안 함</span></div>
+    <div class="goal"><span class="n">5</span><span><b>재현</b><span>중요 표시한 건 똑같이, 나머지는 비슷하게 다시 나오는가</span></span><span class="dot">안 함</span></div>
+    <div class="goal"><span class="n">6</span><span><b>유전</b><span>원리대로 물려지고 족보로 설명되는가 — 상속만 쟀다</span></span><span class="dot half">부분</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>지금 그림이 심심한 이유</h2>
+  <p class="sub">만들어보니 모양이 다 비슷하게 나온다. 원인은 네 가지고, 셋은 <b>설계를 어긴 것</b>이라 되돌리기로 이미 정해져 있다.</p>
+  <ul class="why">
+    <li><b>AI가 보낸 정보의 절반을 버린다</b><span>개체끼리의 <b>관계</b>, 손으로 하는 <b>동작</b>, <b>입력</b>을 번역기가 안 쓰고 버린다. “유전자가 따로 논다”는 느낌의 직접 원인이다. (설계 22장 위반 → 되돌릴 것)</span></li>
+    <li><b>안쪽을 네모 칸으로 똑같이 나눠놨다</b><span>삐져나가는 걸 막으려고 그랬다. 덕분에 잘림은 사라졌지만 <b>무엇을 하려는지가 달라도 그림이 같아졌다.</b> 다른 길을 찾아야 한다.</span></li>
+    <li><b>재질이 색깔로만 쓰인다</b><span>땅·물·하늘·종이·유리·실이 다 똑같이 생겼다. 설계는 재질마다 다른 표현을 갖자고 했다. (설계 21장 위반 → 되돌릴 것)</span></li>
+    <li><b>숫자와 글자를 거의 안 찍는다</b><span>“숫자 없이도 양을 느끼게 하자”를 잘못 읽어 아예 안 찍었다. 설계는 <b>지도의 지명처럼 또렷한 글자 층을 따로 두라</b>고 했다. 둘 다여야 한다. (설계 21장 위반 → 되돌릴 것)</span></li>
+  </ul>
+</section>
+
+<section>
+  <h2>지금 정해야 할 것</h2>
+  <p class="sub">셋 다 내가 혼자 정하면 안 되는 것들이다.</p>
+
+  <div class="fork">
+    <b>가. 다음에 뭘 할까</b>
+    <ul>
+      <li><strong>① 3번(차이)을 잴 방법부터 만든다</strong> — 제일 중요한 관문인데 비어 있다. 다만 “낫다”를 어떻게 재는지부터 정해야 해서 품이 든다.</li>
+      <li><strong>② 되돌릴 것 세 개를 먼저 되돌린다</strong> — 그림이 바로 달라진다. 설계대로 돌아가는 일이라 논쟁이 없다.</li>
+      <li><strong>③ 일기장(⑦)을 세워 원리 네 개를 돌린다</strong> — 이 프로젝트의 핵심인 “진화”가 비로소 돈다. 가장 크고 오래 걸린다.</li>
+    </ul>
+  </div>
+
+  <div class="fork">
+    <b>나. 폴더를 설계대로 옮길까, 설계를 지금 모양에 맞출까</b>
+    <ul>
+      <li>번역기와 자리잡기를 설계가 정한 자리가 아닌 곳에 만들어놨다.</li>
+      <li><strong>옮기면</strong> 하루. <strong>설계를 고치면</strong> 10분. 둘 다 말은 된다.</li>
+    </ul>
+  </div>
+
+  <div class="fork">
+    <b>다. 네모 칸 나누기를 걷어낼까</b>
+    <ul>
+      <li><strong>걷어내면</strong> 모양이 다양해진다. 대신 삐져나가 잘리는 문제가 돌아올 수 있다.</li>
+      <li><strong>두면</strong> 안전하지만 계속 비슷하게 생긴다.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>문서 네 개가 각각 답하는 질문</h2>
+  <div class="docs">
+    <div class="doc"><b>SCENARIO</b><span>사람이 <b>무엇을 겪는가</b><br>만들 게 맞는지 감 잡을 때</span></div>
+    <div class="doc"><b>DECISIONS</b><span><b>왜</b> 이렇게 정했나<br>바꾸자는 말이 나올 때</span></div>
+    <div class="doc"><b>SPEC</b><span><b>어떻게</b> 만드나<br>개발자가 구현할 때</span></div>
+    <div class="doc"><b>MAP</b><span><b>지금 뭐가 있나</b><br>방향을 판단할 때 — 이 그림의 글자판</span></div>
+  </div>
+</section>
+
+<p class="foot">이 그림은 <b>MAP·DECISIONS·SPEC</b>을 그대로 옮긴 것이다. 구조가 바뀌면 같은 커밋에서 둘 다 고친다.
+모르는 말이 나오면 그 말이 잘못된 것이니 지적해달라.</p>
+
+</div>
