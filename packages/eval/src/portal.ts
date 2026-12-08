@@ -8,7 +8,8 @@
  *   ④ 검사한다           양식·금칙어·관계를 떨어뜨리지 않았나
  *   ⑤⑥ 번역한다          구성안 -> 보통 UI
  */
-import { loadConfig, seedFormSpec, seedsFor, type Seed } from '@genesis/core';
+import { collect, asData, type Source } from '@genesis/collect';
+import { loadConfig, dataShapes, seedFormSpec, seedsFor, type Seed } from '@genesis/core';
 import { bindPaths, describe as describeShape, express, type ModelCaller } from '@genesis/express';
 import { documentHtml, type RenderEntity } from '@genesis/render';
 import { readFileSync } from 'node:fs';
@@ -37,12 +38,18 @@ export interface PortalResult {
   html: string;
   steps: PortalStep[];
   biome: string;
+  /** 못 가져온 곳과 그 까닭. 숨기지 않는다. */
+  missed: string[];
 }
 
 export async function runPortal(caller: ModelCaller, biome: string, view: string): Promise<PortalResult> {
   const cfg = loadConfig();
   const dir = join(cfg.root, 'fixtures', 'portal');
-  const all = JSON.parse(readFileSync(join(dir, 'data.json'), 'utf8')) as Record<string, unknown>;
+  // ⓪ 수집 — 설정에 적힌 곳에서 모아온다. 손으로 넣은 파일도 수집의 한 갈래다.
+  //    못 가져온 곳은 그 묶음이 없는 것으로 둔다. 화면 전체가 비지 않는다.
+  const gathered = await collect(cfg.sources.sources as Source[], { root: cfg.root });
+  const all = asData(gathered);
+  const missed = gathered.filter((g) => g.data === null);
   const plan = JSON.parse(readFileSync(join(dir, 'portal.json'), 'utf8')) as {
     sections: PortalSection[];
   };
@@ -58,11 +65,14 @@ export async function runPortal(caller: ModelCaller, biome: string, view: string
   let n = 0;
 
   for (const sec of plan.sections) {
-    const data = all[sec.source];
+    const data = all[sec.id] ?? all[sec.source];
     if (data === undefined) continue;
     const shape = describeShape(data, shapeOpts);
-    // ② 그 환경에 맞는 씨앗 가운데 이 행위의 것을 고른다. 없으면 환경을 가리지 않고 고른다.
+    // ② 그 환경 **그리고 그 자료**에 맞는 씨앗 가운데 이 행위의 것을 고른다(24-28).
+    //    자료에 한도가 없으면 막대를 쓰는 씨앗은 뽑히지 않는다.
+    const shapes = dataShapes(shape);
     const seed: Seed | undefined =
+      seedsFor(cfg.seeds.seeds, env, sec.act, shapes)[0] ??
       seedsFor(cfg.seeds.seeds, env, sec.act)[0] ??
       cfg.seeds.seeds.find((s) => s.act === sec.act);
     if (!seed) continue;
@@ -106,5 +116,5 @@ export async function runPortal(caller: ModelCaller, biome: string, view: string
     cfg: cfg.render,
     design: cfg.design,
   });
-  return { html, steps, biome };
+  return { html, steps, biome, missed: missed.map((g) => `${g.id}: ${g.why}`) };
 }

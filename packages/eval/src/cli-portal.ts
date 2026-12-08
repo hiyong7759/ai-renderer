@@ -18,6 +18,8 @@ const r = await runPortal(caller, biome, view);
 
 console.log('');
 console.log(`포털 시안 / 기후대 ${r.biome} / 보는 창 ${view}`);
+// 못 가져온 곳은 숨기지 않는다. 그 묶음이 없는 것으로 두고 까닭을 말한다.
+for (const m of r.missed) console.log(`  못 가져옴  ${m}`);
 for (const s of r.steps) {
   console.log(
     `  ${s.section.padEnd(6)} 자료 ${s.source.padEnd(6)} 행위 ${s.act.padEnd(8)} ` +

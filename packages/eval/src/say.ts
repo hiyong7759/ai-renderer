@@ -15,6 +15,7 @@ import {
   constraintIssues,
   constraintText,
   listen,
+  Past,
   type Said,
 } from '@genesis/listen';
 import { entityHtml, documentHtml, type RenderEntity } from '@genesis/render';
@@ -129,7 +130,9 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
     new Map(es.map((e) => [e.id, entityHtml(e, pos, rctx)]));
 
   const rows: SayRow[] = [];
-  const history: RenderEntity[][] = [entities.map((e) => ({ ...e }))];
+  // 걸음은 **개체마다** 쌓는다. 판 전체를 되감으면 말하지 않은 개체까지 돌아간다.
+  const past = new Past<Expression>(cfg.principles.say.history);
+  for (const e of entities) past.push(e.id, e.expression);
   let now = entities;
 
   for (const c of cases) {
@@ -160,11 +163,9 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
         const applied = applyAsks(cfg, now[idx]!.expression, asks);
         let next = now.map((e) => ({ ...e }));
         if (applied.undo) {
-          const prev = history.length > 1 ? history[history.length - 2]! : history[0]!;
-          next = prev.map((e) => ({ ...e }));
-          undone =
-            entityHtml(next[idx]!, pos, rctx) ===
-            entityHtml(prev[idx]!, pos, rctx);
+          const back = past.back(said.target);
+          undone = back !== null;
+          if (back) next[idx] = { ...next[idx]!, expression: back };
         } else {
           if (applied.expression) next[idx] = { ...next[idx]!, expression: applied.expression };
           if (applied.constraint) {
@@ -192,8 +193,7 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
           if (id === said.target) continue;
           if (before.get(id) !== html) onlyTarget = false;
         }
-        history.push(next.map((e) => ({ ...e })));
-        if (history.length > cfg.principles.say.history) history.shift();
+        if (!applied.undo) past.push(said.target, next[idx]!.expression);
         now = next;
       }
     }

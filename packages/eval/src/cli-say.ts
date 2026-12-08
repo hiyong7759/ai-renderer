@@ -13,8 +13,9 @@ const arg = (name: string, dflt: string): string => {
 
 async function main(): Promise<void> {
   const cfg = loadConfig();
-  const expressCaller = anthropicCaller(cfg);
-  const listenCaller = anthropicCaller(cfg, { tool: listenTool(cfg) });
+  const key = process.env['GENESIS_ANTHROPIC_KEY'];
+  const expressCaller = anthropicCaller(cfg, { apiKey: key });
+  const listenCaller = anthropicCaller(cfg, { apiKey: key, tool: listenTool(cfg) });
   // 도구가 둘이다. 말 알아듣기는 말 도구로, 발현은 구성안 도구로 부른다.
   const caller: ModelCaller = async (call) =>
     call.system.startsWith('너는 사람이 한 말을')

@@ -205,6 +205,9 @@ function renderLines(
       // 되풀이하지 않는 자리는 첫 줄에만 둔다. 모든 줄에 같은 글을 되풀이하지 않는다.
       if (times > 1 && mine === 1 && k > 0) continue;
       const i = paired ? parentIndex : mine > 1 ? k : 0;
+      // **지금 여기는 하나뿐이다.** 여럿 중 지금 것을 가리키는 표시인데 줄마다 서면
+      // 아무것도 가리키지 못한다 (디자인 시스템 Slots).
+      if (f.slot === 'here' && k > 0) continue;
       const html = renderLeaf(expr, f, ctx, bounds, depth, i, n);
       if (!html) continue;
       if (f.slot === 'grip' || (expr.interactions ?? []).some((x) => x.primitive_id === f.id))
@@ -303,9 +306,13 @@ function renderLeaf(
     case 'count':
       // 개수 알림: 0이면 두지 않는다 (디자인 시스템 Slots).
       return text === '' || text === '0' ? '' : `<span class="rw-count"${id}>${text}</span>`;
-    case 'sign':
-      // 글이 없어도 그린다. 비면 부품 CSS 가 점으로 만든다 — 글자를 지어내지 않는다.
-      return `<span class="rw-sign${tone}"${id}${at}>${text}</span>`;
+    case 'sign': {
+      // 글이 없어도 그린다 — 비면 부품 CSS 가 점으로 만든다(글자를 지어내지 않는다).
+      // 다만 **뜻이 있을 때만**이다. 아무 뜻 없는 점이 줄마다 서면 읽는 것을 방해한다.
+      // 뜻이 있다 = 글이 걸렸거나, 씨앗이 온도를 실어 "이것은 주의다" 라고 말했거나.
+      const means = text !== '' || tone !== '' || (item.perception?.warmth ?? 0) > cfg.tone.caution_above;
+      return means ? `<span class="rw-sign${tone}"${id}${at}>${text}</span>` : '';
+    }
     case 'face':
       return text === '' ? '' : `<span class="${map.cls}"${id}${at}>${text}</span>`;
     case 'grip':

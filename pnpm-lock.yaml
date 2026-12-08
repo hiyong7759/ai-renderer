@@ -28,6 +28,12 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@22.20.7)
 
+  packages/collect:
+    dependencies:
+      '@genesis/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/core:
     dependencies:
       yaml:
@@ -39,6 +45,9 @@ importers:
 
   packages/eval:
     dependencies:
+      '@genesis/collect':
+        specifier: workspace:*
+        version: link:../collect
       '@genesis/core':
         specifier: workspace:*
         version: link:../core

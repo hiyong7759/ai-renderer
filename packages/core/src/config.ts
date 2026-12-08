@@ -153,6 +153,8 @@ export interface GenesisConfig {
   render: RenderConfig;
   /** 1세대 조상 (DECISIONS 18장, 24-24). */
   seeds: Seeds;
+  /** 수집 — 어디서 자료를 얻나 (입구). 갈아끼운다. */
+  sources: { version: string; sources: unknown[] };
   /**
    * 디자인 시스템에서 내려받은 사본 (DECISIONS 24-26). 원본은 아티팩트다.
    * 저장소 쪽에서 값을 새로 짓지 않는다 — CLAUDE.md 디자인 시스템 규칙.
@@ -205,6 +207,10 @@ export function loadConfig(root = repoRoot(), useCache = true): GenesisConfig {
     biomes: readYaml<Biomes>(join(root, 'config', 'biomes.yaml'), 'biomes.yaml'),
     render: readYaml<RenderConfig>(join(root, 'config', 'render.yaml'), 'render.yaml'),
     seeds: readYaml<Seeds>(join(root, 'config', 'seeds.yaml'), 'seeds.yaml'),
+    sources: readYaml<{ version: string; sources: unknown[] }>(
+      join(root, 'config', 'sources.yaml'),
+      'sources.yaml',
+    ),
     design: {
       tokens: JSON.parse(readFileSync(join(root, 'config', 'design', 'tokens.json'), 'utf8')) as unknown,
       bundleCss: readFileSync(join(root, 'config', 'design', 'bundle.css'), 'utf8'),

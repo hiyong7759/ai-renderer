@@ -1,0 +1,26 @@
+version: sources-0.1
+# 수집 — 어디서 자료를 얻나 (DECISIONS 2장, MAP 0절 "입구만 갈아끼운다").
+#
+# **이것은 본론이 아니다.** 본론은 가져온 뒤 어떻게 보여주느냐다(2장).
+# 그래서 쉬운 것부터 적는다 — 공개 피드 · 공개 API · 사람이 직접 넣은 것.
+# 로그인이 필요한 곳은 나중이다.
+#
+# kind
+#   feed : 공개 피드(RSS·Atom). 제목·주소·때·한 줄 요약만 꺼낸다
+#   json : 공개 API. pick 으로 쓸 가지를 고른다
+#   hand : 사람이 직접 넣은 파일. 그물이 막혀도 늘 된다
+#
+# 막힌 곳은 **못 가져왔다고 말하고 넘어간다.** 한 군데 때문에 화면 전체가 비지 않는다.
+
+sources:
+  # 지금은 전부 hand 다. 이 그릇의 그물이 허용 목록 바깥을 막고 있어서,
+  # 공개 피드를 쓰려면 사용자가 환경 설정에서 그 주소를 열어 주어야 한다.
+  - { id: 일정, kind: hand, file: fixtures/portal/sources/calendar.json }
+  - { id: 할일, kind: hand, file: fixtures/portal/sources/tasks.json }
+  - { id: 지출, kind: hand, file: fixtures/portal/sources/spend.json }
+  - { id: 날씨, kind: hand, file: fixtures/portal/sources/weather.json }
+  - { id: 메일, kind: hand, file: fixtures/portal/sources/mail.json }
+
+  # 그물이 열리면 이런 식으로 바꿔 끼운다. 가운데는 그대로다.
+  # - { id: 소식, kind: feed, url: "https://example.com/rss.xml", limit: 10 }
+  # - { id: 환율, kind: json, url: "https://example.com/rates", pick: rates, limit: 8 }
