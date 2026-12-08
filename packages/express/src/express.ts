@@ -97,9 +97,30 @@ function droppedIssues(req: ExpressRequest, child: Expression): ValidationIssue[
  * 제목이 없으면 그 줄은 쓸모가 없다. 전에는 모델이 bind 를 몇 개 걸든 통과했고,
  * 그래서 그려진 것이 빈약했다. 자리를 지웠거나 비워 두었으면 엔진이 되돌린다(원칙 4).
  */
+/**
+ * 그 연결이 **정말로 그려질 것을 가져오나** (24-35).
+ *
+ * 전에는 "bind 가 적혀 있나" 만 봤다. 그래서 한도 없는 숫자를 막대에 걸면
+ * **검사는 통과하고 화면에서는 사라지는 길**이 열렸다 — 날씨 카드에 도시 이름만 남았다.
+ *
+ * 발현은 자료 값을 받지 않는다(원칙 5). 그래서 **구조 요약으로 미리 안다**:
+ * 길이는 폭에서 나오므로, 폭이 없는 숫자(min=max 이거나 되풀이가 하나)는 **길이가 없다.**
+ */
+function willDraw(b: Expression['bind'][number], shape: DataShape): boolean {
+  if (b.channel === 'text') return true;
+  const n = shape.nodes.find((x) => x.path === b.path);
+  if (!n) return false;
+  if ((n.count ?? 0) > 1) return true; // 되풀이되는 값들끼리 서로 척도가 된다
+  if (typeof n.min === 'number' && typeof n.max === 'number' && n.max > n.min) return true;
+  if (n.type === 'boolean') return true; // 참·거짓은 0과 1 그대로
+  return false;
+}
+
 function emptyMustIssues(req: ExpressRequest, child: Expression): ValidationIssue[] {
   if (req.parents.length === 0) return [];
-  const bound = new Set(child.bind.map((b) => b.primitive_id));
+  const bound = new Set(
+    child.bind.filter((b) => willDraw(b, req.data_shape)).map((b) => b.primitive_id),
+  );
   const bySlot = new Map<string, { id: string }[]>();
   for (const f of child.form) {
     const list = bySlot.get(f.slot) ?? [];
@@ -121,9 +142,11 @@ function emptyMustIssues(req: ExpressRequest, child: Expression): ValidationIssu
         {
           code: 'empty_must',
           message:
-            `반드시 채워야 하는 자리가 비었다: ` +
+            `반드시 채워야 하는 자리에 **그려질 것이 없다**: ` +
             empty.map((f) => `${f.id}(${f.slot})`).join(', ') +
-            `. 그 자리에 데이터 경로를 걸거나, 걸 것이 없으면 그 자리를 쓰는 씨앗이 아니다.`,
+            `. 경로를 적는 것만으로는 안 된다 — 길이는 폭에서 나오므로 ` +
+            `한도 없는 숫자 하나를 막대에 걸면 아무것도 그려지지 않는다. ` +
+            `되풀이되는 경로를 걸거나, 걸 것이 없으면 그 자리를 쓰지 않는 형태로 바꾼다.`,
         },
       ];
     }

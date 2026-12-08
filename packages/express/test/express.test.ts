@@ -341,3 +341,60 @@ describe('걸린 글은 반드시 보인다 (DECISIONS 24-34)', () => {
     expect(out.attempts.some((a) => a.issues.some((i) => i.code === 'text_lost'))).toBe(true);
   });
 });
+
+describe('반드시 채울 자리는 "그려질 것" 이 있어야 한다 (DECISIONS 24-35)', () => {
+  const seedForm = [
+    { id: 'meter', primitive: 'region', slot: 'ground' },
+    { id: 'name', primitive: 'glyph', slot: 'name', parent: 'meter', must: true },
+    { id: 'track', primitive: 'region', slot: 'track', parent: 'meter' },
+    { id: 'level', primitive: 'mark', slot: 'fill', parent: 'track', must: true },
+  ];
+  const parent = {
+    gene_id: 'gauge.meter',
+    act: 'gauge',
+    form_spec: { act: 'gauge', form: seedForm, perception: {}, bind: [], relations: [] },
+  };
+  const shaped = {
+    root: 'object' as const,
+    nodes: [
+      { path: '곳', type: 'string' as const, count: 1 },
+      // 숫자 하나뿐이고 폭이 없다 — 길이가 나올 수 없다
+      { path: '지금_기온', type: 'number' as const, count: 1, min: 1, max: 1 },
+      { path: '항목[].금액', type: 'number' as const, count: 4, min: 10, max: 90 },
+    ],
+    truncated: false,
+  };
+  const child = (path: string) => ({
+    act: 'gauge',
+    form: seedForm,
+    perception: { size: 0.5 },
+    bind: [
+      { primitive_id: 'name', path: '곳', channel: 'text' },
+      { primitive_id: 'level', path, channel: 'size' },
+    ],
+    relations: [],
+    genes_used: ['gauge.meter'],
+  });
+
+  it('한도 없는 숫자 하나를 막대에 걸면 되돌린다 (경로는 적혀 있어도)', async () => {
+    const out = await express(cfg, callerOf(child('지금_기온'), child('지금_기온')), {
+      ...req,
+      act_hint: 'gauge',
+      data_shape: shaped,
+      binds: ['곳', '지금_기온', '항목[].금액'],
+      parents: [parent],
+    });
+    expect(out.attempts.some((a) => a.issues.some((i) => i.code === 'empty_must'))).toBe(true);
+  });
+
+  it('되풀이되는 숫자를 걸면 받는다', async () => {
+    const out = await express(cfg, callerOf(child('항목[].금액')), {
+      ...req,
+      act_hint: 'gauge',
+      data_shape: shaped,
+      binds: ['곳', '지금_기온', '항목[].금액'],
+      parents: [parent],
+    });
+    expect(out.source).toBe('model');
+  });
+});

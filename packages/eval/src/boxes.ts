@@ -74,7 +74,9 @@ export function sameExceptShift(before: Box[], after: Box[], target: string): bo
   const at = before.findIndex((b) => b.id === target);
   if (at < 0) return before.length === after.length;
   if (before.length !== after.length) return false;
-  let shift: number | null = null;
+  // **밀린 양은 대상이 자란 만큼이어야 한다.** 그러지 않으면 사이 간격이 벌어졌거나
+  // 엉뚱한 방향으로 움직인 것이다 (검증 세션 지적, 24-35).
+  const grew = after[at]!.h - before[at]!.h;
   for (let i = 0; i < before.length; i++) {
     const a = before[i]!;
     const b = after[i]!;
@@ -85,9 +87,7 @@ export function sameExceptShift(before: Box[], after: Box[], target: string): bo
       if (a.y !== b.y) return false; // 위쪽은 꼼짝 않는다
       continue;
     }
-    const d = b.y - a.y; // 아래쪽은 다 같은 만큼만
-    if (shift === null) shift = d;
-    else if (d !== shift) return false;
+    if (b.y - a.y !== grew) return false; // 아래쪽은 대상이 자란 만큼만
   }
   return true;
 }

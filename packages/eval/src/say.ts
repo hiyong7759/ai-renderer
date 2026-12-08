@@ -42,6 +42,8 @@ export interface SayCase {
   target: string;
   words: string;
   expect: string;
+  /** 어느 경로를 집어야 하나. 갈래만 보면 엉뚱한 것을 집어도 통과한다(24-35). */
+  path?: string;
 }
 
 export interface SayRow {
@@ -55,7 +57,10 @@ export interface SayRow {
   dropped: string[];
   kept_words: boolean;
   understood: boolean;
-  /** 정말로 무언가를 바꿨나. 안 바꿨으면 아래 셋은 셀 것이 없다. */
+  /**
+   * **대상의 화면이 실제로 달라졌나.** "요청이 적용 경로를 탔나" 가 아니다(24-35).
+   * 경로만 보면 아무 일도 안 일어난 요청이 통과로 세어진다 — 실제로 그랬다.
+   */
   applied: boolean;
   only_target: boolean | null;
   no_shove: boolean | null;
@@ -153,6 +158,17 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
    * 화면 전체에서 **대상 개체의 구간만 도려낸** 나머지.
    * 개체를 따로 그려 견주면 공유 상태가 새는 것을 못 잡는다(24-32).
    */
+  /** 대상 개체의 구간만. `rest` 의 짝이다. */
+  const mine = (html: string, target: string): string => {
+    const mark = `data-entity="${target}"`;
+    const at = html.indexOf(mark);
+    if (at < 0) return '';
+    const open = html.lastIndexOf('<section', at);
+    const nextAt = html.indexOf('data-entity="', at + mark.length);
+    const close = nextAt < 0 ? html.lastIndexOf('</div></body>') : html.lastIndexOf('<section', nextAt);
+    return html.slice(open, close);
+  };
+
   const rest = (html: string, target: string): string => {
     const mark = `data-entity="${target}"`;
     const at = html.indexOf(mark);
@@ -189,8 +205,13 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
     );
     const said: Said | null = heard.said;
     const asks = said?.asks ?? [];
-    const understood = c.expect === 'none' ? asks.length === 0 : asks.some((a) => a.kind === c.expect);
+    // 갈래만이 아니라 **무엇을 두고 한 말인지**까지 맞아야 알아들은 것이다(24-35).
+    const understood =
+      c.expect === 'none'
+        ? asks.length === 0
+        : asks.some((a) => a.kind === c.expect && (c.path === undefined || a.path === c.path));
     let applied0 = false;
+    let drew = false;
     let onlyTarget: boolean | null = null;
     let noShove: boolean | null = null;
     let askMet: boolean | null = null;
@@ -201,7 +222,6 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
       const idx = now.findIndex((e) => e.id === said.target);
       if (idx >= 0) {
         const applied = applyAsks(cfg, now[idx]!.expression, asks);
-        applied0 = true;
         askMet = true;
         let next = now.map((e) => ({ ...e }));
         if (applied.undo) {
@@ -232,6 +252,9 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
         const afterHtml = page(next);
         // **관문 4의 핵심**: 화면 전체에서 대상 구간을 뺀 나머지가 글자 그대로 같아야 한다.
         onlyTarget = rest(beforeHtml, said.target) === rest(afterHtml, said.target);
+        // **대상이 정말 달라졌는가.** 이것이 "고침" 이다. 안 달라졌으면 아무 일도 안 한 것이다.
+        drew = mine(beforeHtml, said.target) !== mine(afterHtml, said.target);
+        applied0 = drew;
         // 그리고 **옆이 밀려서도 안 된다.** 진짜 브라우저에 띄워 네모를 잰다.
         noShove = sameExceptShift(beforeBoxes, await shots.measure(afterHtml), said.target);
         if (!applied.undo) past.push(said.target, next[idx]!.expression);
@@ -249,7 +272,7 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
       dropped: heard.dropped.map((d) => `${d.ask.kind}(${d.why})`),
       kept_words: said?.words === c.words,
       understood,
-      applied: applied0,
+      applied: applied0 && drew,
       only_target: onlyTarget,
       no_shove: noShove,
       ask_met: askMet,
