@@ -15,7 +15,8 @@
     "eval:render": "tsx packages/eval/src/cli-render.ts",
     "eval:preview": "tsx packages/eval/src/cli-preview.ts",
     "eval:seed": "tsx packages/eval/src/cli-seed.ts",
-    "portal": "tsx packages/eval/src/cli-portal.ts"
+    "portal": "tsx packages/eval/src/cli-portal.ts",
+    "say": "tsx packages/eval/src/cli-say.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

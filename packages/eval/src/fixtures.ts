@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface FixtureRequest {
@@ -22,7 +22,9 @@ export interface Environments {
 export function loadFixtures(root: string): Fixture[] {
   const base = join(root, 'fixtures');
   return readdirSync(base)
-    .filter((d) => statSync(join(base, d)).isDirectory())
+    // 고정 세트는 requests.json 을 가진 폴더만이다.
+    // fixtures/ 아래에는 다른 쓰임의 폴더도 있다(포털 자료, 말 모음).
+    .filter((d) => statSync(join(base, d)).isDirectory() && existsSync(join(base, d, 'requests.json')))
     .sort()
     .map((d) => {
       const reqs = JSON.parse(readFileSync(join(base, d, 'requests.json'), 'utf8')) as {

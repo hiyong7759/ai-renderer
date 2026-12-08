@@ -30,7 +30,8 @@
         "type": "object",
         "required": [
           "id",
-          "primitive"
+          "primitive",
+          "slot"
         ],
         "additionalProperties": false,
         "properties": {
@@ -48,6 +49,31 @@
               "flow"
             ],
             "description": "그리기 단위. 아래 목록 중 하나."
+          },
+          "slot": {
+            "enum": [
+              "ground",
+              "edge",
+              "head",
+              "over",
+              "name",
+              "note",
+              "value",
+              "tag",
+              "sign",
+              "face",
+              "count",
+              "here",
+              "track",
+              "fill",
+              "grip",
+              "rule"
+            ],
+            "description": "이 조각이 맡은 구실. **생김새와 글자 층은 이것이 정한다** — 네가 크기나 색을 정하지 않는다. ground 바탕 / edge 테두리만 / head 묶음 제목 / over 주글 위의 갈래 / name 주된 글 / note 주글 아래 덧붙임 / value 뒤쪽 값·시각 / tag 짧은 상태 딱지 / sign 글 아닌 표식 / face 사람·대상 / count 개수 알림 / here 여럿 중 지금 것 / track 지나갈 길 / fill 길 위에 찬 만큼 / grip 손이 닿는 곳 / rule 줄 사이 끊김. 부모 형태에 있던 자리는 그대로 물려받는다."
+          },
+          "must": {
+            "type": "boolean",
+            "description": "반드시 채워야 하는 자리. **부모 형태에 있던 것을 그대로 옮겨 적을 뿐, 네가 새로 정하지 않는다.** 이 자리에 bind 가 없으면 되돌려진다."
           },
           "parent": {
             "type": "string",
@@ -80,7 +106,8 @@
             "$ref": "#/$defs/perception",
             "description": "이 항목 하나에만 걸리는 지각 값. 아래 이름만 쓴다."
           }
-        }
+        },
+        "description": "형태 항목들의 배열. 글자 하나로 내지 않는다. 포함 관계는 각 항목의 parent 로 잇는다. **부모 형태의 자리(slot)를 빠뜨리지 않는다** — 자리를 지우면 그 줄이 읽을 수 없게 된다."
       },
       "description": "형태 항목들의 배열. 글자 하나로 내지 않는다. 포함 관계는 각 항목의 parent 로 잇는다."
     },

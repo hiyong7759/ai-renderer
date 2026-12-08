@@ -8,9 +8,9 @@ const good: Expression = {
   act: 'gauge',
   why: '어디에 가장 많이 흘렀는지 한눈에 가늠하기 위해',
   form: [
-    { id: 'ground', primitive: 'region', shape: 'soft', material: 'ground' },
-    { id: 'heap', primitive: 'mark', parent: 'ground', shape: 'round', material: 'ground' },
-    { id: 'name', primitive: 'glyph', parent: 'heap', anchor: 'start' },
+    { id: 'ground', primitive: 'region', slot: 'ground', shape: 'soft', material: 'ground' },
+    { id: 'heap', primitive: 'mark', slot: 'sign', parent: 'ground', shape: 'round', material: 'ground' },
+    { id: 'name', primitive: 'glyph', slot: 'name', parent: 'heap', anchor: 'start' },
   ],
   perception: { size: 0.8, density: 0.4, emphasis: 0.7 },
   bind: [
@@ -62,8 +62,8 @@ describe('구성안 검증', () => {
       {
         ...good,
         form: [
-          { id: 'a', primitive: 'region', parent: 'b' },
-          { id: 'b', primitive: 'region', parent: 'a' },
+          { id: 'a', primitive: 'region', slot: 'ground', parent: 'b' },
+          { id: 'b', primitive: 'region', slot: 'ground', parent: 'a' },
         ],
         bind: [],
       },
@@ -78,7 +78,7 @@ describe('구성안 검증', () => {
   });
 
   it('프리미티브 상한을 넘기면 거부한다', () => {
-    const form = Array.from({ length: 25 }, (_, i) => ({ id: `p${i}`, primitive: 'mark' as const }));
+    const form = Array.from({ length: 25 }, (_, i) => ({ id: `p${i}`, primitive: 'mark', slot: 'sign' as const }));
     const r = validateExpression({ ...good, form, bind: [] }, ctx);
     expect(r.ok).toBe(false);
   });

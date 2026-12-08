@@ -64,6 +64,10 @@ export function parseRenderArgs(argv: string[]): RenderArgs {
   return { count: Number(get('count') ?? 24), out: get('out') ?? 'out/eval' };
 }
 
+const SLOTS = [
+  'ground', 'edge', 'head', 'over', 'name', 'note', 'value', 'tag',
+  'sign', 'face', 'count', 'here', 'track', 'fill', 'grip', 'rule',
+] as const;
 const PRIMITIVES = ['region', 'mark', 'path', 'glyph', 'handle', 'flow'] as const;
 const SHAPES = ['round', 'soft', 'sharp', 'line', 'free'] as const;
 const MATERIALS = ['ground', 'water', 'sky', 'paper', 'glass', 'thread'] as const;
@@ -94,6 +98,7 @@ export function syntheticExpression(
     form.push({
       id: `f${i}`,
       primitive: pick(PRIMITIVES, 1 + i),
+      slot: pick(SLOTS, 40 + i),
       ...(i === 0 ? {} : { parent: `f${parentIndex}` }),
       shape: pick(SHAPES, 20 + i),
       material: pick(MATERIALS, 25 + i),

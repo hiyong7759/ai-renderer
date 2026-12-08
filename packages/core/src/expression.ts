@@ -19,6 +19,14 @@ export const perceptionSchema = z
   .strict();
 
 export const primitiveKinds = ['region', 'mark', 'path', 'glyph', 'handle', 'flow'] as const;
+/**
+ * 자리 — 조각이 묶음 안에서 맡은 구실. **생김새와 글자 층은 이것이 정한다**(24-28).
+ * 기성 부품 84개를 세어 나온 자리들이다. elements.yaml `slots` 와 같은 순서.
+ */
+export const slotKinds = [
+  'ground', 'edge', 'head', 'over', 'name', 'note', 'value', 'tag',
+  'sign', 'face', 'count', 'here', 'track', 'fill', 'grip', 'rule',
+] as const;
 export const shapeKinds = ['round', 'soft', 'sharp', 'line', 'free'] as const;
 export const anchorKinds = ['center', 'start', 'end', 'around'] as const;
 export const bindChannels = [
@@ -56,6 +64,9 @@ export const formItemSchema = z
   .object({
     id: z.string(),
     primitive: z.enum(primitiveKinds),
+    slot: z.enum(slotKinds),
+    /** 반드시 채워야 하는 자리인가. **씨앗에서 물려받는 것이고 모델이 새로 정하지 않는다.** */
+    must: z.boolean().optional(),
     parent: z.string().optional(),
     shape: z.enum(shapeKinds).optional(),
     anchor: z.enum(anchorKinds).optional(),
@@ -147,7 +158,8 @@ export interface ValidationIssue {
     | 'value_literal'
     | 'inert'
     | 'dropped_relations'
-    | 'dropped_interactions';
+    | 'dropped_interactions'
+    | 'empty_must';
   message: string;
 }
 

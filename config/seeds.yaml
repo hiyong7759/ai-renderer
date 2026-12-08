@@ -1,145 +1,308 @@
-version: seeds-0.1
+version: seeds-0.2
 # 씨앗 = 1세대 조상 (DECISIONS 18장 "원시 개체", 24-16 "검증된 기성 형태에서 출발").
 #
-# 백지에서 짓지 않는다. 인류가 30년 다듬은 해법을 **우리 어휘로 옮긴 것**이 여기다.
-# 3층 구조(행위 -> 형태 -> 지각)의 가운데가 비어 있어 모델이 받는 말이 사실상
-# "네모 하나 그려" 였다. 그 빈칸을 채우는 것이 씨앗이다.
+# 0.2 에서 바뀐 것 (24-28): 0.1 은 **뼈대만** 옮겼다. 자리가 두세 개뿐이고 글자 층도
+# 상태도 없었다. 기성 부품을 전수 조사(docs/reference/뜯어본결과.md)해 보니
+# 부품은 네모 하나가 아니라 **자리의 모음**이었고, 자리마다 층이 정해져 있었고,
+# 상태가 여섯 가지였다. 그것을 전부 넣었다. 덜어내는 것은 나중 일이다.
 #
 # 규칙
 # - 어휘는 elements.yaml 것만 쓴다. 카드·버튼 같은 말은 여기에도 쓰지 않는다(원칙 9).
 #   가져오는 것은 **이름이 아니라 해법**이다.
 # - bind 는 없다. 데이터는 발현할 때 붙는다(원칙 5).
+# - slot 이 생김새와 글자 층을 정한다. 조각이 무엇으로 보일지는 slot 이 혼자 정한다.
+# - must: true 인 자리는 **반드시 데이터가 걸려야 한다.** 검사(④)가 비면 되돌린다.
+#   다만 **표식(sign)과 끝을 모르는 기다림에는 걸지 않는다.** 그것은 데이터가 아니라
+#   씨앗이 들고 있는 뜻이다. 걸 데이터가 없는 자리에 must 를 걸면 되돌림만 난다(24-28).
 # - from 과 to 에 같은 id 를 쓰면 "그 되풀이들끼리" 라는 뜻이다.
-#   (목록의 줄들이 서로 견주어진다 / 차례를 이룬다)
-# - fits 는 이 유전자가 맞는 환경 범위다(9장). 원리 1(적응)이 읽는다.
+# - fits.device/space_room/view_distance 는 환경 범위, fits.data 는 **자료 생김새**다.
+#   자료가 맞지 않으면 그 씨앗은 뽑히지 않는다 (날씨에 막대가 붙던 것이 이것으로 막힌다).
 # - cost 는 자리와 관심을 얼마나 먹는지다(9장). 원리 2(경쟁)가 읽는다.
+# - states 는 그 씨앗이 **가질 수 있는** 상태다. 어느 상태가 되는지는 데이터가 정한다.
 
 seeds:
-  # -------------------------------------------------------------------------
+  # ═══ 담다 (hold) ═══════════════════════════════════════════════════════
   - id: hold.bundle
     act: hold
     why: 흩어진 것을 하나로 묶어 지닌다
-    source: 공통 바탕 + 안쪽 여백 + 얕은 들림 + 머리 한 줄 (머티리얼 묶음 상자, 애플 지침 묶음)
-    fits: { device: [0.0, 1.0], space_room: [0.2, 1.0], view_distance: [0.0, 0.8] }
+    source: 바탕이 있는 묶음 상자 — 머티리얼 filled card, 애플 box
+    fits: { device: [0.0, 1.0], space_room: [0.2, 1.0], view_distance: [0.0, 0.8], data: [text] }
     cost: { space: 0.45, attention: 0.35 }
     perception: { density: 0.55, emphasis: 0.4 }
+    states: [on, off]
     form:
-      - { id: bundle, primitive: region, material: paper, shape: soft, perception: { density: 0.55, emphasis: 0.3 } }
-      - { id: name,   primitive: glyph,  parent: bundle, anchor: start, perception: { emphasis: 0.8 } }
-      - { id: piece,  primitive: region, parent: bundle, shape: soft, perception: { density: 0.65 } }
+      - { id: bundle, primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.55, emphasis: 0.3 } }
+      - { id: head,   primitive: glyph,  slot: head, parent: bundle, anchor: start, must: true, perception: { emphasis: 0.8 } }
+      - { id: piece,  primitive: region, slot: ground, parent: bundle, shape: soft, perception: { density: 0.65 } }
     relations:
-      - { from: name, to: piece, kind: order }
+      - { from: head, to: piece, kind: order }
 
-  # -------------------------------------------------------------------------
+  - id: hold.frame
+    act: hold
+    why: 바탕을 깔지 않고 윤곽만으로 묶는다
+    source: 테두리형 묶음 — 머티리얼 outlined card. 바탕이 겹치면 층이 많아 보이므로 윤곽만 쓴다
+    fits: { device: [0.0, 1.0], space_room: [0.15, 1.0], view_distance: [0.0, 0.7], data: [text] }
+    cost: { space: 0.3, attention: 0.25 }
+    perception: { density: 0.35, emphasis: 0.3 }
+    states: [on, off]
+    form:
+      - { id: frame, primitive: region, slot: edge, material: paper, shape: soft, perception: { density: 0.3, emphasis: 0.25 } }
+      - { id: head,  primitive: glyph,  slot: head, parent: frame, anchor: start, must: true, perception: { emphasis: 0.7 } }
+      - { id: piece, primitive: region, slot: ground, parent: frame, shape: soft, perception: { density: 0.6 } }
+    relations:
+      - { from: head, to: piece, kind: order }
+
+  # ═══ 잡다 (grasp) ══════════════════════════════════════════════════════
   - id: grasp.grip
     act: grasp
     why: 조작할 지점을 쥔다
-    source: 손가락이 닿는 최소 크기 + 눌림이 드러나는 테두리 + 글자 대비 확보 (머티리얼 누름, 애플 지침 조작 요소)
-    fits: { device: [0.0, 1.0], space_room: [0.05, 1.0], view_distance: [0.0, 0.6] }
+    source: 윤곽이 있는 쥘 자리 — 머티리얼 outlined button, 애플 bordered. 손가락 최소 44
+    fits: { device: [0.0, 1.0], space_room: [0.05, 1.0], view_distance: [0.0, 0.6], data: [text] }
     cost: { space: 0.2, attention: 0.6 }
     perception: { emphasis: 0.8, size: 0.5 }
+    states: [on, off]
     form:
-      - { id: grip, primitive: handle, shape: soft, anchor: center, perception: { emphasis: 0.85, size: 0.5 } }
-      - { id: word, primitive: glyph,  parent: grip, anchor: center, perception: { emphasis: 0.7 } }
+      - { id: grip, primitive: handle, slot: grip, shape: soft, anchor: center, perception: { emphasis: 0.85, size: 0.5 } }
+      - { id: word, primitive: glyph,  slot: name, parent: grip, anchor: center, must: true, perception: { emphasis: 0.7 } }
+      - { id: sign, primitive: mark,   slot: sign, parent: grip, anchor: start, perception: { emphasis: 0.5 } }
+    relations:
+      - { from: sign, to: word, kind: order }
     interactions:
       - { primitive_id: grip, gesture: push, effect: { kind: detail } }
 
-  # -------------------------------------------------------------------------
+  - id: grasp.plain
+    act: grasp
+    why: 글자만으로 쥐게 한다 — 곁들이는 동작이라 자리를 적게 먹는다
+    source: 글자형 쥘 자리 — 머티리얼 text button, 애플 plain. 주된 동작 옆의 보조 동작에 쓴다
+    fits: { device: [0.0, 1.0], space_room: [0.02, 0.6], view_distance: [0.0, 0.5], data: [text] }
+    cost: { space: 0.08, attention: 0.35 }
+    perception: { emphasis: 0.55, size: 0.35 }
+    states: [off]
+    form:
+      - { id: grip, primitive: handle, slot: grip, shape: soft, anchor: center, perception: { emphasis: 0.5, size: 0.35 } }
+      - { id: word, primitive: glyph,  slot: name, parent: grip, anchor: center, must: true, perception: { emphasis: 0.6 } }
+    interactions:
+      - { primitive_id: grip, gesture: push, effect: { kind: detail } }
+
+  # ═══ 비교하다 (compare) ════════════════════════════════════════════════
   - id: compare.rows
     act: compare
     why: 여럿을 같은 잣대로 나란히 본다
-    source: 같은 바닥선 + 같은 척도 + 이름은 앞쪽 값은 뒤쪽 (머티리얼 자료 줄, 애플 지침 견줌)
-    fits: { device: [0.3, 1.0], space_room: [0.4, 1.0], view_distance: [0.2, 1.0] }
+    source: 같은 바닥선 + 같은 척도 + 이름 앞쪽 값 뒤쪽 — 머티리얼 data table, 애플 견줌.
+      줄 사이에 선을 두지 않는다. 선이 비교를 끊는다
+    fits: { device: [0.3, 1.0], space_room: [0.4, 1.0], view_distance: [0.2, 1.0], data: [repeats, quantity] }
     cost: { space: 0.75, attention: 0.6 }
     perception: { density: 0.7, emphasis: 0.5 }
+    states: [on, off, bad]
     form:
-      - { id: set,    primitive: region, material: paper, shape: soft, perception: { density: 0.7 } }
-      - { id: row,    primitive: region, parent: set, shape: sharp, perception: { density: 0.8 } }
-      - { id: name,   primitive: glyph,  parent: row, anchor: start, perception: { emphasis: 0.55 } }
-      - { id: amount, primitive: mark,   parent: row, anchor: end,   perception: { emphasis: 0.75 } }
+      - { id: set,    primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.7 } }
+      - { id: row,    primitive: region, slot: ground, parent: set, shape: sharp, perception: { density: 0.8 } }
+      - { id: name,   primitive: glyph,  slot: name,  parent: row, anchor: start, must: true, perception: { emphasis: 0.55 } }
+      - { id: track,  primitive: region, slot: track, parent: row, shape: round, perception: { density: 0.3 } }
+      - { id: amount, primitive: mark,   slot: fill,  parent: track, must: true, perception: { emphasis: 0.75 } }
+      - { id: figure, primitive: glyph,  slot: value, parent: row, anchor: end, must: true, perception: { emphasis: 0.65 } }
     relations:
       - { from: row,  to: row,    kind: compare }
-      - { from: name, to: amount, kind: order }
+      - { from: name, to: figure, kind: order }
 
-  # -------------------------------------------------------------------------
+  - id: compare.tally
+    act: compare
+    why: 막대 없이 값만 나란히 세운다 — 정확히 읽어야 할 때
+    source: 값 정렬 표 — 머티리얼 data table(수치 열), 애플 multicolumn table.
+      숫자는 자릿수를 맞춰 세운다
+    fits: { device: [0.2, 1.0], space_room: [0.25, 1.0], view_distance: [0.0, 0.7], data: [repeats, quantity] }
+    cost: { space: 0.45, attention: 0.5 }
+    perception: { density: 0.8, emphasis: 0.45 }
+    states: [on, off, bad]
+    form:
+      - { id: set,    primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.8 } }
+      - { id: row,    primitive: region, slot: ground, parent: set, shape: sharp, perception: { density: 0.85 } }
+      - { id: name,   primitive: glyph,  slot: name,  parent: row, anchor: start, must: true, perception: { emphasis: 0.55 } }
+      - { id: figure, primitive: glyph,  slot: value, parent: row, anchor: end, must: true, perception: { emphasis: 0.7 } }
+    relations:
+      - { from: row,  to: row,    kind: compare }
+      - { from: name, to: figure, kind: order }
+
+  # ═══ 가늠하다 (gauge) ══════════════════════════════════════════════════
   - id: gauge.meter
     act: gauge
     why: 양과 정도를 숫자를 읽지 않아도 안다
-    source: 가로로 채워지는 길이 + 가득 참과의 대비 + 또렷한 숫자를 곁에 (머티리얼 진행 길이, 애플 지침 눈금)
-    fits: { device: [0.0, 1.0], space_room: [0.1, 1.0], view_distance: [0.3, 1.0] }
+    source: 가로로 채워지는 길 + 가득 참과의 대비 + 또렷한 숫자를 곁에 —
+      머티리얼 linear progress, 애플 gauge. 막대 두께 8
+    # 한도가 있는 양에만 맞는다. 한도가 없으면 채움이 뜻을 갖지 못한다
+    fits: { device: [0.0, 1.0], space_room: [0.1, 1.0], view_distance: [0.3, 1.0], data: [bounded] }
     cost: { space: 0.3, attention: 0.4 }
     perception: { emphasis: 0.6, density: 0.45 }
+    states: [bad, off]
     form:
-      - { id: meter,  primitive: region, material: water, shape: round, perception: { density: 0.4 } }
-      - { id: level,  primitive: mark,   parent: meter, anchor: start, perception: { emphasis: 0.85 } }
-      - { id: figure, primitive: glyph,  parent: meter, anchor: end,   perception: { emphasis: 0.6 } }
+      - { id: meter,  primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.4 } }
+      - { id: name,   primitive: glyph,  slot: name,  parent: meter, anchor: start, must: true, perception: { emphasis: 0.55 } }
+      - { id: track,  primitive: region, slot: track, parent: meter, material: water, shape: round, perception: { density: 0.3 } }
+      - { id: level,  primitive: mark,   slot: fill,  parent: track, must: true, perception: { emphasis: 0.85 } }
+      - { id: figure, primitive: glyph,  slot: value, parent: meter, anchor: end, must: true, perception: { emphasis: 0.6 } }
     relations:
-      - { from: level, to: figure, kind: order }
+      - { from: name,  to: figure, kind: order }
+      - { from: level, to: figure, kind: cause }
 
-  # -------------------------------------------------------------------------
+  - id: gauge.mark
+    act: gauge
+    why: 한도가 없는 값을 크게 하나만 보여준다
+    source: 큰 숫자 하나 + 갈래 한 줄 — 애플 widget·complication. 한도가 없으면 막대를 쓰지 않는다
+    fits: { device: [0.0, 1.0], space_room: [0.05, 0.7], view_distance: [0.4, 1.0], data: [quantity] }
+    cost: { space: 0.2, attention: 0.5 }
+    perception: { emphasis: 0.8, density: 0.3 }
+    states: [bad, off]
+    form:
+      - { id: plate,  primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.3 } }
+      - { id: over,   primitive: glyph,  slot: over,  parent: plate, anchor: start, perception: { emphasis: 0.35 } }
+      - { id: figure, primitive: glyph,  slot: value, parent: plate, anchor: start, must: true, perception: { emphasis: 0.9, size: 0.8 } }
+      - { id: note,   primitive: glyph,  slot: note,  parent: plate, anchor: start, perception: { emphasis: 0.3 } }
+    relations:
+      - { from: over,   to: figure, kind: order }
+      - { from: figure, to: note,   kind: order }
+
+  # ═══ 찾다 (find) ═══════════════════════════════════════════════════════
   - id: find.shelf
     act: find
     why: 많은 것 가운데 찾는 것으로 간다
-    source: 한 줄에 하나 + 같은 높이 + 이름은 앞쪽 곁들인 것은 뒤쪽 + 훑기 좋은 차례 (머티리얼 줄 묶음, 애플 지침 훑어보기)
-    fits: { device: [0.0, 1.0], space_room: [0.3, 1.0], view_distance: [0.2, 1.0] }
+    source: 한 줄에 하나 + 같은 높이 + 훑기 좋은 차례 — 머티리얼 list(한 줄 56), 애플 lists.
+      줄 사이 얕은 선이 어디서 끊기는지 말한다
+    fits: { device: [0.0, 1.0], space_room: [0.3, 1.0], view_distance: [0.2, 1.0], data: [repeats, text] }
     cost: { space: 0.7, attention: 0.5 }
     perception: { density: 0.75, emphasis: 0.45 }
+    states: [on, off, bad, held]
     form:
-      - { id: shelf, primitive: region, material: paper, shape: soft,  perception: { density: 0.75 } }
-      - { id: item,  primitive: region, parent: shelf, shape: sharp,   perception: { density: 0.8 } }
-      - { id: name,  primitive: glyph,  parent: item,  anchor: start,  perception: { emphasis: 0.65 } }
-      - { id: hint,  primitive: glyph,  parent: item,  anchor: end,    perception: { distance: 0.45, emphasis: 0.3 } }
-      - { id: edge,  primitive: path,   parent: shelf, shape: line,    perception: { distance: 0.6 } }
+      - { id: shelf, primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.75 } }
+      - { id: item,  primitive: region, slot: ground, parent: shelf, shape: sharp, perception: { density: 0.8 } }
+      - { id: here,  primitive: mark,   slot: here,  parent: item, anchor: start, perception: { emphasis: 0.9 } }
+      - { id: sign,  primitive: mark,   slot: sign,  parent: item, anchor: start, perception: { emphasis: 0.4 } }
+      - { id: name,  primitive: glyph,  slot: name,  parent: item, anchor: start, must: true, perception: { emphasis: 0.65 } }
+      - { id: value, primitive: glyph,  slot: value, parent: item, anchor: end, perception: { distance: 0.45, emphasis: 0.4 } }
+      - { id: edge,  primitive: path,   slot: rule,  parent: shelf, shape: line, perception: { distance: 0.6 } }
     relations:
-      - { from: item, to: item, kind: order }
-      - { from: name, to: hint, kind: order }
+      - { from: item, to: item,  kind: order }
+      - { from: name, to: value, kind: order }
+    interactions:
+      - { primitive_id: item, gesture: push, effect: { kind: detail } }
 
-  # -------------------------------------------------------------------------
+  - id: find.shelf.two
+    act: find
+    why: 한 줄로는 모자랄 때 — 누가 보냈고 무슨 내용인지 같이 보여준다
+    source: 두 줄짜리 줄(높이 72) — 머티리얼 list two-line.
+      주 글 아래 보조 글이 한 줄 붙고, 앞에 얼굴이나 표식이 선다
+    fits: { device: [0.0, 1.0], space_room: [0.4, 1.0], view_distance: [0.0, 0.8], data: [repeats, text] }
+    cost: { space: 0.85, attention: 0.55 }
+    perception: { density: 0.7, emphasis: 0.5 }
+    states: [on, off, bad, held]
+    form:
+      - { id: shelf, primitive: region, slot: ground, material: paper, shape: soft, perception: { density: 0.7 } }
+      - { id: item,  primitive: region, slot: ground, parent: shelf, shape: sharp, perception: { density: 0.75 } }
+      - { id: here,  primitive: mark,   slot: here,  parent: item, anchor: start, perception: { emphasis: 0.9 } }
+      - { id: face,  primitive: mark,   slot: face,  parent: item, anchor: start, perception: { emphasis: 0.5 } }
+      - { id: over,  primitive: glyph,  slot: over,  parent: item, anchor: start, perception: { emphasis: 0.3 } }
+      - { id: name,  primitive: glyph,  slot: name,  parent: item, anchor: start, must: true, perception: { emphasis: 0.7 } }
+      - { id: note,  primitive: glyph,  slot: note,  parent: item, anchor: start, must: true, perception: { emphasis: 0.35 } }
+      - { id: count, primitive: mark,   slot: count, parent: item, anchor: end, perception: { emphasis: 0.8, warmth: 0.8 } }
+      - { id: value, primitive: glyph,  slot: value, parent: item, anchor: end, perception: { distance: 0.45, emphasis: 0.4 } }
+      - { id: edge,  primitive: path,   slot: rule,  parent: shelf, shape: line, perception: { distance: 0.6 } }
+    relations:
+      - { from: item, to: item,  kind: order }
+      - { from: over, to: name,  kind: order }
+      - { from: name, to: note,  kind: order }
+      - { from: name, to: value, kind: order }
+    interactions:
+      - { primitive_id: item, gesture: push, effect: { kind: detail } }
+
+  # ═══ 열다 (open) ═══════════════════════════════════════════════════════
   - id: open.lid
     act: open
-    why: 감춘 것이 열린다는 것을 알리고 연다
-    source: 머리 줄은 늘 보이고 몸통은 접힌 채 + 열림을 알리는 쥘 자리 (머티리얼 펼침, 애플 지침 드러내기)
-    fits: { device: [0.0, 1.0], space_room: [0.1, 0.8], view_distance: [0.0, 0.7] }
+    why: 감춘 것이 있다는 것을 알리고 연다
+    source: 머리 줄은 늘 보이고 몸통은 접힌 채 + 열림을 알리는 표식 —
+      머티리얼 expansion, 애플 disclosure. 표식의 방향이 열림을 말한다
+    fits: { device: [0.0, 1.0], space_room: [0.1, 0.8], view_distance: [0.0, 0.7], data: [text] }
     cost: { space: 0.35, attention: 0.45 }
     perception: { opening: 0.35, density: 0.6 }
+    states: [on, off]
     form:
-      - { id: lid,   primitive: region, material: paper, shape: soft, perception: { opening: 0.3, density: 0.6 } }
-      - { id: title, primitive: glyph,  parent: lid, anchor: start, perception: { emphasis: 0.75 } }
-      - { id: pull,  primitive: handle, parent: lid, anchor: end,   perception: { emphasis: 0.5, size: 0.3 } }
-      - { id: body,  primitive: region, parent: lid, shape: sharp,  perception: { opening: 0.3, density: 0.65 } }
+      - { id: lid,   primitive: region, slot: ground, material: paper, shape: soft, perception: { opening: 0.3, density: 0.6 } }
+      - { id: title, primitive: glyph,  slot: head,  parent: lid, anchor: start, must: true, perception: { emphasis: 0.75 } }
+      - { id: note,  primitive: glyph,  slot: note,  parent: lid, anchor: start, perception: { emphasis: 0.3 } }
+      - { id: pull,  primitive: handle, slot: grip,  parent: lid, anchor: end, perception: { emphasis: 0.5, size: 0.3 } }
+      - { id: sign,  primitive: mark,   slot: sign,  parent: pull, perception: { emphasis: 0.6 } }
+      - { id: body,  primitive: region, slot: ground, parent: lid, shape: sharp, perception: { opening: 0.3, density: 0.65 } }
     relations:
+      - { from: title, to: note, kind: order }
       - { from: title, to: body, kind: order }
     interactions:
       - { primitive_id: pull, gesture: pull, effect: { kind: open } }
 
-  # -------------------------------------------------------------------------
+  # ═══ 기다리다 (wait) ═══════════════════════════════════════════════════
   - id: wait.course
     act: wait
     why: 얼마나 갔고 얼마나 남았는지 안다
-    source: 채워지는 길이 + 느린 움직임 + 남은 것을 곁에 (머티리얼 진행 알림, 애플 지침 기다림)
-    fits: { device: [0.0, 1.0], space_room: [0.05, 1.0], view_distance: [0.2, 1.0] }
+    source: 채워지는 길 + 남은 것을 곁에 — 머티리얼 determinate progress, 애플 progress bar.
+      끝을 아는 기다림에만 쓴다
+    fits: { device: [0.0, 1.0], space_room: [0.05, 1.0], view_distance: [0.2, 1.0], data: [bounded] }
     cost: { space: 0.25, attention: 0.35 }
     perception: { motion: 0.6, opening: 0.5 }
+    states: [bad, off]
     form:
-      - { id: span,   primitive: region, shape: round, perception: { density: 0.5 } }
-      - { id: moving, primitive: flow,   parent: span, material: water, perception: { motion: 0.7, opening: 0.5 } }
-      - { id: left,   primitive: glyph,  parent: span, anchor: end, perception: { distance: 0.35 } }
+      - { id: span,   primitive: region, slot: ground, shape: soft, perception: { density: 0.5 } }
+      - { id: name,   primitive: glyph,  slot: name,  parent: span, anchor: start, must: true, perception: { emphasis: 0.55 } }
+      - { id: track,  primitive: region, slot: track, parent: span, material: water, shape: round, perception: { density: 0.3 } }
+      - { id: moving, primitive: flow,   slot: fill,  parent: track, must: true, perception: { motion: 0.7, opening: 0.5 } }
+      - { id: left,   primitive: glyph,  slot: value, parent: span, anchor: end, must: true, perception: { distance: 0.35 } }
     relations:
-      - { from: moving, to: left, kind: order }
+      - { from: name,   to: left, kind: order }
+      - { from: moving, to: left, kind: cause }
 
-  # -------------------------------------------------------------------------
+  - id: wait.pulse
+    act: wait
+    why: 끝을 모르는 기다림을 알린다
+    source: 끝을 모를 때 길 위를 오가는 움직임 — 머티리얼 indeterminate progress.
+      가짜 진행률을 꾸며내지 않는다
+    fits: { device: [0.0, 1.0], space_room: [0.02, 1.0], view_distance: [0.2, 1.0], data: [state] }
+    cost: { space: 0.12, attention: 0.3 }
+    perception: { motion: 0.8, opening: 0.2 }
+    states: [bad, off]
+    form:
+      - { id: span,   primitive: region, slot: track, material: water, shape: round, perception: { density: 0.3 } }
+      - { id: moving, primitive: flow,   slot: fill, parent: span, perception: { motion: 0.9 } }
+      - { id: word,   primitive: glyph,  slot: note, parent: span, anchor: start, must: true, perception: { emphasis: 0.35 } }
+    relations:
+      - { from: moving, to: word, kind: cause }
+
+  # ═══ 알리다 (warn) ═════════════════════════════════════════════════════
   - id: warn.band
     act: warn
-    why: 주의가 필요한 상태를 알린다
-    source: 눈에 먼저 드는 띠 + 따뜻한 색 + 짧은 글 + 할 일 하나 (머티리얼 알림 띠, 애플 지침 경고)
-    fits: { device: [0.0, 1.0], space_room: [0.05, 1.0], view_distance: [0.0, 1.0] }
+    why: 주의가 필요한 상태를 머무르며 알린다
+    source: 눈에 먼저 드는 띠 + 따뜻한 색 + 짧은 글 + 할 일 하나 —
+      머티리얼 banner, 애플 alert. 색만으로 말하지 않는다. 표식이 같이 말한다
+    fits: { device: [0.0, 1.0], space_room: [0.05, 1.0], view_distance: [0.0, 1.0], data: [state] }
     cost: { space: 0.3, attention: 0.9 }
     perception: { emphasis: 0.95, warmth: 0.85, density: 0.4 }
+    states: [bad, off]
     form:
-      - { id: band, primitive: region, material: ground, shape: sharp, perception: { emphasis: 0.95, warmth: 0.9, density: 0.4 } }
-      - { id: word, primitive: glyph,  parent: band, anchor: start, perception: { emphasis: 0.85 } }
-      - { id: step, primitive: handle, parent: band, anchor: end,   perception: { emphasis: 0.7, size: 0.4 } }
+      - { id: band, primitive: region, slot: ground, material: ground, shape: sharp, perception: { emphasis: 0.95, warmth: 0.9, density: 0.4 } }
+      - { id: sign, primitive: mark,   slot: sign, parent: band, anchor: start, perception: { emphasis: 0.9, warmth: 0.9 } }
+      - { id: word, primitive: glyph,  slot: name, parent: band, anchor: start, must: true, perception: { emphasis: 0.85 } }
+      - { id: note, primitive: glyph,  slot: note, parent: band, anchor: start, perception: { emphasis: 0.4 } }
+      - { id: step, primitive: handle, slot: grip, parent: band, anchor: end, perception: { emphasis: 0.7, size: 0.4 } }
     relations:
+      - { from: sign, to: word, kind: order }
+      - { from: word, to: note, kind: order }
       - { from: word, to: step, kind: cause }
     interactions:
       - { primitive_id: step, gesture: push, effect: { kind: detail } }
+
+  - id: warn.tag
+    act: warn
+    why: 줄 안에서 상태를 짧게 알린다
+    source: 짧은 딱지 — 머티리얼 chip·badge, 애플 label. 글이 색과 같이 말한다
+    fits: { device: [0.0, 1.0], space_room: [0.02, 0.5], view_distance: [0.0, 0.6], data: [state] }
+    cost: { space: 0.08, attention: 0.45 }
+    perception: { emphasis: 0.7, warmth: 0.6 }
+    states: [bad, off]
+    form:
+      - { id: tag,  primitive: region, slot: tag, shape: round, perception: { emphasis: 0.7, warmth: 0.6 } }
+      - { id: word, primitive: glyph,  slot: name, parent: tag, anchor: center, must: true, perception: { emphasis: 0.75 } }

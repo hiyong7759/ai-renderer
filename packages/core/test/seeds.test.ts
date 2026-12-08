@@ -33,9 +33,22 @@ describe('씨앗 — 1세대 조상 (DECISIONS 18장, 24-24)', () => {
     }
   });
 
-  it('금지 어휘를 쓰지 않는다 (원칙 9 — 이름이 아니라 해법을 가져온다)', () => {
-    const text = JSON.stringify(seeds);
+  // 재는 곳은 **모델이 실제로 받는 속살**이다 (24-28).
+  // `source`·`why` 는 어디서 가져온 해법인지 적은 출처 메모라 모델에게 가지 않는다.
+  // 거기까지 금지하면 "머티리얼 목록에서 가져왔다" 라고 적을 수가 없고,
+  // 그러면 원칙 9 의 "이름이 아니라 해법" 을 **확인할 길이 없어진다**.
+  it('모델이 받는 속살에 금지 어휘가 없다 (원칙 9 — 이름이 아니라 해법을 가져온다)', () => {
+    const text = JSON.stringify(seeds.map((s) => seedFormSpec(s)));
     for (const word of cfg.elements.forbidden) expect(text.includes(word)).toBe(false);
+  });
+
+  it('출처가 적혀 있다 (어느 기성 해법에서 왔는지 되짚을 수 있어야 한다)', () => {
+    for (const s of seeds) expect(s.source.length).toBeGreaterThan(10);
+  });
+
+  // 관계가 없는 씨앗도 칸은 있어야 한다. 없으면 부모로 되돌아가는 길까지 막힌다(24-28).
+  it('관계가 없는 씨앗도 relations 칸을 들고 있다', () => {
+    for (const s of seeds) expect(Array.isArray(seedFormSpec(s)['relations'])).toBe(true);
   });
 
   it('데이터 값을 들고 있지 않다 (원칙 5 — bind 는 발현 때 붙는다)', () => {

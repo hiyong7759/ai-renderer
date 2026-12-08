@@ -1,4 +1,4 @@
-version: render-0.1
+version: render-0.2
 # 구성안 -> HTML/CSS 번역에 쓰는 수치와 표 (SPEC 6).
 # AI 는 여기에 관여하지 않는다. 렌더러가 결정적으로 읽어 쓴다.
 # 표의 값은 elements.yaml 의 재질 뜻(땅·물·하늘·종이·유리·실)에서 끌어낸 것이고
@@ -38,13 +38,36 @@ act:
   warn:    { kind: notice, title: yes, columns: 1 }   # 알리다: 눈에 띄는 띠
 default_act: { kind: group, title: yes, columns: 1 }
 
-primitive:              # 그리기 단위 -> 디자인 시스템의 세계 안 부품 (.rw-*)
-  region: { tag: section, cls: rw-group }   # 경계가 있는 영역 -> 묶음
-  mark:   { tag: span,    cls: rw-meter }   # 점·덩어리 -> 막대(+숫자)
-  path:   { tag: div,     cls: rw-rule  }   # 선·흐름 -> 구분선
-  glyph:  { tag: span,    cls: rw-name  }   # 글자·기호 -> 이름(숫자면 값, 상태면 꼬리표)
-  handle: { tag: button,  cls: rw-grip  }   # 쥘 수 있는 지점 -> 누르는 것
-  flow:   { tag: span,    cls: rw-meter }   # 움직임이 있는 연결 -> 막대
+# 자리 -> 디자인 시스템의 세계 안 부품 (.rw-*). **생김새는 자리가 정한다**(24-28).
+# 전에는 그리기 단위(region/mark/glyph...)가 정했는데, 그러면 글자는 전부 한 모습이었다.
+# 기성 부품은 같은 글자라도 주글·보조글·뒤값·윗글이 다 다르게 생겼다.
+slot:
+  ground: { tag: section, cls: rw-group }   # 바탕: 담는 면
+  edge:   { tag: section, cls: rw-group, mod: flat }  # 테두리만: 바탕 없이 윤곽
+  head:   { tag: h3,      cls: rw-head  }   # 머리글: 묶음의 제목
+  over:   { tag: span,    cls: rw-over  }   # 윗글: 주글 위의 갈래
+  name:   { tag: span,    cls: rw-name  }   # 주글: 주된 글
+  note:   { tag: span,    cls: rw-note  }   # 보조글: 주글 아래 덧붙임
+  value:  { tag: span,    cls: rw-value }   # 뒤값: 값·시각
+  tag:    { tag: span,    cls: rw-tag   }   # 딱지: 짧은 상태 글
+  sign:   { tag: span,    cls: rw-sign  }   # 표식: 글 아닌 표시
+  face:   { tag: span,    cls: rw-face  }   # 얼굴: 사람·대상
+  count:  { tag: span,    cls: rw-count }   # 개수알림
+  here:   { tag: span,    cls: rw-here  }   # 지금여기
+  track:  { tag: span,    cls: rw-meter }   # 길: 지나갈 범위 (채움을 안에 담는다)
+  fill:   { tag: i,       cls: rw-fill  }   # 채움: 길 위에 찬 만큼
+  grip:   { tag: button,  cls: rw-grip  }   # 쥘자리
+  rule:   { tag: div,     cls: rw-rule  }   # 구분선
+default_slot: { tag: span, cls: rw-name }
+
+# 글이 세로로 쌓이는 자리들. 이것들은 .rw-body 안에 모인다 (머티리얼 두 줄·세 줄 줄).
+stacked: [over, name, note]
+
+# 줄 높이: 든 줄 수가 정한다 (머티리얼 56 / 72 / 88)
+line_class:
+  1: ''
+  2: two
+  3: three
 
 axis:                   # 관계 -> 묶는 부품
   row:     rw-row       # 형제가 서로 다른 자리를 쓰면 한 줄

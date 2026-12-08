@@ -12,9 +12,9 @@ const good: Expression = {
   act: 'gauge',
   why: '무엇이 가장 크게 쌓였는지 한눈에 가늠하기 위해',
   form: [
-    { id: 'floor', primitive: 'region', material: 'ground', shape: 'soft' },
-    { id: 'heap', primitive: 'mark', parent: 'floor', material: 'ground' },
-    { id: 'label', primitive: 'glyph', parent: 'heap' },
+    { id: 'floor', primitive: 'region', slot: 'ground', material: 'ground', shape: 'soft' },
+    { id: 'heap', primitive: 'mark', slot: 'sign', parent: 'floor', material: 'ground' },
+    { id: 'label', primitive: 'glyph', slot: 'name', parent: 'heap' },
   ],
   perception: { size: 0.7, emphasis: 0.6 },
   bind: [
@@ -100,9 +100,9 @@ describe('핵심 구조 지문', () => {
       why: '다른 설명',
       perception: { size: 0.2 },
       form: [
-        { id: 'a', primitive: 'region', material: 'water' },
-        { id: 'b', primitive: 'mark', parent: 'a' },
-        { id: 'c', primitive: 'glyph', parent: 'b' },
+        { id: 'a', primitive: 'region', slot: 'ground', material: 'water' },
+        { id: 'b', primitive: 'mark', slot: 'sign', parent: 'a' },
+        { id: 'c', primitive: 'glyph', slot: 'name', parent: 'b' },
       ],
       bind: [
         { primitive_id: 'b', path: 'items[].amount', channel: 'size' },
@@ -116,9 +116,9 @@ describe('핵심 구조 지문', () => {
     const flat: Expression = {
       ...good,
       form: [
-        { id: 'floor', primitive: 'region' },
-        { id: 'heap', primitive: 'mark' },
-        { id: 'label', primitive: 'glyph' },
+        { id: 'floor', primitive: 'region', slot: 'ground' },
+        { id: 'heap', primitive: 'mark', slot: 'sign' },
+        { id: 'label', primitive: 'glyph', slot: 'name' },
       ],
     };
     expect(coreFingerprint(flat)).not.toBe(coreFingerprint(good));
@@ -184,8 +184,8 @@ describe('지문의 데이터 연결 정의', () => {
   const base = {
     act: 'gauge',
     form: [
-      { id: 'area', primitive: 'region' as const },
-      { id: 'lump', primitive: 'mark' as const, parent: 'area' },
+      { id: 'area', primitive: 'region', slot: 'ground' as const },
+      { id: 'lump', primitive: 'mark', slot: 'sign' as const, parent: 'area' },
     ],
     perception: { size: 0.5 },
     relations: [],
@@ -215,8 +215,8 @@ describe('지문의 데이터 연결 정의', () => {
     const b = {
       ...base,
       form: [
-        { id: 'x1', primitive: 'region' as const },
-        { id: 'x2', primitive: 'mark' as const, parent: 'x1' },
+        { id: 'x1', primitive: 'region', slot: 'ground' as const },
+        { id: 'x2', primitive: 'mark', slot: 'sign' as const, parent: 'x1' },
       ],
       bind: [{ primitive_id: 'x2', path: 'items[].amount', channel: 'size' as const }],
     };
@@ -227,7 +227,7 @@ describe('지문의 데이터 연결 정의', () => {
 describe('적응하지 않은 자식은 엔진이 되돌린다', () => {
   const parentExpr = {
     act: 'gauge',
-    form: [{ id: 'a', primitive: 'region' as const, material: 'ground' }],
+    form: [{ id: 'a', primitive: 'region', slot: 'ground' as const, material: 'ground' }],
     perception: { size: 0.5 },
     bind: [{ primitive_id: 'a', path: 'items[].amount', channel: 'size' as const }],
     relations: [],

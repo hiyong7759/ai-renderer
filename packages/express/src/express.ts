@@ -8,6 +8,7 @@ import {
 } from '@genesis/core';
 import { buildSystemPrompt, buildUserMessage, type ExpressRequest, type ParentForm } from './prompt.js';
 import type { ModelCaller } from './client.js';
+import type { DataShape } from './shape.js';
 
 export interface Attempt {
   kind: 'model' | 'retry';
@@ -90,6 +91,47 @@ function droppedIssues(req: ExpressRequest, child: Expression): ValidationIssue[
 }
 
 /**
+ * **반드시 채울 자리가 비었는지** 본다 (24-28).
+ *
+ * 기성 부품은 자리마다 "여기는 비면 안 된다" 가 정해져 있다. 메일 줄에 보낸이만 있고
+ * 제목이 없으면 그 줄은 쓸모가 없다. 전에는 모델이 bind 를 몇 개 걸든 통과했고,
+ * 그래서 그려진 것이 빈약했다. 자리를 지웠거나 비워 두었으면 엔진이 되돌린다(원칙 4).
+ */
+function emptyMustIssues(req: ExpressRequest, child: Expression): ValidationIssue[] {
+  if (req.parents.length === 0) return [];
+  const bound = new Set(child.bind.map((b) => b.primitive_id));
+  const bySlot = new Map<string, { id: string }[]>();
+  for (const f of child.form) {
+    const list = bySlot.get(f.slot) ?? [];
+    list.push(f);
+    bySlot.set(f.slot, list);
+  }
+  for (const parent of req.parents) {
+    const v = validateParentSpec(parent);
+    if (!v) continue;
+    const owed = v.form.filter((f) => f.must === true);
+    const empty = owed.filter((f) => {
+      // 자리를 통째로 지웠거나, 남겼는데 아무것도 걸지 않았으면 빈 것이다.
+      const kin = bySlot.get(f.slot) ?? [];
+      if (kin.length === 0) return true;
+      return !kin.some((k) => bound.has(k.id));
+    });
+    if (empty.length > 0) {
+      return [
+        {
+          code: 'empty_must',
+          message:
+            `반드시 채워야 하는 자리가 비었다: ` +
+            empty.map((f) => `${f.id}(${f.slot})`).join(', ') +
+            `. 그 자리에 데이터 경로를 걸거나, 걸 것이 없으면 그 자리를 쓰는 씨앗이 아니다.`,
+        },
+      ];
+    }
+  }
+  return [];
+}
+
+/**
  * 환경이 달라졌는데 부모와 완전히 똑같이 낸 자식을 걸러낸다.
  *
  * adapt_axes 가 비어 있지 않다는 것은 엔진이 "이 축들이 이만큼 달라졌다" 고 알려준 것이다.
@@ -138,9 +180,56 @@ function validateParentSpec(parent: ParentForm): Expression | null {
 }
 
 /** 부모 유전자 그대로 발현 (변이 없음). SPEC 5.3 */
-function parentFallback(parent: ParentForm): unknown {
+/**
+ * 모델이 두 번 다 틀리면 부모 형태를 그대로 쓴다. 그런데 **씨앗에는 bind 가 없다**(원칙 5).
+ * 그대로 두면 데이터가 하나도 안 걸린 빈 껍데기가 그려진다.
+ * 그래서 엔진이 자리에 맞는 경로를 **정해진 규칙으로** 건다 — 모델을 다시 부르지 않는다(원칙 4).
+ *
+ * 자리마다 받는 결이 정해져 있다: 글 자리는 글, 값 자리는 숫자, 채움은 양.
+ * 고르는 순서는 주어진 경로 차례 그대로다. 같은 입력이면 늘 같은 결과다(원칙 2).
+ */
+function bindBySlot(
+  form: { id: string; slot?: string; must?: boolean }[],
+  shape: DataShape,
+  binds: readonly string[],
+): { primitive_id: string; path: string; channel: string }[] {
+  const typeOf = new Map(shape.nodes.map((n) => [n.path, n.type]));
+  const pool = (want: 'string' | 'number'): string[] =>
+    binds.filter((b) => typeOf.get(b) === want);
+  const texts = pool('string');
+  const nums = pool('number');
+  const taken = new Set<string>();
+  const next = (xs: string[]): string | undefined => xs.find((x) => !taken.has(x));
+  // 반드시 채울 자리부터. 그다음 나머지 글·값 자리.
+  const order = [...form].sort((a, b) => Number(b.must ?? false) - Number(a.must ?? false));
+  const out: { primitive_id: string; path: string; channel: string }[] = [];
+  for (const f of order) {
+    const slot = f.slot ?? '';
+    let path: string | undefined;
+    let channel = 'text';
+    if (slot === 'name' || slot === 'note' || slot === 'over' || slot === 'head') {
+      path = next(texts) ?? next(nums);
+    } else if (slot === 'value' || slot === 'tag' || slot === 'count') {
+      path = next(nums) ?? next(texts);
+    } else if (slot === 'fill' || slot === 'track') {
+      path = next(nums);
+      channel = 'size';
+    }
+    if (!path) continue;
+    taken.add(path);
+    out.push({ primitive_id: f.id, path, channel });
+  }
+  return out;
+}
+
+function parentFallback(parent: ParentForm, req: ExpressRequest): unknown {
   const spec = (parent.form_spec ?? {}) as Record<string, unknown>;
-  return { ...spec, act: spec['act'] ?? parent.act, genes_used: [parent.gene_id] };
+  const form = Array.isArray(spec['form'])
+    ? (spec['form'] as { id: string; slot?: string; must?: boolean }[])
+    : [];
+  const had = Array.isArray(spec['bind']) ? (spec['bind'] as unknown[]) : [];
+  const bind = had.length > 0 ? had : bindBySlot(form, req.data_shape, req.binds);
+  return { ...spec, act: spec['act'] ?? parent.act, bind, genes_used: [parent.gene_id] };
 }
 
 export async function express(
@@ -173,7 +262,13 @@ export async function express(
       continue;
     }
     const v = validateExpression(raw, ctx);
-    const issues = v.ok ? [...inertIssues(req, v.value), ...droppedIssues(req, v.value)] : v.issues;
+    const issues = v.ok
+        ? [
+            ...inertIssues(req, v.value),
+            ...droppedIssues(req, v.value),
+            ...emptyMustIssues(req, v.value),
+          ]
+        : v.issues;
     attempts.push({ kind, raw, issues, usage });
     if (v.ok && issues.length === 0) {
       return {
@@ -188,7 +283,7 @@ export async function express(
   }
 
   for (const parent of req.parents) {
-    const v = validateExpression(parentFallback(parent), ctx);
+    const v = validateExpression(parentFallback(parent, req), ctx);
     if (v.ok) {
       return {
         ok: true,

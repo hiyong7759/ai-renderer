@@ -10,8 +10,8 @@ function shaped(binds: string[], extra: Partial<Expression> = {}): Expression {
     act: 'gauge',
     why: '쌓인 정도를 한눈에 가늠하기 위해',
     form: [
-      { id: 'floor', primitive: 'region', material: 'ground' },
-      { id: 'heap', primitive: 'mark', parent: 'floor', material: 'ground' },
+      { id: 'floor', primitive: 'region', slot: 'ground', material: 'ground' },
+      { id: 'heap', primitive: 'mark', slot: 'sign', parent: 'floor', material: 'ground' },
     ],
     perception: { size: 0.6 },
     bind: [{ primitive_id: 'heap', path: binds[0]!, channel: 'size' }],
@@ -55,7 +55,7 @@ describe('M1 평가 하네스', () => {
         shaped(b, {
           form: Array.from({ length: (n % 3) + 1 }, (_, i) => ({
             id: `m${i}`,
-            primitive: 'mark' as const,
+            primitive: 'mark', slot: 'sign' as const,
           })),
           bind: [{ primitive_id: 'm0', path: b[0]!, channel: 'size' }],
         }),
@@ -77,7 +77,7 @@ describe('M1 평가 하네스', () => {
         shaped(b, {
           form: Array.from({ length: (n % 3) + 1 }, (_, i) => ({
             id: `m${i}`,
-            primitive: 'mark' as const,
+            primitive: 'mark', slot: 'sign' as const,
           })),
           bind: [{ primitive_id: 'm0', path: b[0]!, channel: 'size' }],
         }),

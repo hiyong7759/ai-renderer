@@ -104,15 +104,245 @@ function renderItems(
   parentTimes = 1,
   parentIndex = 0,
 ): string {
-  const inner = childrenOf(expr, parent)
-    .map((item) => renderItem(expr, item, ctx, bounds, depth, parentTimes, parentIndex))
-    .join('');
+  const cfg = ctx.cfg;
+  const kids = childrenOf(expr, parent);
+  if (kids.length === 0) return '';
+  // 묶음(바탕·테두리)과 구분선은 블록이고, 나머지는 **줄의 자리**다.
+  const isBlock = (f: FormItem): boolean =>
+    f.slot === 'ground' || f.slot === 'edge' || f.slot === 'rule';
+  const blocks = kids.filter(isBlock);
+  const leaves = kids.filter((f) => !isBlock(f));
+
+  const parts: string[] = [];
+  if (leaves.length > 0)
+    parts.push(renderLines(expr, sortByOrder(expr, leaves), ctx, bounds, depth, parentTimes, parentIndex));
+  for (const b of blocks)
+    parts.push(renderItem(expr, b, ctx, bounds, depth, parentTimes, parentIndex));
+  const inner = parts.join('');
   if (!inner) return '';
-  const axis = axisOf(expr, parent, ctx.cfg, bounds, parentTimes);
-  return `<div class="${ctx.cfg.axis[axis] ?? ctx.cfg.axis['none']}">${inner}</div>`;
+  // 잎만 있으면 줄 자체가 이미 가로 배치다. 축 통을 또 씌우지 않는다.
+  if (blocks.length === 0) return inner;
+  const axis = axisOf(expr, parent, cfg, bounds, parentTimes);
+  return `<div class="${cfg.axis[axis] ?? cfg.axis['none']}">${inner}</div>`;
 }
 
-/** 조각 하나를 디자인 시스템 부품으로. 값이 여럿 걸려 있으면 그 수만큼 줄이 된다. */
+/**
+ * 줄 안의 차례는 **관계가 정한다** (디자인 시스템 Row: "자리가 줄 안의 차례를 정한다").
+ * `order`·`cause` 로 a→b 가 있으면 a 가 앞이다. 관계가 없으면 id 사전순 — 같은 입력에
+ * 같은 차례가 나와야 한다(원칙 2). 고리가 생기면 사전순으로 떨어진다.
+ */
+function sortByOrder(expr: Expression, leaves: FormItem[]): FormItem[] {
+  const ids = new Set(leaves.map((f) => f.id));
+  const before = new Map<string, Set<string>>();
+  for (const r of expr.relations ?? []) {
+    if ((r.kind !== 'order' && r.kind !== 'cause') || r.from === r.to) continue;
+    if (!ids.has(r.from) || !ids.has(r.to)) continue;
+    const set = before.get(r.to) ?? new Set<string>();
+    set.add(r.from);
+    before.set(r.to, set);
+  }
+  if (before.size === 0) return leaves;
+  const rest = [...leaves].sort((a, b) => a.id.localeCompare(b.id));
+  const out: FormItem[] = [];
+  const done = new Set<string>();
+  while (rest.length > 0) {
+    const i = rest.findIndex((f) => [...(before.get(f.id) ?? [])].every((x) => done.has(x)));
+    const take = i >= 0 ? i : 0; // 고리면 사전순 첫 번째를 집는다
+    const [f] = rest.splice(take, 1);
+    out.push(f!);
+    done.add(f!.id);
+  }
+  return out;
+}
+
+/**
+ * 잎들을 **줄**로 짠다 (디자인 시스템 Slots).
+ *
+ * 줄은 "이름 + 값" 둘이 아니다. 앞쪽(지금여기·얼굴·표식) / 가운데 글 묶음(윗글·주글·보조글) /
+ * 뒤쪽(값·딱지·개수알림·막대·쥘자리)으로 나뉜다. 높이는 **든 줄 수**가 정한다(56/72/88).
+ * 되풀이되는 자리가 있으면 되풀이마다 한 줄이 된다 — 그러지 않으면 어느 값이 어느 것의
+ * 값인지 읽을 수 없다(24-27).
+ */
+function renderLines(
+  expr: Expression,
+  leaves: FormItem[],
+  ctx: RenderContext,
+  bounds: Map<string, Bound[]>,
+  depth: number,
+  parentTimes: number,
+  parentIndex: number,
+): string {
+  const cfg = ctx.cfg;
+  const own = (f: FormItem): number => repeatCount(bounds.get(f.id));
+  const drawn = (f: FormItem): number => {
+    const n = own(f);
+    return parentTimes > 1 && n === parentTimes ? 1 : n;
+  };
+  const times = Math.max(1, ...leaves.map(drawn));
+  const FRONT = new Set(['here', 'face', 'sign']);
+  // 같은 자로 견주려면 세로로 쌓아야 한다. 한 줄에 몰면 견줌이 아니다(디자인 시스템 Compare).
+  const ids = new Set(leaves.map((f) => f.id));
+  const vs = (expr.relations ?? []).some(
+    (r) => r.kind === 'compare' && r.from !== r.to && ids.has(r.from) && ids.has(r.to),
+  );
+  if (vs && times === 1) {
+    const each = leaves
+      .map((f) => renderLines(expr, [f], ctx, bounds, depth, parentTimes, parentIndex))
+      .filter(Boolean);
+    return each.length > 1 ? `<div class="${cfg.axis['compare']}">${each.join('')}</div>` : each.join('');
+  }
+
+  const lines: string[] = [];
+  for (let k = 0; k < times; k++) {
+    const front: string[] = [];
+    const body: string[] = [];
+    const back: string[] = [];
+    let grab = false;
+    for (const f of leaves) {
+      const n = own(f);
+      const paired = parentTimes > 1 && n === parentTimes;
+      const mine = paired ? 1 : n;
+      // 되풀이하지 않는 자리는 첫 줄에만 둔다. 모든 줄에 같은 글을 되풀이하지 않는다.
+      if (times > 1 && mine === 1 && k > 0) continue;
+      const i = paired ? parentIndex : mine > 1 ? k : 0;
+      const html = renderLeaf(expr, f, ctx, bounds, depth, i, n);
+      if (!html) continue;
+      if (f.slot === 'grip' || (expr.interactions ?? []).some((x) => x.primitive_id === f.id))
+        grab = true;
+      if (FRONT.has(f.slot)) front.push(html);
+      else if (cfg.stacked.includes(f.slot)) body.push(html);
+      else back.push(html);
+    }
+    if (front.length + body.length + back.length === 0) continue;
+    const lineMod = cfg.line_class[String(Math.min(body.length, 3))] ?? '';
+    const cls = ['rw-line', lineMod, grab ? 'rw-touch' : ''].filter(Boolean).join(' ');
+    const mid = body.length > 0 ? `<span class="rw-body">${body.join('')}</span>` : '';
+    lines.push(`<div class="${cls}">${front.join('')}${mid}${back.join('')}</div>`);
+  }
+  if (lines.length === 0) return '';
+  if (lines.length === 1) return lines[0]!;
+  return `<div class="${cfg.axis['order']}">${lines.join('')}</div>`;
+}
+
+/** 이 길에 정말로 양이 걸려 있나. 없으면 끝을 모르는 기다림이다. */
+function hasLevel(
+  expr: Expression,
+  trackId: string,
+  bounds: Map<string, Bound[]>,
+  i: number,
+): boolean {
+  const ids = [trackId, ...childrenOf(expr, trackId).filter((f) => f.slot === 'fill').map((f) => f.id)];
+  return ids.some((id) => {
+    const b = bounds.get(id);
+    return (
+      levelAt(b, 'size', i) !== null ||
+      levelAt(b, 'density', i) !== null ||
+      levelAt(b, 'opening', i) !== null
+    );
+  });
+}
+
+/** 길 위에 찬 만큼. 채움은 길 안에서만 그려진다. */
+function fillHtml(
+  expr: Expression,
+  trackId: string,
+  cfg: RenderConfig,
+  bounds: Map<string, Bound[]>,
+  i: number,
+): string {
+  const kids = childrenOf(expr, trackId).filter((f) => f.slot === 'fill');
+  const target = kids[0];
+  const mine = target ? bounds.get(target.id) : bounds.get(trackId);
+  const lvl =
+    levelAt(mine, 'size', i) ?? levelAt(mine, 'density', i) ?? levelAt(mine, 'opening', i) ?? 0;
+  const map = cfg.slot['fill'] ?? { tag: 'i', cls: 'rw-fill' };
+  return `<${map.tag} style="--fill:${n3(lvl)}"></${map.tag}>`;
+}
+
+/** 자리 하나를 디자인 시스템 부품으로. **생김새는 자리가 정한다**(24-28). */
+function renderLeaf(
+  expr: Expression,
+  item: FormItem,
+  ctx: RenderContext,
+  bounds: Map<string, Bound[]>,
+  depth: number,
+  i: number,
+  ownTimes: number,
+): string {
+  const cfg = ctx.cfg;
+  const map = cfg.slot[item.slot] ?? cfg.default_slot;
+  const mine = bounds.get(item.id);
+  const label = labelAt(mine, i);
+  const tone = toneOf(mine, i, cfg);
+  const at = item.anchor ? ` data-at="${esc(item.anchor)}"` : '';
+  const id = ` data-id="${esc(item.id)}"${ownTimes > 1 ? ` data-nth="${i}"` : ''}`;
+  const act = (expr.interactions ?? []).find((x) => x.primitive_id === item.id);
+  const gesture = act
+    ? ` data-gesture="${esc(act.gesture)}" data-effect="${esc(act.effect.kind)}"`
+    : '';
+  const style = itemVars(item, mine, i, cfg);
+  const sty = style ? ` style="${esc(style)}"` : '';
+  const text = label === null ? '' : esc(label);
+
+  switch (item.slot) {
+    case 'track': {
+      // 막대: 길 + 그 안에 찬 만큼. 숫자는 옆의 value 자리가 맡는다.
+      // 걸린 것이 없으면 **끝을 모르는 기다림**이다. 가짜 진행률을 꾸며내지 않는다.
+      const inner = fillHtml(expr, item.id, cfg, bounds, i);
+      const wait = inner.includes('--fill:0"') && !hasLevel(expr, item.id, bounds, i) ? ' waiting' : '';
+      return `<span class="rw-meter${tone}${wait}"${id}${sty}${gesture}>${inner}</span>`;
+    }
+    case 'fill':
+      // 길 없이 홀로 놓인 채움은 자기 길을 만든다.
+      return `<span class="rw-meter${tone}"${id}${sty}><i style="--fill:${n3(
+        levelAt(mine, 'size', i) ?? levelAt(mine, 'density', i) ?? 0,
+      )}"></i></span>`;
+    case 'here':
+      // 지금 여기는 글이 없다. 걸린 것이 없으면 두지 않는다.
+      return label === null ? '' : `<span class="rw-here"${id}></span>`;
+    case 'count':
+      // 개수 알림: 0이면 두지 않는다 (디자인 시스템 Slots).
+      return text === '' || text === '0' ? '' : `<span class="rw-count"${id}>${text}</span>`;
+    case 'sign':
+      // 글이 없어도 그린다. 비면 부품 CSS 가 점으로 만든다 — 글자를 지어내지 않는다.
+      return `<span class="rw-sign${tone}"${id}${at}>${text}</span>`;
+    case 'face':
+      return text === '' ? '' : `<span class="${map.cls}"${id}${at}>${text}</span>`;
+    case 'grip':
+      return `<${map.tag} class="rw-grip"${id}${at}${sty}${gesture}>${text}${renderInner(
+        expr,
+        item.id,
+        ctx,
+        bounds,
+        depth,
+        i,
+      )}</${map.tag}>`;
+    case 'tag':
+      return `<span class="rw-tag${tone}"${id}${at}${sty}>${text}</span>`;
+    default: {
+      const inner = renderInner(expr, item.id, ctx, bounds, depth, i);
+      if (text === '' && inner === '') return '';
+      return `<${map.tag} class="${map.cls}${tone}"${id}${at}${sty}>${text}${inner}</${map.tag}>`;
+    }
+  }
+}
+
+/** 잎 안에 또 잎이 있을 때 (쥘 자리 안의 표식처럼). 줄을 새로 만들지 않는다. */
+function renderInner(
+  expr: Expression,
+  parent: string,
+  ctx: RenderContext,
+  bounds: Map<string, Bound[]>,
+  depth: number,
+  i: number,
+): string {
+  return childrenOf(expr, parent)
+    .filter((f) => f.slot !== 'fill')
+    .map((f) => renderLeaf(expr, f, ctx, bounds, depth + 1, i, repeatCount(bounds.get(f.id))))
+    .join('');
+}
+
+/** 묶음 하나. 바탕이거나 테두리뿐이거나, 또는 줄 사이의 구분선. */
 function renderItem(
   expr: Expression,
   item: FormItem,
@@ -123,65 +353,34 @@ function renderItem(
   parentIndex: number,
 ): string {
   const cfg = ctx.cfg;
-  const map = cfg.primitive[item.primitive] ?? { tag: 'span', cls: 'rw-name' };
+  const map = cfg.slot[item.slot] ?? cfg.default_slot;
   const mine = bounds.get(item.id);
   const own = repeatCount(mine);
-  // 목록의 줄 맞추기: 자식이 부모와 같은 수만큼 되풀이되면 같은 줄의 것이다.
   const paired = parentTimes > 1 && own === parentTimes;
   const times = paired ? 1 : own;
   const at = item.anchor ? ` data-at="${esc(item.anchor)}"` : '';
-  // 인터랙션을 싣는다. 쥘 자리가 보여야 한다(DECISIONS 22장).
   const act = (expr.interactions ?? []).find((x) => x.primitive_id === item.id);
-  const gesture = act ? ` data-gesture="${esc(act.gesture)}" data-effect="${esc(act.effect.kind)}"` : '';
-
-  // 되풀이되는 조각은 **되풀이마다 한 줄**이다. 그러지 않으면 막대·값·막대·값 이
-  // 한 통에 납작하게 쏟아져 어느 값이 어느 막대의 것인지 읽을 수 없다.
-  const line = (html: string): string =>
-    times > 1 ? `<div class="${cfg.axis['row']}">${html}</div>` : html;
+  const gesture = act
+    ? ` data-gesture="${esc(act.gesture)}" data-effect="${esc(act.effect.kind)}"`
+    : '';
 
   const out: string[] = [];
   for (let k = 0; k < times; k++) {
     const i = paired ? parentIndex : k;
+    const id = ` data-id="${esc(item.id)}"${own > 1 ? ` data-nth="${i}"` : ''}`;
+    if (item.slot === 'rule') {
+      out.push(`<div class="rw-rule"${id}></div>`);
+      continue;
+    }
     const inner = renderItems(expr, item.id, ctx, bounds, depth + 1, own, i);
     const label = labelAt(mine, i);
-    const b = mine?.find((x) => x.channel === 'text');
-    const tone = toneOf(mine, i, cfg);
     const style = itemVars(item, mine, i, cfg);
     const sty = style ? ` style="${esc(style)}"` : '';
-    const id = ` data-id="${esc(item.id)}"${own > 1 ? ` data-nth="${i}"` : ''}`;
-    const hasFill = levelAt(mine, 'size', i) !== null || levelAt(mine, 'density', i) !== null;
-
-    if (map.cls === 'rw-group') {
-      // 묶음은 막대를 그리지 않는다 — 막대는 양을 가진 것(mark·flow)의 몫이다.
-      // 머리는 **가장 바깥 묶음**만 가진다. 안쪽에서 되풀이되는 묶음마다 머리가 생기면
-      // 줄마다 제목이 붙은 꼴이 된다.
-      const text =
-        label === null
-          ? ''
-          : depth === 0
-            ? `<h3 class="rw-head">${esc(label)}</h3>`
-            : `<span class="rw-name">${esc(label)}</span>`;
-      out.push(`<${map.tag} class="rw-group"${id}${at}${sty}${gesture}>${text}${inner}</${map.tag}>`);
-    } else if (map.cls === 'rw-meter') {
-      // 막대: 숫자도 같이 둔다. 막대만 있으면 정확히 못 읽는다 (디자인 시스템 Meter).
-      // 조각마다 요소 하나는 반드시 나온다 — 구조를 들여다볼 수 있어야 한다.
-      const bar = `<span class="rw-meter${tone}"${id}${sty}><i></i></span>`;
-      const val = label === null ? '' : `<span class="rw-value"${at}>${esc(label)}</span>`;
-      out.push(line((hasFill || label === null ? bar : '') + val + inner));
-    } else if (map.cls === 'rw-rule') {
-      out.push(`<div class="rw-rule"${id}></div>${inner}`);
-    } else if (map.cls === 'rw-grip') {
-      out.push(`<${map.tag} class="rw-grip"${id}${at}${sty}${gesture}>${esc(label ?? '')}</${map.tag}>${inner}`);
-    } else {
-      // 글자: 숫자면 값, 상태(온도가 걸린 것)면 꼬리표, 그 밖에는 이름.
-      const cls = tone ? `rw-tag${tone}` : b?.numeric ? 'rw-value' : 'rw-name';
-      out.push(
-        line(
-          `<${map.tag} class="${cls}"${id}${at}${sty}>${label === null ? '' : esc(label)}</${map.tag}>` +
-            inner,
-        ),
-      );
-    }
+    // 머리는 가장 바깥 묶음만 가진다. 안쪽마다 머리가 붙으면 줄마다 제목이 선 꼴이 된다.
+    const head =
+      label === null || depth > 0 ? '' : `<h3 class="rw-head">${esc(label)}</h3>`;
+    const cls = ['rw-group', map.mod ?? '', act ? 'rw-touch' : ''].filter(Boolean).join(' ');
+    out.push(`<${map.tag} class="${cls}"${id}${at}${sty}${gesture}>${head}${inner}</${map.tag}>`);
   }
   return out.join('');
 }

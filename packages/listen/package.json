@@ -1,0 +1,9 @@
+{
+  "name": "@genesis/listen",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@genesis/core": "workspace:*", "@genesis/express": "workspace:*", "zod": "^3.24.1" }
+}

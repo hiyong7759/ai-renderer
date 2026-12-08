@@ -47,12 +47,24 @@ export function cleanKey(raw: string | undefined): string | undefined {
   return cleaned || undefined;
 }
 
-export function anthropicCaller(cfg: GenesisConfig, opts: { apiKey?: string; baseUrl?: string } = {}): ModelCaller {
+/** 어떤 도구로 부를지. 주지 않으면 구성안 도구로 부른다. */
+export interface ToolSpec {
+  name: string;
+  description: string;
+  schema: Record<string, unknown>;
+}
+
+export function anthropicCaller(
+  cfg: GenesisConfig,
+  opts: { apiKey?: string; baseUrl?: string; tool?: ToolSpec } = {},
+): ModelCaller {
   const apiKey = cleanKey(opts.apiKey ?? process.env['ANTHROPIC_API_KEY']);
   const baseUrl = (opts.baseUrl ?? process.env['ANTHROPIC_BASE_URL'] ?? 'https://api.anthropic.com').replace(/\/$/, '');
   const model = cfg.principles.model.expression_model;
   const strict = cfg.principles.model.strict_tool_input;
-  const schema = toolInputSchema(cfg.expressionSchema, { strict });
+  const toolName = opts.tool?.name ?? TOOL_NAME;
+  const toolDesc = opts.tool?.description ?? '행위에 맞는 형태의 구성안을 낸다.';
+  const schema = toolInputSchema(opts.tool?.schema ?? cfg.expressionSchema, { strict });
 
   return async (call) => {
     if (!apiKey) throw new ModelError('ANTHROPIC_API_KEY 가 없다');
@@ -71,13 +83,13 @@ export function anthropicCaller(cfg: GenesisConfig, opts: { apiKey?: string; bas
         output_config: { effort: cfg.principles.model.effort },
         tools: [
           {
-            name: TOOL_NAME,
-            description: '행위에 맞는 형태의 구성안을 낸다.',
+            name: toolName,
+            description: toolDesc,
             input_schema: schema,
             strict,
           },
         ],
-        tool_choice: { type: 'tool', name: TOOL_NAME },
+        tool_choice: { type: 'tool', name: toolName },
       }),
     });
     if (!res.ok) {
@@ -89,8 +101,8 @@ export function anthropicCaller(cfg: GenesisConfig, opts: { apiKey?: string; bas
       usage?: { input_tokens: number; output_tokens: number };
       model: string;
     };
-    const block = body.content.find((c) => c.type === 'tool_use' && c.name === TOOL_NAME);
-    if (!block) throw new ModelError(`${TOOL_NAME} 출력이 없다 (stop_reason=${body.stop_reason})`);
+    const block = body.content.find((c) => c.type === 'tool_use' && c.name === toolName);
+    if (!block) throw new ModelError(`${toolName} 출력이 없다 (stop_reason=${body.stop_reason})`);
     return {
       tool_input: block.input,
       stop_reason: body.stop_reason,

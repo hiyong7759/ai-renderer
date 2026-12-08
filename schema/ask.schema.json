@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "사람 말 알아듣기",
+  "type": "object",
+  "required": ["read", "asks"],
+  "additionalProperties": false,
+  "properties": {
+    "read": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "사람 말을 네가 어떻게 알아들었는지 한 줄. **원문을 고쳐 쓰는 것이 아니라 아래에 덧붙이는 해석이다.** 틀리면 이 줄만 다시 쓴다."
+    },
+    "target": {
+      "type": "string",
+      "description": "말이 가리키는 개체의 id. 주어진 목록에 있는 것만 쓴다. 고른 개체가 이미 있으면 그것을 그대로 쓴다. 어느 것인지 모르겠으면 이 칸을 아예 뺀다."
+    },
+    "asks": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 4,
+      "description": "무엇을 해달라는 것인지. **무엇을 어떻게 그릴지는 네가 정하지 않는다** — 엔진이 정한다. 너는 사람 말을 아래 갈래로 옮기기만 한다. 알아들을 수 없으면 빈 배열을 낸다.",
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": ["show", "hide", "split", "scale", "density", "seed", "order", "undo"],
+            "description": "show 이것도 보여달라 / hide 이건 빼달라 / split 묶지 말고 항목마다 나눠달라 / scale 크게·작게 / density 빽빽하게·성기게 / seed 다른 생김새로 / order 차례를 바꿔달라 / undo 되돌려달라"
+          },
+          "path": {
+            "type": "string",
+            "description": "show·hide·split·order 에 쓴다. 주어진 binds 에 있는 글자를 그대로 옮겨 적는다. 지어내지 않는다."
+          },
+          "dir": {
+            "enum": [1, -1],
+            "description": "scale·density 에 쓴다. 1 은 키우라·빽빽하게, -1 은 줄이라·성기게."
+          }
+        }
+      }
+    }
+  }
+}

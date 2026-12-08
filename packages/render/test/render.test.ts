@@ -9,8 +9,8 @@ function expr(extra: Partial<Expression> = {}): Expression {
   return {
     act: 'gauge',
     form: [
-      { id: 'area', primitive: 'region', material: 'ground', shape: 'soft' },
-      { id: 'lump', primitive: 'mark', parent: 'area', material: 'water', shape: 'round' },
+      { id: 'area', primitive: 'region', slot: 'ground', material: 'ground', shape: 'soft' },
+      { id: 'lump', primitive: 'mark', slot: 'track', parent: 'area', material: 'water', shape: 'round' },
     ],
     perception: { size: 0.5, density: 0.5 },
     bind: [{ primitive_id: 'lump', path: 'items[].amount', channel: 'size' }],
@@ -45,7 +45,7 @@ describe('크기 재기', () => {
 
   it('형태 항목이 많을수록 커진다', () => {
     const many = expr({
-      form: Array.from({ length: 10 }, (_, i) => ({ id: `m${i}`, primitive: 'mark' as const })),
+      form: Array.from({ length: 10 }, (_, i) => ({ id: `m${i}`, primitive: 'mark', slot: 'sign' as const })),
     });
     expect(measure(many, r).w).toBeGreaterThanOrEqual(measure(expr(), r).w);
   });
@@ -81,23 +81,66 @@ describe('HTML 번역', () => {
     expect(lump).toBeGreaterThan(area); // 자식이 부모 안에 있다
   });
 
-  it('프리미티브는 번역표의 요소로 바뀐다', () => {
+  // 생김새를 정하는 것은 그리기 단위가 아니라 **자리**다 (DECISIONS 24-28).
+  it('자리가 번역표의 부품을 정한다', () => {
     const html = entityHtml(
-      { id: 'e1', expression: expr({ form: [{ id: 'g', primitive: 'glyph' }] }) },
+      { id: 'e1', expression: expr({ form: [{ id: 'g', primitive: 'mark', slot: 'track' }] }) },
       pos,
       { cfg: r },
     );
-    // 번역표가 가리키는 디자인 시스템 부품으로 바뀐다 (DECISIONS 24-26).
-    expect(html).toContain(`<${r.primitive['glyph']!.tag} class="${r.primitive['glyph']!.cls}"`);
+    expect(html).toContain(`class="${r.slot['track']!.cls}`);
+  });
+
+  // 24-28: 가짜 진행률을 꾸며내지 않는다. 걸린 양이 없으면 끝을 모르는 기다림이다.
+  it('양이 걸리지 않은 길은 끝 모르는 기다림이 된다', () => {
+    const bare = entityHtml(
+      { id: 'e1', expression: expr({ form: [{ id: 'g', primitive: 'mark', slot: 'track' }], bind: [] }) },
+      pos,
+      { cfg: r },
+    );
+    const filled = entityHtml(
+      {
+        id: 'e1',
+        data: { n: 7, cap: 10 },
+        expression: expr({
+          form: [{ id: 'g', primitive: 'mark', slot: 'track' }],
+          bind: [{ primitive_id: 'g', path: 'n', channel: 'size' }],
+        }),
+      },
+      pos,
+      { cfg: r },
+    );
+    expect(bare).toContain('waiting');
+    expect(filled).not.toContain('waiting');
+  });
+
+  it('같은 글자라도 자리에 따라 다르게 생긴다', () => {
+    const one = (slot: 'name' | 'note' | 'value') =>
+      entityHtml(
+        {
+          id: 'e1',
+          data: { t: '같은 글' },
+          expression: expr({
+            form: [{ id: 'g', primitive: 'glyph', slot }],
+            bind: [{ primitive_id: 'g', path: 't', channel: 'text' }],
+          }),
+        },
+        pos,
+        { cfg: r },
+      );
+    expect(one('name')).toContain(r.slot['name']!.cls);
+    expect(one('note')).toContain(r.slot['note']!.cls);
+    expect(one('value')).toContain(r.slot['value']!.cls);
+    expect(one('name')).not.toBe(one('note'));
   });
 
   it('손잡이는 집을 수 있는 자리로 표시된다', () => {
     const html = entityHtml(
-      { id: 'e1', expression: expr({ form: [{ id: 'h', primitive: 'handle' }] }) },
+      { id: 'e1', expression: expr({ form: [{ id: 'h', primitive: 'handle', slot: 'grip' }] }) },
       pos,
       { cfg: r },
     );
-    expect(html).toContain(`class="${r.primitive['handle']!.cls}"`);
+    expect(html).toContain(`class="${r.slot['grip']!.cls}"`);
   });
 
   it('데이터 값이 HTML 에 들어가지 않는다 (절대원칙 5)', () => {
@@ -108,7 +151,7 @@ describe('HTML 번역', () => {
 
   it('값에 따옴표나 꺾쇠가 있어도 HTML 이 깨지지 않는다', () => {
     const html = entityHtml(
-      { id: 'e"1', expression: expr({ form: [{ id: '<a>', primitive: 'mark' }] }) },
+      { id: 'e"1', expression: expr({ form: [{ id: '<a>', primitive: 'mark', slot: 'track' }] }) },
       pos,
       { cfg: r },
     );
@@ -137,27 +180,44 @@ describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22
   const E = (over: Record<string, unknown>) => expr(over as never);
   const pos = { x: 0, y: 0, w: 100, h: 80 };
 
-  it('관계가 있으면 그 관계가 안쪽 축을 정한다 (격자로 흩지 않는다)', () => {
+  // 24-28: 관계는 **줄 안의 차례**를 정하고, 견줌은 줄 자체를 나눈다.
+  it('차례 관계가 줄 안의 앞뒤를 정한다', () => {
     const base = {
       form: [
-        { id: 'a', primitive: 'mark' },
-        { id: 'b', primitive: 'mark' },
+        { id: 'a', primitive: 'mark', slot: 'track' },
+        { id: 'b', primitive: 'mark', slot: 'track' },
       ],
     };
-    const grid = entityHtml({ id: 'e', expression: E(base) }, pos, { cfg: r });
-    const order = entityHtml(
+    const ab = entityHtml(
       { id: 'e', expression: E({ ...base, relations: [{ from: 'a', to: 'b', kind: 'order' }] }) },
       pos,
       { cfg: r },
     );
-    const compare = entityHtml(
-      { id: 'e', expression: E({ ...base, relations: [{ from: 'a', to: 'b', kind: 'compare' }] }) },
+    const ba = entityHtml(
+      { id: 'e', expression: E({ ...base, relations: [{ from: 'b', to: 'a', kind: 'order' }] }) },
       pos,
       { cfg: r },
     );
-    expect(grid).not.toBe(order);
-    expect(order).not.toBe(compare);
-    expect(order).toContain(r.axis['order']!);
+    expect(ab).not.toBe(ba);
+    expect(ab.indexOf('data-id="a"')).toBeLessThan(ab.indexOf('data-id="b"'));
+    expect(ba.indexOf('data-id="b"')).toBeLessThan(ba.indexOf('data-id="a"'));
+  });
+
+  it('견줌 관계는 줄을 나눠 같은 자로 세운다', () => {
+    const compare = entityHtml(
+      {
+        id: 'e',
+        expression: E({
+          form: [
+            { id: 'a', primitive: 'mark', slot: 'track' },
+            { id: 'b', primitive: 'mark', slot: 'track' },
+          ],
+          relations: [{ from: 'a', to: 'b', kind: 'compare' }],
+        }),
+      },
+      pos,
+      { cfg: r },
+    );
     expect(compare).toContain(r.axis['compare']!);
   });
 
@@ -167,8 +227,8 @@ describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22
         id: 'e',
         expression: E({
           form: [
-            { id: 'a', primitive: 'mark' },
-            { id: 'b', primitive: 'mark' },
+            { id: 'a', primitive: 'mark', slot: 'sign' },
+            { id: 'b', primitive: 'mark', slot: 'sign' },
           ],
           relations: [{ from: 'a', to: 'b', kind: 'cause' }],
         }),
@@ -184,7 +244,7 @@ describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22
       {
         id: 'e',
         expression: E({
-          form: [{ id: 'h', primitive: 'handle' }],
+          form: [{ id: 'h', primitive: 'handle', slot: 'grip' }],
           interactions: [{ primitive_id: 'h', gesture: 'turn', effect: { kind: 'period' } }],
         }),
       },
@@ -216,8 +276,8 @@ describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22
   });
 
   it('행위가 묶음의 생김새를 정한다', () => {
-    const find = entityHtml({ id: 'e', expression: E({ act: 'find', form: [{ id: 'a', primitive: 'mark' }] }) }, pos, { cfg: r });
-    const warn = entityHtml({ id: 'e', expression: E({ act: 'warn', form: [{ id: 'a', primitive: 'mark' }] }) }, pos, { cfg: r });
+    const find = entityHtml({ id: 'e', expression: E({ act: 'find', form: [{ id: 'a', primitive: 'mark', slot: 'sign' }] }) }, pos, { cfg: r });
+    const warn = entityHtml({ id: 'e', expression: E({ act: 'warn', form: [{ id: 'a', primitive: 'mark', slot: 'sign' }] }) }, pos, { cfg: r });
     expect(find).toContain(`k-${r.act['find']!.kind}`);
     expect(warn).toContain(`k-${r.act['warn']!.kind}`);
     expect(find).not.toBe(warn);
@@ -230,7 +290,7 @@ describe('데이터를 결로 푸는 규칙', () => {
   const opts = { maxRepeat: 32, maxLabel: 12, units: [['억', 100000000], ['만', 10000], ['천', 1000]] as [string, number][], decimals: 1 };
 
   function bound(channel: string, path: string) {
-    const e = expr({ form: [{ id: 'a', primitive: 'mark' }], bind: [{ primitive_id: 'a', path, channel: channel as 'size' }] });
+    const e = expr({ form: [{ id: 'a', primitive: 'mark', slot: 'sign' }], bind: [{ primitive_id: 'a', path, channel: channel as 'size' }] });
     return resolveBinds(e, data, shape, opts).get('a');
   }
 

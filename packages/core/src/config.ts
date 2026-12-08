@@ -27,6 +27,8 @@ export interface Principles {
     strict_tool_input: boolean;
     effort: string;
   };
+  /** 말로 고치기 (관문 4). 사람 말을 들은 뒤 **엔진이** 움직이는 폭. */
+  say: { step: number; history: number; max_asks: number };
   inherit: {
     parent_biome: string;
     child_biomes: string[];
@@ -92,7 +94,13 @@ export interface RenderConfig {
   viewports: Record<string, { w: number; h: number }>;
   act: Record<string, { kind: string; title: string; columns: number }>;
   default_act: { kind: string; title: string; columns: number };
-  primitive: Record<string, { tag: string; cls: string }>;
+  /** 자리 -> 세계 안 부품. **생김새는 자리가 정한다**(24-28). */
+  slot: Record<string, { tag: string; cls: string; mod?: string }>;
+  default_slot: { tag: string; cls: string; mod?: string };
+  /** 글이 세로로 쌓이는 자리들 (.rw-body 안에 모인다). */
+  stacked: string[];
+  /** 든 줄 수 -> 줄 높이 갈래 (머티리얼 56/72/88). */
+  line_class: Record<string, string>;
   /** 관계 -> 묶는 부품 (디자인 시스템 Row·List·Compare). */
   axis: Record<string, string>;
   /** 한 줄에 넣을 수 있는 수 등의 한계. */
@@ -136,6 +144,8 @@ export interface GenesisConfig {
   root: string;
   ideal: Ideal;
   outputRules: Prose;
+  /** 사람 말을 알아듣는 규칙 (관문 4). AI 의 일 ③ — 알아듣기만 하고 정하지 않는다. */
+  askRules: Prose;
   elements: Elements;
   principles: Principles;
   personas: Personas;
@@ -149,6 +159,7 @@ export interface GenesisConfig {
    */
   design: { tokens: unknown; bundleCss: string };
   expressionSchema: Record<string, unknown>;
+  askSchema: Record<string, unknown>;
 }
 
 export function repoRoot(): string {
@@ -184,6 +195,10 @@ export function loadConfig(root = repoRoot(), useCache = true): GenesisConfig {
       readFileSync(join(root, 'config', 'output_rules.md'), 'utf8'),
       'output_rules.md',
     ),
+    askRules: parseIdeal(
+      readFileSync(join(root, 'config', 'ask_rules.md'), 'utf8'),
+      'ask_rules.md',
+    ),
     elements: readYaml<Elements>(join(root, 'config', 'elements.yaml'), 'elements.yaml'),
     principles: readYaml<Principles>(join(root, 'config', 'principles.yaml'), 'principles.yaml'),
     personas: readYaml<Personas>(join(root, 'config', 'personas.yaml'), 'personas.yaml'),
@@ -196,6 +211,9 @@ export function loadConfig(root = repoRoot(), useCache = true): GenesisConfig {
     },
     expressionSchema: JSON.parse(
       readFileSync(join(root, 'schema', 'expression.schema.json'), 'utf8'),
+    ) as Record<string, unknown>,
+    askSchema: JSON.parse(
+      readFileSync(join(root, 'schema', 'ask.schema.json'), 'utf8'),
     ) as Record<string, unknown>,
   };
   if (useCache) cached = cfg;
