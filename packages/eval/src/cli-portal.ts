@@ -1,0 +1,32 @@
+/** 포털 시안 뽑기: pnpm portal [--biome phone_quick] [--view phone] */
+import { loadConfig } from '@genesis/core';
+import { anthropicCaller } from '@genesis/express';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { runPortal } from './portal.js';
+
+const argv = process.argv.slice(2);
+const get = (n: string): string | undefined => {
+  const i = argv.indexOf(`--${n}`);
+  return i >= 0 ? argv[i + 1] : undefined;
+};
+const cfg = loadConfig();
+const caller = anthropicCaller(cfg, { apiKey: process.env['GENESIS_ANTHROPIC_KEY'] });
+const biome = get('biome') ?? 'phone_quick';
+const view = get('view') ?? 'phone';
+const r = await runPortal(caller, biome, view);
+
+console.log('');
+console.log(`포털 시안 / 기후대 ${r.biome} / 보는 창 ${view}`);
+for (const s of r.steps) {
+  console.log(
+    `  ${s.section.padEnd(6)} 자료 ${s.source.padEnd(6)} 행위 ${s.act.padEnd(8)} ` +
+      `씨앗 ${s.seed.padEnd(14)} 형태 ${String(s.form).padStart(2)} 관계 ${s.relations} ` +
+      `연결 ${String(s.binds.length).padStart(2)} 시도 ${s.attempts} ${s.result}`,
+  );
+}
+const dir = join(cfg.root, 'out', 'portal');
+mkdirSync(dir, { recursive: true });
+writeFileSync(join(dir, `${biome}-${view}.html`), r.html);
+writeFileSync(join(dir, `${biome}-${view}.steps.json`), JSON.stringify(r.steps, null, 2));
+console.log(`\n화면: ${join(dir, `${biome}-${view}.html`)}`);

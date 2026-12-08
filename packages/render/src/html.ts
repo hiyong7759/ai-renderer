@@ -217,7 +217,10 @@ export function entityHtml(
 ): string {
   const cfg = ctx.cfg;
   const expr = entity.expression;
-  const bounds = resolveBinds(expr, ctx.data, ctx.shape, {
+  // 개체가 제 자료를 들고 있으면 그것을 쓴다 (포털: 묶음마다 다른 곳에서 온 자료).
+  const data = entity.data !== undefined ? entity.data : ctx.data;
+  const shape = (entity.shape as DataShapeLike | undefined) ?? ctx.shape;
+  const bounds = resolveBinds(expr, data, shape, {
     maxRepeat: cfg.bind.max_repeat,
     maxLabel: cfg.bind.max_label,
     units: cfg.label.number_units,
@@ -237,6 +240,7 @@ export function entityHtml(
     `<section class="e k-${kind} ${flags}" data-entity="${esc(entity.id)}" data-act="${esc(expr.act)}"` +
     (rels ? ` data-rel="${esc(rels)}"` : '') +
     ` style="${esc(vars)}">` +
+    (entity.title ? `<h2 class="e-title">${esc(entity.title)}</h2>` : '') +
     renderItems(expr, undefined, ctx, bounds, 0) +
     `</section>`
   );
@@ -257,6 +261,9 @@ export function baseCss(cfg: RenderConfig): string {
     `.e{background:#fff;border:1px solid hsl(220 14% 88%);border-radius:${ui.radius.soft}px;` +
       `padding:${sp(4)}px;display:flex;flex-direction:column;gap:var(--gap,${sp(2)}px)}`,
     // 행위가 묶음의 생김새를 정한다.
+    // 묶음 이름: 무엇에 대한 묶음인지 먼저 읽히게 한다.
+    `.e-title{font-size:${ui.type.title}px;font-weight:600;letter-spacing:-0.01em;` +
+      `color:hsl(220 20% 22%);padding-bottom:${sp(1)}px}`,
     `.k-notice{border-left:3px solid hsl(8 72% 52%);background:hsl(8 86% 98%)}`,
     `.k-action{padding:${sp(2)}px ${sp(3)}px}`,
     `.k-meter .bar{min-width:96px}`,
@@ -272,8 +279,10 @@ export function baseCss(cfg: RenderConfig): string {
     `.axis-row>[data-anchor="around"]{order:1;flex:1 1 auto}`,
     `.axis-row>.value{flex:1 1 auto;min-width:64px}`,
     `.axis-row>*{min-width:0}`,
-    `.axis-compare{flex-direction:row;align-items:flex-end;flex-wrap:wrap}`,
-    `.axis-compare>*{flex:1 1 0;min-width:0}`,
+    // 견줌: 같은 척도로 줄을 세운다. 가로로 나란히 두는 것이 아니라 **막대가 같은 자에서 시작**한다.
+    // 폰 너비에서 다섯을 가로로 세우면 아무것도 읽히지 않는다.
+    `.axis-compare{flex-direction:column;gap:${sp(1)}px}`,
+    `.axis-compare .bar{min-width:120px}`,
     `.axis-order,.axis-cause{flex-direction:column;gap:0}`,
     // 목록의 줄 사이에는 얕은 선을 둔다. 줄이 어디서 끊기는지 보이게 한다.
     `.axis-order>*+*{border-top:1px solid hsl(220 14% 92%)}`,

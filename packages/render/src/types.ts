@@ -13,6 +13,17 @@ export interface RenderEntity {
   selected?: boolean;
   /** 중요 표시 */
   important?: boolean;
+  /**
+   * 그 개체만의 자료. 포털처럼 묶음마다 다른 곳에서 온 자료를 쓸 때 쓴다.
+   * 없으면 판 전체의 자료를 쓴다.
+   */
+  data?: unknown;
+  shape?: unknown;
+  /**
+   * 묶음의 이름. **포털이 준다** — 어느 자료에서 왔는지는 데이터 안에 없고 모아 온 쪽이 안다.
+   * 발현(모델)이 만드는 것이 아니다.
+   */
+  title?: string;
 }
 
 export interface RenderLayout {

@@ -1,0 +1,109 @@
+/**
+ * 포털 시안: 여러 곳에서 모인 한 사람의 하루를 **한 화면**으로 뽑는다 (1막, DECISIONS 2장 가).
+ *
+ * 절차는 열 걸음 중 ①~⑥ 이다. 손으로 그리지 않는다.
+ *   ① 환경을 읽는다      어느 기기·얼마나 급한가
+ *   ② 씨앗을 고른다      그 환경에 맞는 1세대 조상 (원리 1 적응의 최소형)
+ *   ③ 모델이 개선안을 낸다  씨앗을 부모로 받아 이 자료에 맞춘다
+ *   ④ 검사한다           양식·금칙어·관계를 떨어뜨리지 않았나
+ *   ⑤⑥ 번역한다          구성안 -> 보통 UI
+ */
+import { loadConfig, seedFormSpec, seedsFor, type Seed } from '@genesis/core';
+import { bindPaths, describe as describeShape, express, type ModelCaller } from '@genesis/express';
+import { documentHtml, type RenderEntity } from '@genesis/render';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+export interface PortalSection {
+  id: string;
+  source: string;
+  act: string;
+}
+
+export interface PortalStep {
+  section: string;
+  source: string;
+  act: string;
+  seed: string;
+  seedSource: string;
+  form: number;
+  relations: number;
+  binds: string[];
+  attempts: number;
+  result: string;
+}
+
+export interface PortalResult {
+  html: string;
+  steps: PortalStep[];
+  biome: string;
+}
+
+export async function runPortal(caller: ModelCaller, biome: string, view: string): Promise<PortalResult> {
+  const cfg = loadConfig();
+  const dir = join(cfg.root, 'fixtures', 'portal');
+  const all = JSON.parse(readFileSync(join(dir, 'data.json'), 'utf8')) as Record<string, unknown>;
+  const plan = JSON.parse(readFileSync(join(dir, 'portal.json'), 'utf8')) as {
+    sections: PortalSection[];
+  };
+  const env = cfg.biomes.biomes[biome] as Record<string, number | string>;
+  const shapeOpts = {
+    maxPaths: cfg.principles.express.max_bind_paths,
+    maxDepth: cfg.principles.express.max_shape_depth,
+    scanArrayItems: cfg.principles.express.scan_array_items,
+  };
+
+  const entities: RenderEntity[] = [];
+  const steps: PortalStep[] = [];
+  let n = 0;
+
+  for (const sec of plan.sections) {
+    const data = all[sec.source];
+    if (data === undefined) continue;
+    const shape = describeShape(data, shapeOpts);
+    // ② 그 환경에 맞는 씨앗 가운데 이 행위의 것을 고른다. 없으면 환경을 가리지 않고 고른다.
+    const seed: Seed | undefined =
+      seedsFor(cfg.seeds.seeds, env, sec.act)[0] ??
+      cfg.seeds.seeds.find((s) => s.act === sec.act);
+    if (!seed) continue;
+    // ③④ 모델이 씨앗을 부모로 받아 이 자료에 맞춘다. 어긋나면 엔진이 되돌린다.
+    const out = await express(cfg, caller, {
+      act_hint: sec.act,
+      data_shape: shape,
+      binds: bindPaths(shape),
+      environment: env,
+      parents: [{ gene_id: seed.id, act: seed.act, form_spec: seedFormSpec(seed) }],
+      adapt_axes: [],
+    });
+    const e = out.expression;
+    steps.push({
+      section: sec.id,
+      source: sec.source,
+      act: sec.act,
+      seed: seed.id,
+      seedSource: seed.source,
+      form: e?.form.length ?? 0,
+      relations: (e?.relations ?? []).length,
+      binds: (e?.bind ?? []).map((b) => `${b.channel}<-${b.path}`),
+      attempts: out.attempts.length,
+      result: out.source,
+    });
+    if (!e) continue;
+    // 묶음마다 제 자료를 들고 간다. 한 화면에 여러 곳의 자료가 모인다.
+    entities.push({
+      id: `${String(n).padStart(2, '0')}-${sec.id}`,
+      expression: e,
+      data,
+      shape,
+      title: sec.id,
+    });
+    n++;
+  }
+
+  // ⑤⑥ 번역: 위에서 아래로 흐르는 보통 화면 하나.
+  const viewport = cfg.render.viewports[view] ?? cfg.render.viewports['phone']!;
+  const html = documentHtml(entities, undefined, { viewport, camera: { x: 0, y: 0, scale: 1 } }, {
+    cfg: cfg.render,
+  });
+  return { html, steps, biome };
+}
