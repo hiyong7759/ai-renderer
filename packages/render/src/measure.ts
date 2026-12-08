@@ -40,8 +40,9 @@ export function measure(
   const side = clamp(grown, b.min, b.max);
   // 가로세로는 density 로 갈린다. 빽빽할수록 세로로 길어진다.
   const density = unit(expr.perception as Record<string, number | undefined>, 'density');
-  const w = clamp(side * (1.15 - density * 0.3), b.min, b.max);
-  const h = clamp(side * (0.85 + density * 0.3), b.min, b.max);
+  // 빽빽할수록 가로가 줄고 세로가 는다. 수치는 설정에서 읽는다(원칙 11).
+  const w = clamp(side * (b.wide - density * b.squeeze), b.min, b.max);
+  const h = clamp(side * (b.tall + density * b.squeeze), b.min, b.max);
   return { w: Math.round(w), h: Math.round(h) };
 }
 

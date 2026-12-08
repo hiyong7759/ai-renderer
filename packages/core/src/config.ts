@@ -90,7 +90,16 @@ export interface MaterialSpec {
 
 export interface RenderConfig {
   version: string;
-  box: { base: number; min: number; max: number; per_item: number; size_gain: number };
+  box: {
+    base: number;
+    min: number;
+    max: number;
+    per_item: number;
+    size_gain: number;
+    wide: number;
+    tall: number;
+    squeeze: number;
+  };
   layout: { gap: number; ring: number; probes: number; precision: number };
   camera: { margin: number };
   viewports: Record<string, { w: number; h: number }>;
