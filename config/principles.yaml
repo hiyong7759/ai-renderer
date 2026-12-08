@@ -117,3 +117,55 @@ fitness:
   diversity:
     explore_share: 0.10    # 매 세대 이 비율은 적합도와 무관하게 내보낸다
     niche_keep_min: 1      # 비슷한 것끼리 묶어 각 묶음에서 최소 이만큼은 살린다
+
+# ---------------------------------------------------------------------------
+# 피드백과 제안 (2026-12-08 신설, DECISIONS 24-17)
+# 변화 속도는 사람마다 다르고 학습된다. 불편하면 넓고 크게, 안정되면 좁고 작게.
+# 안정기에도 제안은 멈추지 않는다 -- 멈추면 지역 최적에 영영 갇힌다.
+feedback:
+  version: feedback-0.1
+
+  # 직접 피드백이 정답지. 행동 신호는 없을 때만 쓰는 추측.
+  # 정답지가 오면 그때까지의 추측 해석을 교정한다.
+  priority:
+    - utterance          # 말: "불편해" / "이게 낫네" / "원래대로"   <- 정답
+    - proposal_choice    # 제안을 받아들였나 거절했나               <- 정답
+    - revert             # 되돌리기                                  <- 정답
+    - behavior           # 헛손질 / 포기 / 체류 추세                 <- 추측
+  behavior_is_guess: true
+  calibrate_on_direct: true   # 정답지로 추측 읽는 법을 교정
+
+  # 묻는 것도 비용이다. 23장 규칙을 그대로 쓴다.
+  ask_before_apply: low_confidence_or_irreversible
+
+  # 불편/안정 판정: 같은 direct_signals 를 개체가 아니라 세계 전체의 추세로 읽는다.
+  # 한 번 헛손질했다고 다 바꾸지 않는다.
+  trend_window_generations: 3
+
+  # 상태별 변이 폭과 제안. 제안 크기 = 범위 x 강조.
+  # scope: part(개체의 한 부분) | entity(개체 하나) | group(묶음) | settle(안착 자리 전체)
+  states:
+    uneasy:                      # 불편의 추세
+      mutation_width: 0.6
+      proposal_count: 3          # 폭을 넓히기보다 대안 수를 늘려 고르게 한다
+      proposal_scope: settle
+      proposal_emphasis: 0.8
+    neutral:
+      mutation_width: 0.3
+      proposal_count: 1
+      proposal_scope: group
+      proposal_emphasis: 0.4
+    settled:                     # 안정의 추세
+      mutation_width: 0.1
+      proposal_count: 1
+      proposal_scope: part       # 손잡이 하나, 글자 하나
+      proposal_emphasis: 0.15    # 구석에 조용히. 안 봐도 그만
+      proposal_every_n_gen: 3    # 가끔. 다만 0 이 되지는 않는다
+
+  # 제안이 곧 탐험이자 측정이다. explore_share 를 고정값으로 둘 필요가 없다.
+  explore_from_state: true
+
+  # 되돌리기는 항상 가능해야 한다 (23장). 없으면 실험이 공포가 된다.
+  revert_always: true
+  # 바꿔봤는데 안 나아지면 원래대로 돌아가고 "이건 UI 문제가 아니다" 를 학습한다.
+  rollback_if_no_gain_after: 2
