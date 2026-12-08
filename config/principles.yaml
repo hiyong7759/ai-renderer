@@ -6,7 +6,7 @@ model:
   # 가짜 평가는 측정이 아니다. 사용자가 없으면 아무것도 하지 않는다.
   prompt_version: p-0.7   # 0.7: 그리기 단위·재질·안 읽히는 지각 넷·제안 칸을 뺐다 (24-37)
   max_retries: 2          # 검사를 늘린 만큼 한 번 더 기회를 준다(24-39). 실패에만 드는 비용
-  max_output_tokens: 2000
+  max_output_tokens: 4000   # 2000 에서 늘렸다(24-39): 자리가 많은 씨앗에서 출력 뒷부분이 잘려 세 번 다 양식 미달
   # 도구 입력이 스키마를 정확히 지키도록 API 가 강제한다 (additionalProperties:false + required 필요).
   strict_tool_input: true
   # 생각의 깊이. low|medium|high|xhigh|max. 명시하지 않으면 모델 기본값(medium)이 쓰인다.
@@ -41,6 +41,9 @@ say:
 # 글이 하나뿐인 묶음은 빈 카드다(4차 검증). 자료의 읽을 거리가 이보다 적으면 그만큼만 묻는다.
 meaning:
   min_shown: 2
+  # 글 하나가 그 부품의 전부인 행위 — 잡기(누르는 것의 이름), 기다리기(무엇을 기다리는지).
+  # 머티리얼 button · progress 의 label 이 하나다. 이 행위의 묶음에는 빈 카드 문턱을 걸지 않는다.
+  single_text_acts: [grasp, wait]
 
 express:                   # 발현 호출 입력 한계 (코드에 숫자를 두지 않기 위함)
   max_bind_paths: 60       # 모델에 넘길 데이터 경로 수 상한

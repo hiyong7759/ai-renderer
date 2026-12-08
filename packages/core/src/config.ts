@@ -34,7 +34,7 @@ export interface Principles {
   /** 말로 고치기 (관문 4). 사람 말을 들은 뒤 **엔진이** 움직이는 폭. */
   say: { history: number; max_asks: number; read_max: number };
   /** 의미 자 (관문 2 뜻). 묶음마다 글로 서야 하는 읽을 거리의 수. */
-  meaning: { min_shown: number };
+  meaning: { min_shown: number; single_text_acts: string[] };
   inherit: {
     parent_biome: string;
     child_biomes: string[];

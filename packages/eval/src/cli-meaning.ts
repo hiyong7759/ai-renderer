@@ -78,7 +78,8 @@ const barsOk = rows.reduce((s, r) => s + r.bars_with_value, 0);
 const mism = rows.filter((r) => r.bars_mismatch.length > 0);
 const junk = rows.filter((r) => r.junk.length > 0);
 const bare = rows.filter((r) => r.bare > 0);
-const thin = rows.filter((r) => r.shown < Math.min(minShown, r.readable));
+const single = new Set(cfg.principles.meaning.single_text_acts);
+const thin = rows.filter((r) => !single.has(r.act) && r.shown < Math.min(minShown, r.readable));
 const readable = rows.reduce((s, r) => s + r.readable, 0);
 const shown = rows.reduce((s, r) => s + r.shown, 0);
 const pass =

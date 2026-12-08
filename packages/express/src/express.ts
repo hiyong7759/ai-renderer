@@ -614,6 +614,16 @@ export async function express(
       const res = await caller({ system, messages: [{ role: 'user', content }] });
       raw = res.tool_input;
       usage = res.usage;
+      // 출력 길이 한도에 걸려 잘린 출력은 양식 미달로만 보이면 까닭을 모른다. 까닭을 적는다(원칙 3).
+      if (res.stop_reason === 'max_tokens') {
+        attempts.push({
+          kind,
+          raw,
+          issues: [{ code: 'schema', message: '출력이 길이 한도(max_output_tokens)에 걸려 잘렸다' }],
+          usage,
+        });
+        continue;
+      }
     } catch (e) {
       attempts.push({ kind, raw: null, issues: [], error: String(e), usage: null });
       continue;

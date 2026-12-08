@@ -16,6 +16,7 @@ import type { Expression } from '@genesis/core';
 
 export interface MeaningRow {
   key: string;
+  act: string;
   named: boolean;
   bars: number;
   bars_with_value: number;
@@ -134,7 +135,7 @@ export function measureMeaning(
   }
 
   return {
-    key, named, bars, bars_with_value: withValue, junk, bare, bars_mismatch: mismatch,
+    key, act: expression.act, named, bars, bars_with_value: withValue, junk, bare, bars_mismatch: mismatch,
     readable: readablePaths.length, shown,
   };
 }

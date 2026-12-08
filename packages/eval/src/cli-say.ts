@@ -43,7 +43,7 @@ async function main(): Promise<void> {
     );
     console.log(
       `  ${pad('', 12)}   원문보존 ${yn(r.kept_words)}  알아들음 ${yn(r.understood)}  ` +
-        `고침 ${yn(r.applied)}  그개체만 ${yn(r.only_target)}  안밀림 ${yn(r.no_shove)}  ` +
+        `고침 ${yn(r.applied)}${r.already ? ' (이미 됨)' : ''}  그개체만 ${yn(r.only_target)}  안밀림 ${yn(r.no_shove)}  ` +
         `요청지킴 ${yn(r.ask_met)}${r.undone === null ? '' : `  되돌아감 ${yn(r.undone)}`}` +
         `${r.note ? `  (${r.note})` : ''}`,
     );
@@ -53,7 +53,9 @@ async function main(): Promise<void> {
   // **고친 것만 센다.** 아무것도 안 바꾸면 "그 개체만 바뀌었다" 가 저절로 참이 된다.
   // 그래서 전에는 모델이 여덟 번 다 실패해도 8/8 통과가 나왔다 (24-32).
   const did = rows.filter((r) => r.applied);
-  const want = rows.filter((r) => r.expect !== 'none').length;
+  // 이미 그 상태였던 것(화면으로 확인)은 고칠 것이 없었으므로 분모에서 뺀다. 따로 적는다.
+  const already = rows.filter((r) => r.already && r.understood);
+  const want = rows.filter((r) => r.expect !== 'none').length - already.length;
   const need = Math.ceil(want * 0.75);
   const count = (f: (r: typeof rows[number]) => boolean | null): number =>
     did.filter((r) => f(r) === true).length;
@@ -67,6 +69,8 @@ async function main(): Promise<void> {
     요청지킴: { got: count((r) => r.ask_met), of: did.length, need: did.length },
   };
   console.log('');
+  if (already.length > 0)
+    console.log(`이미 됨       ${already.length}건  (요청한 상태가 이미 화면에 있었다 — 고침의 분모에서 뺐다: ${already.map((r) => r.id).join(', ')})`);
   for (const [k, v] of Object.entries(g)) {
     const ok = v.got >= v.need;
     console.log(`${pad(k, 12)} ${v.got}/${v.of}  (기준 ${v.need})  ${ok ? '통과' : '미달'}`);

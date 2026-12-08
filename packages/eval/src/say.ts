@@ -65,6 +65,8 @@ export interface SayRow {
    * 경로만 보면 아무 일도 안 일어난 요청이 통과로 세어진다 — 실제로 그랬다.
    */
   applied: boolean;
+  /** 요청한 상태가 **이미** 화면에 있었다(보여 달란 것이 이미 보임 / 빼 달란 것이 이미 없음). 화면으로 확인한다 */
+  already: boolean;
   only_target: boolean | null;
   no_shove: boolean | null;
   ask_met: boolean | null;
@@ -221,6 +223,7 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
               (c.path_prefix === undefined || (a.path ?? '').startsWith(c.path_prefix)),
           );
     let applied0 = false;
+    let already = false;
     let drew = false;
     let onlyTarget: boolean | null = null;
     let noShove: boolean | null = null;
@@ -231,6 +234,21 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
     if (said && asks.length > 0 && said.target !== null) {
       const idx = now.findIndex((e) => e.id === said.target);
       if (idx >= 0) {
+        // **이미 그런가** — 보여 달란 경로가 이미 글로 그려져 있거나, 빼 달란 경로가 이미 없다.
+        // 포털 첫 그림은 모델이 그려 매번 다르므로 생긴다. 바꿀 것이 없으니 안 바꾸는 것이 맞다.
+        // 다만 **화면(HTML)으로 확인**한다 — 말로만 "이미 됐다" 하면 빈 통과가 된다(24-32).
+        const before = mine(beforeHtml, said.target);
+        const drawnPath = (p: string): boolean =>
+          now[idx]!.expression.bind.some(
+            (b) => b.path === p && b.channel === 'text' && new RegExp(`data-id="${b.primitive_id}"[^>]*>[^<]+<`).test(before),
+          );
+        already =
+          asks.length > 0 &&
+          asks.every(
+            (a) =>
+              a.path !== undefined &&
+              ((a.kind === 'show' && drawnPath(a.path)) || (a.kind === 'hide' && !drawnPath(a.path))),
+          );
         const applied = applyAsks(cfg, now[idx]!.expression, asks);
         askMet = true;
         let next = now.map((e) => ({ ...e }));
@@ -283,6 +301,7 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
       kept_words: said?.words === c.words,
       understood,
       applied: applied0 && drew,
+      already: already && !drew,
       only_target: onlyTarget,
       no_shove: noShove,
       ask_met: askMet,
