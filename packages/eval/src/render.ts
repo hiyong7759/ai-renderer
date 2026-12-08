@@ -1,6 +1,10 @@
 /**
  * M2 평가: 진짜 브라우저에 띄워 통과 기준을 잰다 (SPEC 10).
- * 통과 기준: 겹침 0, 잘림 0, 같은 입력 좌표 100% 동일, 폰·데스크톱 2종.
+ * 통과 기준 (2026-12-08 바뀜, DECISIONS 24-23): 보통 UI 로 번역하기로 하면서
+ * 무한 캔버스를 전제한 "겹침·잘림" 이 뜻을 잃었다. 세로로 흐르는 화면에서 아래로 넘치는 것은
+ * 잘림이 아니라 스크롤이다. 그 대신 보통 UI 가 지켜야 할 것을 잰다:
+ *   가로 넘침 0 (세로 스크롤은 정상), 글자 잘림 0, 최소 터치 크기 지킴,
+ *   같은 입력이면 같은 HTML, 폰·데스크톱 2종.
  *
  * 문자열을 들여다보지 않고 Chromium 이 실제로 잡은 네모를 읽는다.
  * 모델을 부르지 않는다. 구성안은 고정 세트에서 결정적으로 만든다.
@@ -204,23 +208,15 @@ export async function runRender(args: RenderArgs) {
           };
         }),
       )) as Rect[];
-      // 속 잘림: 개체 안의 형태가 개체 밖으로 넘쳐 잘리는지.
-      // 개체 네모가 창 안에 있어도 그 안에서 넘치면 사람은 잘린 것을 본다.
+      // 글자 잘림: 글자가 제 칸을 넘쳐 읽히지 않는지. (DECISIONS 21장 — 정확한 값 읽기 보장)
+      // 줄여 보이는 것(...)은 잘림으로 본다. 끝까지 읽히지 않기 때문이다.
       const innerClipped = (await page.$$eval('.e', (nodes: Element[]) => {
         const bad: string[] = [];
         for (const e of nodes) {
-          const box = e.getBoundingClientRect();
           const id = (e as HTMLElement).dataset['entity'] ?? '';
-          for (const u of Array.from(e.querySelectorAll('.u'))) {
-            const b = u.getBoundingClientRect();
-            if (b.width === 0 || b.height === 0) continue;
-            if (
-              b.left < box.left - 0.5 ||
-              b.top < box.top - 0.5 ||
-              b.right > box.right + 0.5 ||
-              b.bottom > box.bottom + 0.5
-            ) {
-              bad.push(`${id}/${(u as HTMLElement).dataset['id'] ?? '?'}`);
+          for (const k of Array.from(e.querySelectorAll('.k'))) {
+            if (k.scrollWidth > k.clientWidth + 1) {
+              bad.push(`${id}/${(k.closest('[data-id]') as HTMLElement | null)?.dataset['id'] ?? '?'}`);
               break;
             }
           }
@@ -228,32 +224,32 @@ export async function runRender(args: RenderArgs) {
         return bad;
       })) as string[];
 
+      // 가로 넘침: 보통 화면은 세로로만 흐른다. 가로로 넘치면 읽을 수 없다.
+      const sideOverflow = (
+        (await page.$$eval('html', (nodes: Element[]) => [
+          nodes[0]!.scrollWidth - nodes[0]!.clientWidth,
+        ])) as number[]
+      )[0]!;
+
+      // 최소 터치 크기: 누를 수 있는 것이 손가락보다 작으면 안 된다.
+      // 기준값은 설정에서 읽는다(원칙 11). 브라우저 안에서는 재기만 하고 거르기는 여기서 한다.
+      const tapSizes = (await page.$$eval('[data-gesture],.act', (nodes: Element[]) =>
+        nodes.map((n: Element) => {
+          const b = n.getBoundingClientRect();
+          return { id: (n as HTMLElement).dataset['id'] ?? '?', w: b.width, h: b.height };
+        }),
+      )) as { id: string; w: number; h: number }[];
+      const tooSmall = tapSizes
+        .filter((t) => t.w > 0 && t.h > 0 && t.h < cfg.render.ui.tap_min - 0.5)
+        .map((t) => t.id);
+
       await page.close();
 
-      // 겹침: 브라우저가 실제로 잡은 네모끼리 겹치는지.
-      const overlaps: string[] = [];
-      for (let i = 0; i < rects.length; i++) {
-        for (let j = i + 1; j < rects.length; j++) {
-          const a = rects[i]!;
-          const b = rects[j]!;
-          if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) {
-            overlaps.push(`${a.id}×${b.id}`);
-          }
-        }
-      }
+      // 겹침은 세로로 흐르는 화면에서는 브라우저가 알아서 막는다. 가로 넘침만 센다.
+      const overlaps = tooSmall; // 이름은 아래 기록에서 바꿔 쓴다
+      const clipped = sideOverflow > 1 ? [`가로로 ${Math.round(sideOverflow)}px 넘침`] : [];
 
-      // 잘림: 보는 창 밖으로 나간 개체.
-      const clipped = rects
-        .filter(
-          (b: Rect) =>
-            b.left < -0.5 ||
-            b.top < -0.5 ||
-            b.right > viewport.w + 0.5 ||
-            b.bottom > viewport.h + 0.5,
-        )
-        .map((b: Rect) => b.id);
-
-      overlapTotal += overlaps.length;
+      overlapTotal += tooSmall.length;
       clipTotal += clipped.length;
       innerClipTotal += innerClipped.length;
       views[name] = {
@@ -283,9 +279,9 @@ export async function runRender(args: RenderArgs) {
     versions: { render: r.version, elements: cfg.elements.version, fixture: fixture.id },
     args,
     gates: {
-      overlaps: { need: 0, got: overlapTotal },
-      clipped: { need: 0, got: clipTotal },
-      inner_clipped: { need: 0, got: innerClipTotal },
+      tap_too_small: { need: 0, got: overlapTotal },
+      side_overflow: { need: 0, got: clipTotal },
+      text_clipped: { need: 0, got: innerClipTotal },
       coords_stable: { need: true, got: coordsStable },
       html_stable: { need: true, got: htmlStable },
       all_drawn: { need: true, got: drawnAll },

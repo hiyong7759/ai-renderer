@@ -89,7 +89,19 @@ export interface RenderConfig {
   layout: { gap: number; ring: number; probes: number; precision: number };
   camera: { margin: number };
   viewports: Record<string, { w: number; h: number }>;
+  act: Record<string, { kind: string; title: string; columns: number }>;
+  default_act: { kind: string; title: string; columns: number };
   primitive: Record<string, { tag: string; cls: string }>;
+  ui: {
+    space: number[];
+    radius: Record<string, number>;
+    type: Record<string, number>;
+    row_min: number;
+    tap_min: number;
+    contrast_body: number;
+    bar_h: number;
+    max_width: number;
+  };
   shape: Record<string, string>;
   anchor: Record<string, string>;
   material: Record<string, MaterialSpec>;

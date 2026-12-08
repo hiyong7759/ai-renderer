@@ -88,12 +88,15 @@ export function formatNumber(v: number, units: [string, number][], decimals: num
  * 21장이 말한 "글자·숫자" 에 들지 않는다. 그것은 결로 드러낸다.
  */
 function labelsOf(values: unknown[], opts: LabelOpts): string[] {
-  const out: string[] = [];
-  for (const v of values) {
-    if (typeof v === 'string') out.push(v);
-    else if (typeof v === 'number' && Number.isFinite(v))
-      out.push(formatNumber(v, opts.units, opts.decimals));
-  }
+  // 값이 비었어도 자리를 비워 둔다. 걸러내면 줄 수가 어긋나서
+  // "오류 없는 서버" 자리에 다음 서버의 오류가 올라붙는다.
+  const out = values.map((v) => {
+    if (typeof v === 'string') return v;
+    if (typeof v === 'number' && Number.isFinite(v)) return formatNumber(v, opts.units, opts.decimals);
+    return '';
+  });
+  // 하나도 글자가 되지 않으면 글자 결이 아니다 (참·거짓만 있는 경로 등).
+  if (out.every((s) => s === '')) return [];
   return out.map((s) => (s.length > opts.maxLen ? `${s.slice(0, opts.maxLen)}…` : s));
 }
 
@@ -161,5 +164,6 @@ export function levelAt(bounds: readonly Bound[] | undefined, channel: string, i
 export function labelAt(bounds: readonly Bound[] | undefined, i: number): string | null {
   const b = bounds?.find((x) => x.channel === 'text');
   if (!b || b.labels.length === 0) return null;
-  return b.labels[Math.min(i, b.labels.length - 1)]!;
+  // 자리는 지키되 빈 값은 그리지 않는다.
+  return b.labels[Math.min(i, b.labels.length - 1)] || null;
 }

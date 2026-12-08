@@ -24,35 +24,56 @@ viewports:              # 통과 기준의 "폰·데스크톱 2종"
   phone:   { w: 390, h: 844 }
   desktop: { w: 1440, h: 900 }
 
-primitive:              # 그리기 단위 -> 요소
-  region: { tag: div,  cls: region }
-  mark:   { tag: div,  cls: mark }
-  path:   { tag: div,  cls: path }
-  glyph:  { tag: span, cls: glyph }
-  handle: { tag: div,  cls: handle }
-  flow:   { tag: div,  cls: flow }
+# --- 보통 UI 로 번역한다 (2026-12-08, DECISIONS 24-23) ---
+# 모델에게 주는 말에는 카드·버튼이 없다(원칙 9). 그 번역을 여기서 한다.
+# 행위 -> 그 묶음이 어떤 생김새를 갖는가. 검증된 기성 형태에서 가져온다.
+act:
+  hold:    { kind: group,  title: yes, columns: 1 }   # 담다: 묶어 지님
+  grasp:   { kind: action, title: no,  columns: 1 }   # 잡다: 누를 수 있는 줄
+  compare: { kind: table,  title: yes, columns: 0 }   # 비교: 같은 바닥선에 나란히
+  gauge:   { kind: meter,  title: yes, columns: 1 }   # 가늠: 막대와 수치
+  find:    { kind: list,   title: yes, columns: 1 }   # 찾다: 목록
+  open:    { kind: fold,   title: yes, columns: 1 }   # 열다: 접었다 펴기
+  wait:    { kind: meter,  title: yes, columns: 1 }   # 기다리다: 진행
+  warn:    { kind: notice, title: yes, columns: 1 }   # 알리다: 눈에 띄는 띠
+default_act: { kind: group, title: yes, columns: 1 }
 
-shape:                  # 윤곽 -> 모서리
-  round: '50%'
-  soft:  '14px'
+primitive:              # 그리기 단위 -> 보통 UI 요소
+  region: { tag: section, cls: box }      # 경계가 있는 영역 -> 묶음 상자
+  mark:   { tag: div,     cls: value }    # 점·덩어리 -> 값 (막대로 드러난다)
+  path:   { tag: div,     cls: rule }     # 선·흐름 -> 구분선
+  glyph:  { tag: span,    cls: text }     # 글자·기호 -> 글자
+  handle: { tag: button,  cls: act }      # 쥘 수 있는 지점 -> 누르는 것
+  flow:   { tag: div,     cls: progress } # 움직임이 있는 연결 -> 진행
+
+# 보통 UI 의 수치. 머티리얼·애플 지침에서 가져온 것 (원칙 9: 이름이 아니라 수치로).
+ui:
+  space: [0, 4, 8, 12, 16, 24, 32, 48]   # 8 배수 간격 체계
+  radius: { sharp: 0, soft: 8, round: 999, line: 2, free: 12 }
+  type:                                   # 글자 크기 단계
+    title: 15
+    body: 13
+    small: 11
+    number: 14
+  row_min: 36            # 한 줄의 최소 높이. 손가락이 닿는 크기에서 왔다
+  tap_min: 40            # 누를 수 있는 것의 최소 크기
+  contrast_body: 4.5     # 본문 글자의 최소 명암비 (타협 불가)
+  bar_h: 8               # 막대 두께
+  max_width: 720         # 글 줄이 길어지지 않게
+
+shape:                  # 윤곽 -> 모서리 (ui.radius 를 px 로 적은 것)
+  round: '999px'
+  soft:  '8px'
   sharp: '0px'
   line:  '2px'
-  free:  '38% 62% 55% 45% / 45% 38% 62% 55%'
+  free:  '12px'
 
 anchor:                 # 놓이는 자리 -> 정렬
   center: center
   start:  flex-start
   end:    flex-end
-  around: space-around
+  around: space-between
 
-# 재질 라이브러리 (DECISIONS 21장).
-# 색조만으로는 땅·물·유리가 다 똑같이 생긴다. 재질마다 축을 준다.
-#   hue/sat  색
-#   rough    거칢. 결 무늬의 세기 0~1
-#   alpha    불투명도 0~1
-#   edge     가장자리가 얼마나 또렷한가 0~1 (유리는 테두리만 남는다)
-#   weight   무게. 그림자 깊이 0~1
-#   grain    결의 생김새: none / band(층) / wave(물결) / speck(점) / line(결)
 material:
   ground: { hue: 32,  sat: 30, rough: 0.70, alpha: 1.00, edge: 0.10, weight: 0.80, grain: band }
   water:  { hue: 205, sat: 44, rough: 0.12, alpha: 0.78, edge: 0.00, weight: 0.20, grain: wave }

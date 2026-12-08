@@ -13,13 +13,13 @@ async function main() {
   for (const [name, v] of Object.entries(report.views)) {
     const x = v as { viewport: { w: number; h: number }; camera: { scale: number }; drawn: number; overlaps: number; clipped: number; inner_clipped: number };
     console.log(
-      `  ${name.padEnd(8)} ${x.viewport.w}x${x.viewport.h}  그려짐 ${x.drawn}  겹침 ${x.overlaps}  잘림 ${x.clipped}  속잘림 ${x.inner_clipped}  배율 ${x.camera.scale}`,
+      `  ${name.padEnd(8)} ${x.viewport.w}x${x.viewport.h}  묶음 ${x.drawn}  작은 손잡이 ${x.overlaps}  가로넘침 ${x.clipped}  글자잘림 ${x.inner_clipped}`,
     );
   }
   console.log('');
-  console.log(`겹침            ${g.overlaps.got}건  (기준 0)  ${mark(g.overlaps.got === 0)}`);
-  console.log(`잘림            ${g.clipped.got}건  (기준 0)  ${mark(g.clipped.got === 0)}`);
-  console.log(`속 잘림         ${g.inner_clipped.got}건  (기준 0, 개체 안의 형태가 넘침)  ${mark(g.inner_clipped.got === 0)}`);
+  console.log(`작은 손잡이     ${g.tap_too_small.got}건  (기준 0, 손가락이 닿는 크기 아래)  ${mark(g.tap_too_small.got === 0)}`);
+  console.log(`가로 넘침       ${g.side_overflow.got}건  (기준 0, 세로 스크롤은 정상)  ${mark(g.side_overflow.got === 0)}`);
+  console.log(`글자 잘림       ${g.text_clipped.got}건  (기준 0, 끝까지 읽혀야 한다)  ${mark(g.text_clipped.got === 0)}`);
   console.log(`좌표 재현       ${g.coords_stable.got ? '같음' : '다름'}  ${mark(g.coords_stable.got)}`);
   console.log(`HTML 재현       ${g.html_stable.got ? '같음' : '다름'}  ${mark(g.html_stable.got)}`);
   console.log(`전부 그려짐     ${g.all_drawn.got ? '예' : '아니오'}  ${mark(g.all_drawn.got)}`);

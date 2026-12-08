@@ -86,8 +86,8 @@ describe('HTML 번역', () => {
       pos,
       { cfg: r },
     );
-    // 재질의 결 무늬 class 가 뒤에 붙는다 (DECISIONS 21장 재질 라이브러리).
-    expect(html).toContain(`<${r.primitive['glyph']!.tag} class="u ${r.primitive['glyph']!.cls} m-`);
+    // 재질의 결 class 가 뒤에 붙는다 (DECISIONS 21장 재질 라이브러리).
+    expect(html).toContain(`<${r.primitive['glyph']!.tag} class="u ${r.primitive['glyph']!.cls} g-`);
   });
 
   it('손잡이는 집을 수 있는 자리로 표시된다', () => {
@@ -96,7 +96,7 @@ describe('HTML 번역', () => {
       pos,
       { cfg: r },
     );
-    expect(html).toContain('data-grip="1"');
+    expect(html).toContain(`class="u ${r.primitive['handle']!.cls} `);
   });
 
   it('데이터 값이 HTML 에 들어가지 않는다 (절대원칙 5)', () => {
@@ -156,8 +156,8 @@ describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22
     );
     expect(grid).not.toBe(order);
     expect(order).not.toBe(compare);
-    expect(order).toContain('grid-template-rows:repeat(2,1fr)');
-    expect(compare).toContain('align-items:end');
+    expect(order).toContain('axis-order');
+    expect(compare).toContain('axis-compare');
   });
 
   it('관계는 버리지 않고 실린다', () => {
@@ -197,16 +197,28 @@ describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22
   it('재질마다 다른 결 무늬가 붙는다 (색조만 쓰지 않는다)', () => {
     const g = entityHtml({ id: 'e', expression: E({ form: [{ id: 'a', primitive: 'region', material: 'ground' }] }) }, pos, { cfg: r });
     const w = entityHtml({ id: 'e', expression: E({ form: [{ id: 'a', primitive: 'region', material: 'water' }] }) }, pos, { cfg: r });
-    expect(g).toContain('m-band');
-    expect(w).toContain('m-wave');
+    expect(g).toContain('g-band');
+    expect(w).toContain('g-wave');
     expect(g).not.toBe(w);
   });
 
-  it('글자는 작다고 숨기지 않는다 (글자 층으로 띄운다)', () => {
+  it('글자는 숨기지 않고 길면 줄여 보인다 (DECISIONS 21장)', () => {
     const css = baseCss(r);
-    expect(css).not.toContain('.t{display:none}');
-    expect(css).toContain('position:absolute');
-    expect(css).toContain(`${r.label.min_px}px`);
+    expect(css).not.toContain('display:none');
+    expect(css).toContain('text-overflow:ellipsis');
+    expect(css).toContain(`font-size:${r.ui.type.body}px`);
+  });
+
+  it('누르는 것은 손가락이 닿는 크기 아래로 내려가지 않는다 (보통 UI 수치)', () => {
+    expect(baseCss(r)).toContain(`min-height:${r.ui.tap_min}px`);
+  });
+
+  it('행위가 묶음의 생김새를 정한다', () => {
+    const find = entityHtml({ id: 'e', expression: E({ act: 'find', form: [{ id: 'a', primitive: 'mark' }] }) }, pos, { cfg: r });
+    const warn = entityHtml({ id: 'e', expression: E({ act: 'warn', form: [{ id: 'a', primitive: 'mark' }] }) }, pos, { cfg: r });
+    expect(find).toContain(`k-${r.act['find']!.kind}`);
+    expect(warn).toContain(`k-${r.act['warn']!.kind}`);
+    expect(find).not.toBe(warn);
   });
 });
 
