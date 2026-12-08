@@ -38,7 +38,6 @@ export const bindChannels = [
   'opening',
   'motion',
 ] as const;
-export const inputKinds = ['number', 'text', 'date', 'choice'] as const;
 export const gestureKinds = [
   'pull',
   'push',
@@ -71,14 +70,6 @@ export const formItemSchema = z
     shape: z.enum(shapeKinds).optional(),
     anchor: z.enum(anchorKinds).optional(),
     material: z.string().optional(),
-    input: z
-      .object({
-        kind: z.enum(inputKinds),
-        bind: z.string(),
-        options_path: z.string().optional(),
-      })
-      .strict()
-      .optional(),
     perception: perceptionSchema.optional(),
   })
   .strict();
@@ -274,12 +265,6 @@ export function validateExpression(raw: unknown, ctx: ValidateContext): Validati
       issues.push({ code: 'bind_target', message: `bind 대상 "${b.primitive_id}" 없음` });
     }
     checkPath(b.path, 'bind');
-  }
-  for (const item of expr.form) {
-    if (item.input) {
-      checkPath(item.input.bind, `form.${item.id}.input`);
-      if (item.input.options_path) checkPath(item.input.options_path, `form.${item.id}.options_path`);
-    }
   }
   for (const r of expr.relations ?? []) {
     if (!ids.has(r.from) || !ids.has(r.to)) {

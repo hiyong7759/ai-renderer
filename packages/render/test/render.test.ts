@@ -497,3 +497,49 @@ describe('상태 — 데이터가 켠다 (DECISIONS 24-32)', () => {
     expect(one(0)).not.toContain('bad');
   });
 });
+
+describe('크기·빽빽함 — 말이 화면에 닿는가 (DECISIONS 24-33)', () => {
+  const r4 = cfg.render;
+  const pos4 = { x: 0, y: 0, w: 390, h: 400 };
+  const draw = (perception: Record<string, number>) =>
+    entityHtml(
+      {
+        id: 'e',
+        data: { 이름: '아침 정리' },
+        expression: {
+          act: 'find',
+          form: [{ id: 'n', primitive: 'glyph', slot: 'name' }],
+          perception,
+          bind: [{ primitive_id: 'n', path: '이름', channel: 'text' }],
+          relations: [],
+          genes_used: [],
+        },
+      },
+      pos4,
+      { cfg: r4 },
+    );
+
+  // 검증 세션이 찾은 것: "크게" 를 네 번 해도 HTML 이 한 글자도 안 바뀌었다.
+  it('"크게" 가 화면을 바꾼다', () => {
+    expect(draw({ size: 0.5 })).not.toBe(draw({ size: 1 }));
+    expect(draw({ size: 1 })).toContain('data-size="4"');
+    expect(draw({ size: 0 })).toContain('data-size="0"');
+  });
+
+  it('"빽빽하게"·"성기게" 가 화면을 바꾼다', () => {
+    expect(draw({ density: 0.5 })).not.toBe(draw({ density: 1 }));
+    expect(draw({ density: 1 })).toContain('data-density="3"');
+    expect(draw({ density: 0 })).toContain('data-density="0"');
+  });
+
+  it('기본 칸이면 칸을 적지 않는다 (기본은 부품 CSS 가 안다)', () => {
+    const mid = draw({ size: 0.5, density: 0.5 });
+    expect(mid).not.toContain('data-size');
+    expect(mid).not.toContain('data-density');
+  });
+
+  it('한 칸 움직이는 것으로는 사다리가 넘어가지 않을 수도 있다 — 하지만 끝까지 가면 반드시 바뀐다', () => {
+    const steps = [0, 0.25, 0.5, 0.75, 1].map((v) => draw({ size: v }));
+    expect(new Set(steps).size).toBe(5);
+  });
+});

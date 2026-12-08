@@ -14,6 +14,8 @@ export interface Elements {
   materials: string[];
   relations: string[];
   forbidden: string[];
+  /** 자료 생김새. **뒤로 갈수록 더 구체적이다** (씨앗 고르기의 동점 규칙). */
+  data_shapes: string[];
 }
 
 export interface Principles {
@@ -101,6 +103,8 @@ export interface RenderConfig {
   stacked: string[];
   /** 든 줄 수 -> 줄 높이 갈래 (머티리얼 56/72/88). */
   line_class: Record<string, string>;
+  /** 지각(0~1) -> 사다리 칸. 수치는 디자인 시스템이 정하고 여기선 칸 수만 정한다. */
+  ladder: { size_steps: number; density_steps: number };
   /** 관계 -> 묶는 부품 (디자인 시스템 Row·List·Compare). */
   axis: Record<string, string>;
   /** 한 줄에 넣을 수 있는 수 등의 한계. */

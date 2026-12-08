@@ -91,6 +91,31 @@ function toneOf(bounds: readonly Bound[] | undefined, i: number, cfg: RenderConf
   return '';
 }
 
+/**
+ * 지각 값(0~1) -> 사다리 칸 번호 (디자인 시스템 Scale).
+ *
+ * **값이 아니라 칸을 준다.** 수치(글자 크기·여백)는 디자인 시스템만 정한다.
+ * 사람이 "크게"·"좀 띄워" 라고 하면 엔진이 지각 값을 움직이고, 그 값이 여기서 칸이 된다.
+ * 이것이 없으면 말이 화면에 닿지 않는다 — 실제로 안 닿고 있었다(24-33).
+ */
+function rung(v: number | undefined, steps: number): number {
+  const mid = Math.floor(steps / 2);
+  if (v === undefined) return mid;
+  return Math.max(0, Math.min(steps - 1, Math.round(v * (steps - 1))));
+}
+
+/** 줄·묶음에 실을 사다리 칸. 기본 칸이면 아예 적지 않는다 — 기본은 CSS 가 안다. */
+function rungAttrs(p: Expression['perception'] | undefined, cfg: RenderConfig): string {
+  const sz = cfg.ladder.size_steps;
+  const de = cfg.ladder.density_steps;
+  const out: string[] = [];
+  const s = rung(p?.size, sz);
+  const d = rung(p?.density, de);
+  if (s !== Math.floor(sz / 2)) out.push(` data-size="${s}"`);
+  if (d !== Math.floor(de / 2)) out.push(` data-density="${d}"`);
+  return out.join('');
+}
+
 /** 조각 하나가 내는 CSS 변수. 값은 전부 자료와 토큰에서 온다. */
 function itemVars(item: FormItem, mine: readonly Bound[] | undefined, i: number, cfg: RenderConfig): string {
   const out: string[] = [];
@@ -244,8 +269,10 @@ function renderLines(
     const cls = ['rw-line', lineMod, on ? 'on' : '', bad ? 'bad' : '', grab ? 'rw-touch' : '']
       .filter(Boolean)
       .join(' ');
+    // 크기·빽빽함은 **개체 전체의 지각**이 정한다. 사람이 말로 움직이는 것이 이 두 값이다.
+    const rungs = rungAttrs(expr.perception, cfg);
     const mid = body.length > 0 ? `<span class="rw-body">${body.join('')}</span>` : '';
-    lines.push(`<div class="${cls}">${front.join('')}${mid}${back.join('')}</div>`);
+    lines.push(`<div class="${cls}"${rungs}>${front.join('')}${mid}${back.join('')}</div>`);
   }
   if (lines.length === 0) return '';
   if (lines.length === 1) return lines[0]!;
@@ -433,7 +460,10 @@ function renderItem(
     const head =
       label === null || depth > 0 ? '' : `<h3 class="rw-head">${esc(label)}</h3>`;
     const cls = ['rw-group', map.mod ?? '', act ? 'rw-touch' : ''].filter(Boolean).join(' ');
-    out.push(`<${map.tag} class="${cls}"${id}${at}${sty}${gesture}>${head}${inner}</${map.tag}>`);
+    const rungs = depth === 0 ? rungAttrs(expr.perception, cfg) : '';
+    out.push(
+      `<${map.tag} class="${cls}"${id}${at}${rungs}${sty}${gesture}>${head}${inner}</${map.tag}>`,
+    );
   }
   return out.join('');
 }

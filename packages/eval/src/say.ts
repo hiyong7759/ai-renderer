@@ -22,7 +22,7 @@
  *   5. **요청 지킴**  보여달라고 한 것이 걸렸나, 빼달라고 한 것이 빠졌나
  *   6. **되돌아감**   되돌리면 그 개체가 직전 모습으로 돌아가나
  */
-import { loadConfig, seedFormSpec, seedsFor, type Expression, type Seed } from '@genesis/core';
+import { biomeOf, loadConfig, seedFormSpec, seedsFor, type Expression, type Seed } from '@genesis/core';
 import { bindPaths, describe as describeShape, express, type ModelCaller } from '@genesis/express';
 import {
   applyAsks,
@@ -112,7 +112,7 @@ export async function runSay(caller: ModelCaller, biome: string, view: string) {
       cases: SayCase[];
     }
   ).cases;
-  const env = cfg.biomes.biomes[biome] as Record<string, number | string>;
+  const env = biomeOf(cfg, biome);
   const shapeOpts = {
     maxPaths: cfg.principles.express.max_bind_paths,
     maxDepth: cfg.principles.express.max_shape_depth,

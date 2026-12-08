@@ -4,7 +4,7 @@
  * 씨앗은 데이터를 모른다. 그러므로 자식은 ① 형태 해법을 이어받고 ② 관계·동작을 떨어뜨리지 않고
  * ③ 데이터에 닿아야(bind) 한다. 셋 중 하나라도 빠지면 씨앗이 제 구실을 못 한 것이다.
  */
-import { loadConfig, seedFormSpec, seedsFor, type Seed } from '@genesis/core';
+import { biomeOf, loadConfig, seedFormSpec, seedsFor, type Seed } from '@genesis/core';
 import { bindPaths, describe as describeShape, express, type ModelCaller } from '@genesis/express';
 import { loadFixtures } from './fixtures.js';
 
@@ -49,7 +49,7 @@ export async function runSeed(caller: ModelCaller, biomes?: string[]): Promise<S
   let n = 0;
 
   for (const biome of names) {
-    const env = cfg.biomes.biomes[biome] as Record<string, number | string>;
+    const env = biomeOf(cfg, biome);
     for (const seed of seedsFor(cfg.seeds.seeds, env)) {
       const fixture = fx[n % fx.length]!;
       const shape = describeShape(fixture.data, shapeOpts);
@@ -92,7 +92,7 @@ export async function runSeed(caller: ModelCaller, biomes?: string[]): Promise<S
   // 기후대 하나만 돌리면 거기 안 맞는 행위까지 요구하는 것은 눈금자가 틀린 것이다.
   const want = new Set<string>();
   for (const biome of names) {
-    const env = cfg.biomes.biomes[biome] as Record<string, number | string>;
+    const env = biomeOf(cfg, biome);
     for (const s2 of seedsFor(cfg.seeds.seeds, env)) want.add(s2.act);
   }
   const acts = new Set(rows.map((r) => r.act));

@@ -165,6 +165,73 @@ function flatCompareIssues(req: ExpressRequest, child: Expression): ValidationIs
 }
 
 /**
+ * **막대 옆 숫자가 그 막대의 값이 아닌** 자식을 걸러낸다 (24-33).
+ *
+ * 디자인 시스템 Meter 의 규칙: "막대만 두지 않는다. 숫자도 같이 둔다."
+ * 그 둘은 **같은 것의 두 표현**이다. 막대는 무게를 재는데 옆 숫자는 남은 날을 적으면,
+ * 보는 사람은 그 숫자가 막대의 값인 줄 읽는다. 틀린 눈금을 두는 것과 같다(원칙 13 문턱).
+ */
+function meterMismatch(child: Expression): { bars: string[]; values: string[] } | null {
+  const slotOf = new Map(child.form.map((f) => [f.id, f.slot]));
+  const parentOf = new Map(child.form.map((f) => [f.id, f.parent]));
+  const pathOf = new Map<string, string>();
+  for (const b of child.bind) if (!pathOf.has(b.primitive_id)) pathOf.set(b.primitive_id, b.path);
+  // 길/채움이 보는 경로
+  const bars: string[] = [];
+  for (const f of child.form) {
+    if (f.slot !== 'fill' && f.slot !== 'track') continue;
+    const own = pathOf.get(f.id);
+    const up = f.parent !== undefined && slotOf.get(f.parent) === 'track' ? pathOf.get(f.parent) : undefined;
+    const p = own ?? up;
+    if (p) bars.push(p);
+  }
+  if (bars.length === 0) return null;
+  const values = child.form
+    .filter((f) => f.slot === 'value')
+    .map((f) => pathOf.get(f.id))
+    .filter((p): p is string => p !== undefined);
+  if (values.length === 0) return null;
+  // 값 자리 가운데 하나라도 막대와 같은 경로를 보면 된다.
+  const base = (p: string): string => p.replace(/\[\]/g, '');
+  if (values.some((v) => bars.some((b) => base(v) === base(b)))) return null;
+  void parentOf;
+  return { bars, values };
+}
+
+/**
+ * 어긋났으면 **엔진이 고친다. 되돌리지 않는다**(24-33).
+ *
+ * 처음엔 되돌려 다시 부르게 했는데 모델이 두 번 다 같은 선택을 해서 매번 부모로 떨어졌다.
+ * 이건 모델이 모자라서가 아니라 **엔진이 정할 일**이기 때문이다(원칙 4) — 막대 옆 숫자가
+ * 막대의 값이어야 한다는 것은 취향이 아니라 규칙이다. 그러니 엔진이 숫자의 경로를
+ * 막대에 맞추고, 모델이 고른 쪽은 **보조 글 자리로 옮겨** 버리지 않는다.
+ */
+function repairMeter(child: Expression): { expression: Expression; note: string | null } {
+  const bad = meterMismatch(child);
+  if (!bad) return { expression: child, note: null };
+  const bar = bad.bars[0]!;
+  const notes = child.form.filter((f) => f.slot === 'note').map((f) => f.id);
+  const bind: Expression['bind'] = [];
+  let moved: string | null = null;
+  for (const b of child.bind) {
+    const isValue = child.form.some((f) => f.id === b.primitive_id && f.slot === 'value');
+    if (!isValue || b.path === bar) {
+      bind.push(b);
+      continue;
+    }
+    moved = b.path;
+    bind.push({ ...b, path: bar });
+    // 모델이 고른 것은 보조 글 자리가 비어 있으면 거기로 옮긴다.
+    const spare = notes.find((id) => !child.bind.some((x) => x.primitive_id === id));
+    if (spare) bind.push({ primitive_id: spare, path: b.path, channel: 'text' });
+  }
+  return {
+    expression: { ...child, bind },
+    note: moved === null ? null : `막대 옆 숫자를 ${moved} 에서 ${bar} 로 맞췄다`,
+  };
+}
+
+/**
  * 환경이 달라졌는데 부모와 완전히 똑같이 낸 자식을 걸러낸다.
  *
  * adapt_axes 가 비어 있지 않다는 것은 엔진이 "이 축들이 이만큼 달라졌다" 고 알려준 것이다.
@@ -305,9 +372,11 @@ export async function express(
         : v.issues;
     attempts.push({ kind, raw, issues, usage });
     if (v.ok && issues.length === 0) {
+      // 엔진이 마지막으로 손본다. 모델을 다시 부르지 않는다 — 규칙이지 취향이 아니다.
+      const fixed = repairMeter(v.value);
       return {
         ok: true,
-        expression: v.value,
+        expression: fixed.expression,
         source: kind,
         attempts,
         ...versions(cfg),

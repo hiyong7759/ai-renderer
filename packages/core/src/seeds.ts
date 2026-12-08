@@ -110,9 +110,11 @@ export function dataShapes(shape: { nodes: readonly ShapeNodeLike[] } | undefine
     if (n.type === 'boolean') out.add('state');
     if (n.type === 'string' && (n.count ?? 0) > 1 && (n.distinct ?? 99) <= 5) out.add('state');
   }
-  // 한도: 숫자가 둘 이상이면 하나가 다른 것의 한도가 될 수 있고,
-  // 되풀이되는 숫자는 그 되풀이들끼리 서로 척도가 된다.
-  if (nums.length >= 2 || nums.some((n) => (n.count ?? 0) > 1)) out.add('bounded');
+  // 한도: **되풀이되는 숫자만** 서로 척도가 된다 (그 되풀이들끼리 견줄 수 있다).
+  // 전에는 "숫자가 둘 이상" 도 한도로 쳤는데, 그러면 날씨(기온·최저·최고·확률·먼지)가
+  // 한도 있음이 되어 막대가 붙었다. 어느 숫자가 다른 숫자의 한도인지는 **이름으로
+  // 추측할 수 없다** — 추측하면 지어내는 것이다(24-33).
+  if (nums.some((n) => (n.count ?? 0) > 1)) out.add('bounded');
   return [...out].sort();
 }
 
@@ -122,6 +124,8 @@ export function seedsFor(
   env: Record<string, number | string>,
   act?: string,
   shapes?: readonly string[],
+  /** 자료 생김새의 구체성 차례 (elements.yaml `data_shapes`). 뒤일수록 구체적이다. */
+  order?: readonly string[],
 ): Seed[] {
   const fitsEnv = (s: Seed): boolean =>
     Object.entries(s.fits).every(([axis, range]) => {
@@ -142,9 +146,37 @@ export function seedsFor(
   const picked = seeds.filter(
     (s) => (act === undefined || s.act === act) && fitsEnv(s) && fitsData(s),
   );
-  // 고정 순서: 비용이 낮은 것 먼저, 동점은 id 사전순 (원칙 2 — 무작위 금지).
+  /**
+   * 얼마나 구체적으로 맞나. **적응(원리 1)이 경쟁(원리 2)보다 앞선다** — 자료에 더
+   * 꼭 맞는 해법이 먼저고, 그다음이 자리를 덜 먹는 것이다.
+   * 구체성은 `elements.yaml data_shapes` 의 차례가 정한다(뒤일수록 구체적).
+   */
+  const fit = (s: Seed): number => {
+    const want = s.fits['data'];
+    if (!order || !Array.isArray(want) || typeof want[0] !== 'string') return 0;
+    return (want as string[]).reduce((n, w) => n + (order.indexOf(w) + 1), 0);
+  };
+  // 고정 순서: 더 구체적인 것 먼저 -> 비용이 낮은 것 -> id 사전순 (원칙 2 — 무작위 금지).
   return picked.sort(
     (a, b) =>
-      a.cost.space + a.cost.attention - (b.cost.space + b.cost.attention) || a.id.localeCompare(b.id),
+      fit(b) - fit(a) ||
+      a.cost.space + a.cost.attention - (b.cost.space + b.cost.attention) ||
+      a.id.localeCompare(b.id),
   );
+}
+
+/**
+ * 기후대 하나. 이름이 틀리면 **설명하고 멈춘다**.
+ * 전에는 한참 뒤에 엉뚱한 자리에서 터져서 무엇이 잘못됐는지 알 수 없었다(24-33).
+ */
+export function biomeOf(
+  cfg: { biomes: { biomes: Record<string, Record<string, number | string>> } },
+  name: string,
+): Record<string, number | string> {
+  const env = cfg.biomes.biomes[name];
+  if (!env) {
+    const have = Object.keys(cfg.biomes.biomes).join(', ');
+    throw new Error(`기후대 "${name}" 가 config/biomes.yaml 에 없다. 있는 것: ${have}`);
+  }
+  return env;
 }

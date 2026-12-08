@@ -148,7 +148,7 @@ seeds:
     act: gauge
     why: 한도가 없는 값을 크게 하나만 보여준다
     source: 큰 숫자 하나 + 갈래 한 줄 — 애플 widget·complication. 한도가 없으면 막대를 쓰지 않는다
-    fits: { device: [0.0, 1.0], space_room: [0.05, 0.7], view_distance: [0.4, 1.0], data: [quantity] }
+    fits: { device: [0.0, 1.0], space_room: [0.05, 0.7], view_distance: [0.0, 1.0], data: [quantity] }
     cost: { space: 0.2, attention: 0.5 }
     perception: { emphasis: 0.8, density: 0.3 }
     states: [bad, off]

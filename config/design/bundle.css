@@ -182,3 +182,29 @@
 
 /* 줄이 목록 안에 있으면 자기 여백을 줄인다 — 묶음이 이미 여백을 줬다 */
 .rw-list>.rw-line{padding-inline:0}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   크기와 빽빽함 — 사람이 "크게"·"좀 띄워" 라고 말하면 움직이는 두 축
+   사다리의 칸은 **전부 기존 값**이다. 글자는 머티리얼 타입스케일, 여백은 간격 토큰.
+   가운데 칸(2)이 기본이고, 거기서 한 칸씩 오르내린다.
+   ───────────────────────────────────────────────────────────────────────── */
+.rw-line[data-size="0"] .rw-name{font-size:12px;line-height:16px}
+.rw-line[data-size="0"] .rw-note{font-size:11px;line-height:16px}
+.rw-line[data-size="1"] .rw-name{font-size:14px;line-height:20px}
+.rw-line[data-size="1"] .rw-note{font-size:12px;line-height:16px}
+.rw-line[data-size="3"] .rw-name{font-size:22px;line-height:28px}
+.rw-line[data-size="3"] .rw-note{font-size:16px;line-height:24px}
+.rw-line[data-size="4"] .rw-name{font-size:24px;line-height:32px}
+.rw-line[data-size="4"] .rw-note{font-size:16px;line-height:24px}
+.rw-line[data-size="3"],.rw-line[data-size="4"]{min-height:var(--size-line-2)}
+
+/* 빽빽함: 줄의 **안쪽 세로 여백**이 줄고 는다.
+   아무리 빽빽해도 손가락이 닿는 44 아래로는 내려가지 않는다(애플 지침). */
+.rw-line[data-density="0"]{padding-block:var(--space-6);min-height:var(--size-line-2)}
+.rw-line[data-density="1"]{padding-block:var(--space-4)}
+.rw-line[data-density="3"]{padding-block:var(--space-1);min-height:var(--size-touch)}
+
+/* 묶음의 빽빽함: 안쪽 여백과 줄 사이 간격 */
+.rw-group[data-density="0"]{padding:var(--space-6);gap:var(--space-4)}
+.rw-group[data-density="1"]{padding:var(--space-4);gap:var(--space-3)}
+.rw-group[data-density="3"]{padding:var(--space-2);gap:var(--space-1)}

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { forbiddenHits, loadConfig, type Expression } from '@genesis/core';
 import { buildSystemPrompt, buildUserMessage, toolInputSchema } from '../src/prompt.js';
 import { coreFingerprint, express } from '../src/express.js';
-import { coreFingerprint, express } from '../src/express.js';
 import type { ModelCaller } from '../src/client.js';
 
 const cfg = loadConfig();
@@ -286,5 +285,40 @@ describe('적응하지 않은 자식은 엔진이 되돌린다', () => {
     const out = await express(cfg, caller, { ...parentReq, adapt_axes: [] });
     expect(out.ok).toBe(true);
     expect(out.attempts).toHaveLength(1);
+  });
+});
+
+describe('막대 옆 숫자는 막대의 값이다 (DECISIONS 24-33)', () => {
+  // 되돌리지 않고 **엔진이 고친다** — 규칙이지 취향이 아니다(원칙 4).
+  it('어긋나면 숫자를 막대에 맞추고, 모델이 고른 것은 보조 글로 옮긴다', async () => {
+    const out = await express(cfg, callerOf({
+      act: 'compare',
+      form: [
+        { id: 'row', primitive: 'region', slot: 'ground' },
+        { id: 'name', primitive: 'glyph', slot: 'name', parent: 'row' },
+        { id: 'note', primitive: 'glyph', slot: 'note', parent: 'row' },
+        { id: 'track', primitive: 'region', slot: 'track', parent: 'row' },
+        { id: 'fill', primitive: 'mark', slot: 'fill', parent: 'track' },
+        { id: 'figure', primitive: 'glyph', slot: 'value', parent: 'row' },
+      ],
+      perception: { size: 0.5 },
+      bind: [
+        { primitive_id: 'name', path: '목록[].제목', channel: 'text' },
+        { primitive_id: 'fill', path: '목록[].무게', channel: 'size' },
+        { primitive_id: 'figure', path: '목록[].남은_날', channel: 'text' },
+      ],
+      relations: [{ from: 'row', to: 'row', kind: 'compare' }],
+      genes_used: [],
+    }), {
+      ...req,
+      act_hint: 'compare',
+      binds: ['목록[].제목', '목록[].무게', '목록[].남은_날'],
+    });
+    const bind = out.expression!.bind;
+    const figure = bind.find((b) => b.primitive_id === 'figure')!;
+    // 숫자가 막대에 맞춰졌다
+    expect(figure.path).toBe('목록[].무게');
+    // 모델이 고른 것은 버려지지 않고 보조 글로 갔다
+    expect(bind.find((b) => b.primitive_id === 'note')?.path).toBe('목록[].남은_날');
   });
 });

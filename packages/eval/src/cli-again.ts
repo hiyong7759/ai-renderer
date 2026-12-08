@@ -26,7 +26,8 @@ for (const r of rows) {
   console.log(
     `  ${pad(r.id, 8)} ${r.important ? '중요표시' : '그냥    '} ` +
       (r.important
-        ? `글자그대로 ${r.same ? '같음' : '다름'}`
+        ? `글자그대로 ${r.same ? '같음' : '다름'}` +
+          `  (다시 물었으면 ${r.would_drift === null ? '못 물어봄' : r.would_drift ? '달라졌다' : '그대로였다'})`
         : `행위 ${r.act_kept ? '같음' : '다름'}  경로 ${r.path_kept}  자리 ${r.slot_kept}  (${r.note})`),
   );
 }
@@ -42,6 +43,15 @@ const slot = plain.length === 0 ? 1 : plain.reduce((a, r) => a + r.slot_kept, 0)
 const n3 = (x: number) => Math.round(x * 1000) / 1000;
 console.log('');
 console.log(`${pad('중요표시 같음', 16)} ${marked.filter((r) => r.same).length}/${marked.length}  (기준 전부)  ${same ? '통과' : '미달'}`);
+// 이 줄만 보면 아무것도 증명하지 못한다 — 저장본을 그대로 쓰니 같을 수밖에 없다.
+// 옆에 **무엇을 막고 있는지**를 같이 적는다 (24-32).
+const drifted = marked.filter((r) => r.would_drift === true).length;
+console.log(
+  `${pad('  └ 막은 흔들림', 16)} ${drifted}/${marked.length}  ` +
+    (drifted > 0
+      ? '(다시 물었으면 이만큼 달라졌다 — 중요 표시가 그걸 막았다)'
+      : '(다시 물어도 그대로였다 — 지금 막고 있는 것이 없다)'),
+);
 console.log(`${pad('행위 유지', 16)} ${plain.filter((r) => r.act_kept).length}/${plain.length}  (기준 전부)  ${act ? '통과' : '미달'}`);
 console.log(`${pad('경로 유지', 16)} ${n3(path)}  (기준 ${g.bind_path_kept})  ${path >= g.bind_path_kept ? '통과' : '미달'}`);
 console.log(`${pad('자리 유지', 16)} ${n3(slot)}  (기준 ${g.primitive_kept})  ${slot >= g.primitive_kept ? '통과' : '미달'}`);

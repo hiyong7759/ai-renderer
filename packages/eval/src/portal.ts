@@ -9,7 +9,7 @@
  *   ⑤⑥ 번역한다          구성안 -> 보통 UI
  */
 import { collect, asData, type Source } from '@genesis/collect';
-import { loadConfig, dataShapes, seedFormSpec, seedsFor, type Seed } from '@genesis/core';
+import { biomeOf, loadConfig, dataShapes, seedFormSpec, seedsFor, type Seed } from '@genesis/core';
 import { bindPaths, describe as describeShape, express, type ModelCaller } from '@genesis/express';
 import { documentHtml, type RenderEntity } from '@genesis/render';
 import { readFileSync } from 'node:fs';
@@ -57,7 +57,7 @@ export async function runPortal(caller: ModelCaller, biome: string, view: string
   const plan = JSON.parse(readFileSync(join(dir, 'portal.json'), 'utf8')) as {
     sections: PortalSection[];
   };
-  const env = cfg.biomes.biomes[biome] as Record<string, number | string>;
+  const env = biomeOf(cfg, biome);
   const shapeOpts = {
     maxPaths: cfg.principles.express.max_bind_paths,
     maxDepth: cfg.principles.express.max_shape_depth,
@@ -76,7 +76,7 @@ export async function runPortal(caller: ModelCaller, biome: string, view: string
     //    자료에 한도가 없으면 막대를 쓰는 씨앗은 뽑히지 않는다.
     const shapes = dataShapes(shape);
     const seed: Seed | undefined =
-      seedsFor(cfg.seeds.seeds, env, sec.act, shapes)[0] ??
+      seedsFor(cfg.seeds.seeds, env, sec.act, shapes, cfg.elements.data_shapes)[0] ??
       seedsFor(cfg.seeds.seeds, env, sec.act)[0] ??
       cfg.seeds.seeds.find((s) => s.act === sec.act);
     if (!seed) continue;
