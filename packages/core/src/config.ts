@@ -93,16 +93,12 @@ export interface RenderConfig {
   act: Record<string, { kind: string; title: string; columns: number }>;
   default_act: { kind: string; title: string; columns: number };
   primitive: Record<string, { tag: string; cls: string }>;
-  ui: {
-    space: number[];
-    radius: Record<string, number>;
-    type: Record<string, number>;
-    row_min: number;
-    tap_min: number;
-    contrast_body: number;
-    bar_h: number;
-    max_width: number;
-  };
+  /** 관계 -> 묶는 부품 (디자인 시스템 Row·List·Compare). */
+  axis: Record<string, string>;
+  /** 한 줄에 넣을 수 있는 수 등의 한계. */
+  limits: { row_items: number };
+  /** 온도 -> 뜻이 있는 색 갈래. 문턱값은 설정에서 읽는다. */
+  tone: { caution_above: number; quiet_below: number };
   shape: Record<string, string>;
   anchor: Record<string, string>;
   material: Record<string, MaterialSpec>;
@@ -147,6 +143,11 @@ export interface GenesisConfig {
   render: RenderConfig;
   /** 1세대 조상 (DECISIONS 18장, 24-24). */
   seeds: Seeds;
+  /**
+   * 디자인 시스템에서 내려받은 사본 (DECISIONS 24-26). 원본은 아티팩트다.
+   * 저장소 쪽에서 값을 새로 짓지 않는다 — CLAUDE.md 디자인 시스템 규칙.
+   */
+  design: { tokens: unknown; bundleCss: string };
   expressionSchema: Record<string, unknown>;
 }
 
@@ -189,6 +190,10 @@ export function loadConfig(root = repoRoot(), useCache = true): GenesisConfig {
     biomes: readYaml<Biomes>(join(root, 'config', 'biomes.yaml'), 'biomes.yaml'),
     render: readYaml<RenderConfig>(join(root, 'config', 'render.yaml'), 'render.yaml'),
     seeds: readYaml<Seeds>(join(root, 'config', 'seeds.yaml'), 'seeds.yaml'),
+    design: {
+      tokens: JSON.parse(readFileSync(join(root, 'config', 'design', 'tokens.json'), 'utf8')) as unknown,
+      bundleCss: readFileSync(join(root, 'config', 'design', 'bundle.css'), 'utf8'),
+    },
     expressionSchema: JSON.parse(
       readFileSync(join(root, 'schema', 'expression.schema.json'), 'utf8'),
     ) as Record<string, unknown>,

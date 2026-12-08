@@ -21,7 +21,7 @@ import {
   type GenesisConfig,
 } from '@genesis/core';
 import { bindPaths, describe as describeShape } from '@genesis/express';
-import { documentHtml, measureAll, type RenderEntity } from '@genesis/render';
+import { documentHtml, measureAll, tokenValue, type RenderEntity } from '@genesis/render';
 import { loadFixtures } from './fixtures.js';
 
 /**
@@ -166,7 +166,7 @@ export async function runRender(args: RenderArgs) {
     selected: i === 0,
     important: i === 1,
   }));
-  const ctx = { cfg: r, data: fixture.data, shape };
+  const ctx = { cfg: r, design: cfg.design, data: fixture.data, shape };
 
   const boxes = measureAll(entities, r, ctx);
   const relations = entities.slice(1).map((e, i) => ({
@@ -245,15 +245,18 @@ export async function runRender(args: RenderArgs) {
       )[0]!;
 
       // 최소 터치 크기: 누를 수 있는 것이 손가락보다 작으면 안 된다.
-      // 기준값은 설정에서 읽는다(원칙 11). 브라우저 안에서는 재기만 하고 거르기는 여기서 한다.
-      const tapSizes = (await page.$$eval('[data-gesture],.act', (nodes: Element[]) =>
+      // 기준값은 **디자인 시스템 토큰**에서 읽는다 — 저장소 쪽에서 짓지 않는다(24-26).
+      const tapMin = Number(
+        String(tokenValue(cfg.design.tokens as never, 'size-touch') ?? '44px').replace('px', ''),
+      );
+      const tapSizes = (await page.$$eval('[data-gesture],.rw-grip', (nodes: Element[]) =>
         nodes.map((n: Element) => {
           const b = n.getBoundingClientRect();
           return { id: (n as HTMLElement).dataset['id'] ?? '?', w: b.width, h: b.height };
         }),
       )) as { id: string; w: number; h: number }[];
       const tooSmall = tapSizes
-        .filter((t) => t.w > 0 && t.h > 0 && t.h < cfg.render.ui.tap_min - 0.5)
+        .filter((t) => t.w > 0 && t.h > 0 && t.h < tapMin - 0.5)
         .map((t) => t.id);
 
       await page.close();

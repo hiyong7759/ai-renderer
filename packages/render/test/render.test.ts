@@ -87,8 +87,8 @@ describe('HTML 번역', () => {
       pos,
       { cfg: r },
     );
-    // 재질의 결 class 가 뒤에 붙는다 (DECISIONS 21장 재질 라이브러리).
-    expect(html).toContain(`<${r.primitive['glyph']!.tag} class="u ${r.primitive['glyph']!.cls} g-`);
+    // 번역표가 가리키는 디자인 시스템 부품으로 바뀐다 (DECISIONS 24-26).
+    expect(html).toContain(`<${r.primitive['glyph']!.tag} class="${r.primitive['glyph']!.cls}"`);
   });
 
   it('손잡이는 집을 수 있는 자리로 표시된다', () => {
@@ -97,7 +97,7 @@ describe('HTML 번역', () => {
       pos,
       { cfg: r },
     );
-    expect(html).toContain(`class="u ${r.primitive['handle']!.cls} `);
+    expect(html).toContain(`class="${r.primitive['handle']!.cls}"`);
   });
 
   it('데이터 값이 HTML 에 들어가지 않는다 (절대원칙 5)', () => {
@@ -157,8 +157,8 @@ describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22
     );
     expect(grid).not.toBe(order);
     expect(order).not.toBe(compare);
-    expect(order).toContain('axis-order');
-    expect(compare).toContain('axis-compare');
+    expect(order).toContain(r.axis['order']!);
+    expect(compare).toContain(r.axis['compare']!);
   });
 
   it('관계는 버리지 않고 실린다', () => {
@@ -195,23 +195,24 @@ describe('되돌린 것 — 글자 층·재질·관계·동작 (DECISIONS 21·22
     expect(html).toContain('data-effect="period"');
   });
 
-  it('재질마다 다른 결 무늬가 붙는다 (색조만 쓰지 않는다)', () => {
-    const g = entityHtml({ id: 'e', expression: E({ form: [{ id: 'a', primitive: 'region', material: 'ground' }] }) }, pos, { cfg: r });
-    const w = entityHtml({ id: 'e', expression: E({ form: [{ id: 'a', primitive: 'region', material: 'water' }] }) }, pos, { cfg: r });
-    expect(g).toContain('g-band');
-    expect(w).toContain('g-wave');
-    expect(g).not.toBe(w);
+  it('색과 부품이 디자인 시스템에서 온다 (수치를 짓지 않는다)', () => {
+    // 재질은 이제 디자인 시스템의 색 갈래로만 드러난다 — 번역기가 무늬를 짓지 않는다.
+    const css = baseCss(r, cfg.design);
+    expect(css).toContain('--ground:');
+    expect(css).toContain('--sky:');
+    expect(css).toContain('.rw-meter');
   });
 
   it('글자는 숨기지 않고 길면 줄여 보인다 (DECISIONS 21장)', () => {
-    const css = baseCss(r);
+    const css = baseCss(r, cfg.design);
     expect(css).not.toContain('display:none');
     expect(css).toContain('text-overflow:ellipsis');
-    expect(css).toContain(`font-size:${r.ui.type.body}px`);
   });
 
-  it('누르는 것은 손가락이 닿는 크기 아래로 내려가지 않는다 (보통 UI 수치)', () => {
-    expect(baseCss(r)).toContain(`min-height:${r.ui.tap_min}px`);
+  it('누르는 것은 디자인 시스템의 터치 크기를 쓴다 (짓지 않는다)', () => {
+    const css = baseCss(r, cfg.design);
+    expect(css).toContain('min-height:var(--size-touch)');
+    expect(css).toContain('--size-touch:');
   });
 
   it('행위가 묶음의 생김새를 정한다', () => {

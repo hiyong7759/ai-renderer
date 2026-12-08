@@ -1,0 +1,104 @@
+/* AI 랜더러 인터페이스 — 고정 도구 4가지(자리·입·손·표시). 값은 tokens.css 변수만 사용 */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap");
+.ri{font-family:var(--font-sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+.ri-float{background:var(--surface-glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:var(--shadow-float);border:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+/* 자리: 위 막대 */
+.ri-top{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2)}
+.ri-place{height:var(--size-chip);display:inline-flex;align-items:center;gap:var(--space-2);padding:0 var(--space-4);border-radius:22px;font:600 16px/20px var(--font-sans);color:var(--ink)}
+.ri-place i{width:8px;height:8px;border-radius:4px;background:var(--leaf)}
+.ri-place.off i{background:var(--line-strong)}
+.ri-home{min-width:var(--size-touch);height:var(--size-chip);padding:0 var(--space-3);border-radius:22px;font:600 14px/20px var(--font-sans);color:var(--ink-soft)}
+/* 입: 도크 */
+.ri-dock{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-2);border-radius:28px}
+.ri-dock.has-line{border-radius:var(--radius-md) var(--radius-md) 28px 28px;padding-top:var(--space-3)}
+.ri-said{padding:0 var(--space-3);font:400 15px/22px var(--font-sans);color:var(--ink)}
+.ri-said::before{content:"“";color:var(--ink-muted)}.ri-said::after{content:"”";color:var(--ink-muted)}
+.ri-line{display:flex;align-items:flex-start;gap:var(--space-2);padding:0 var(--space-3);font:400 14px/20px var(--font-sans);color:var(--ink-soft)}
+.ri-line i{width:8px;height:8px;margin-top:6px;border-radius:4px;flex:none;background:var(--leaf)}
+.ri-line.ask i{background:var(--sky)}.ri-line.wait i{background:var(--line-strong)}
+.ri-line b{color:var(--ink);font-weight:600}
+.ri-row{display:flex;align-items:center;gap:var(--space-2)}
+.ri-row input{flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;font:400 16px/24px var(--font-sans);color:var(--ink);padding:0 var(--space-3)}
+.ri-row input::placeholder{color:var(--ink-muted)}
+.ri-this{height:var(--size-chip);flex:none;display:inline-flex;align-items:center;gap:var(--space-1);padding:0 var(--space-3);border-radius:22px;border:0;background:var(--sky-tint);color:var(--sky-ink);font:600 14px/20px var(--font-sans)}
+.ri-round{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.ri-round.mic{border:0;background:var(--ink);color:var(--on-ink)}
+.ri-answer{display:flex;justify-content:flex-end;gap:var(--space-2);padding:0 var(--space-1)}
+.ri-btn{height:44px;padding:0 var(--space-4);border-radius:22px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font:600 14px/20px var(--font-sans)}
+.ri-btn.yes{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+/* 표시: 개체 위에 엔진이 덧그림 */
+.ri-mark{position:absolute;inset:-8px;border-radius:inherit;pointer-events:none}
+.ri-mark.this{border:3px solid var(--sky)}
+.ri-mark.grow{border:2px dashed var(--leaf);animation:ri-breathe 1.6s ease-in-out infinite}
+.ri-mark.wait{border:2px dashed var(--line-strong)}
+@keyframes ri-breathe{0%,100%{opacity:.35}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.ri-mark.grow{animation:none;opacity:1}}
+.ri-pin{width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;box-shadow:var(--shadow-float)}
+.ri-thread{position:absolute;width:0;border-left:2px dashed var(--sky);pointer-events:none}
+.ri-thread.changed{border-left-color:var(--leaf)}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   세계 안 부품 (.rw-*)
+   AI 가 낸 구성안을 렌더러가 이것으로 옮긴다. 값은 tokens.css 변수만 쓴다.
+   생김새만 정한다 — 어느 개체가 무슨 부품이 되는지는 AI 와 진화가 정한다.
+   ───────────────────────────────────────────────────────────────────────── */
+.rw{font-family:var(--font-sans);color:var(--ink);max-width:var(--size-read);
+    display:flex;flex-direction:column;gap:var(--space-4)}
+
+/* 묶음: 흩어진 것을 하나로 묶어 지님 (담다) */
+.rw-group{background:var(--surface);border:1px solid var(--line);
+          border-radius:var(--radius-md);padding:var(--space-4);
+          display:flex;flex-direction:column;gap:var(--space-3)}
+.rw-head{font:600 16px/20px var(--font-sans);color:var(--ink);
+         letter-spacing:-.01em;margin:0}
+.rw-note{font:400 13px/18px var(--font-sans);color:var(--ink-muted)}
+
+/* 줄: 이름은 앞, 값은 뒤. 한 줄 안에서 갈라선다 */
+.rw-row{display:flex;align-items:center;justify-content:space-between;
+        gap:var(--space-3);min-height:var(--size-touch);min-width:0}
+.rw-row>[data-at="start"]{order:0}
+.rw-row>[data-at="center"],.rw-row>:not([data-at]){order:1}
+.rw-row>[data-at="end"]{order:2;text-align:end}
+.rw-name{font:400 16px/24px var(--font-sans);color:var(--ink);
+         overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.rw-value{font:600 14px/20px var(--font-sans);color:var(--ink);
+          font-variant-numeric:tabular-nums;flex:none}
+
+/* 막대: 양을 숫자 없이 가늠 + 또렷한 숫자를 곁에. 둘 다여야 한다 */
+.rw-meter{flex:1 1 auto;min-width:96px;height:var(--size-bar);
+          background:var(--line);border-radius:var(--radius-pill);overflow:hidden}
+.rw-meter>i{display:block;height:100%;width:calc(var(--fill,0)*100%);
+            background:var(--sky);border-radius:var(--radius-pill)}
+.rw-meter.grown>i{background:var(--leaf)}
+.rw-meter.caution>i{background:var(--ember)}
+.rw-meter.quiet>i{background:var(--line-strong)}
+
+/* 꼬리표: 상태를 짧게. 색만으로 말하지 않는다 — 글자가 같이 말한다 */
+.rw-tag{flex:none;font:600 12px/16px var(--font-sans);padding:2px var(--space-2);
+        border-radius:var(--radius-pill);background:var(--sky-tint);color:var(--sky-ink)}
+.rw-tag.grown{background:var(--leaf-tint);color:var(--leaf)}
+.rw-tag.caution{background:var(--ember-tint);color:var(--ember-ink)}
+.rw-tag.quiet{background:var(--ground);color:var(--ink-soft)}
+
+/* 목록: 줄들이 차례를 이룬다. 어디서 끊기는지 선이 말한다 */
+.rw-list{display:flex;flex-direction:column}
+.rw-list>*+*{border-top:1px solid var(--line)}
+
+/* 견줌: 같은 척도의 막대로 나란히. 구분선을 두지 않는다 — 비교를 끊기 때문 */
+.rw-compare{display:flex;flex-direction:column;gap:var(--space-2)}
+.rw-compare .rw-meter{min-width:120px}
+
+/* 안엣것이 또 묶음일 때는 테두리 없이 여백만으로 가른다 */
+.rw-group .rw-group{border:0;border-radius:0;padding:0}
+
+/* 쥘 자리: 세계 안에서 누를 수 있는 것. 손가락이 닿는 크기 아래로 내려가지 않는다 */
+.rw-grip{min-height:var(--size-touch);padding:0 var(--space-4);
+         border:1px solid var(--line-strong);border-radius:var(--radius-pill);
+         background:var(--surface);color:var(--ink);
+         font:600 14px/20px var(--font-sans);cursor:pointer;
+         display:inline-flex;align-items:center;gap:var(--space-2)}
+.rw-grip:hover{background:var(--sky-tint);border-color:var(--sky);color:var(--sky-ink)}
+
+/* 구분선: 흐름을 가르는 가로선. 목록의 줄 사이 선과는 쓰임이 다르다 */
+.rw-rule{height:1px;background:var(--line);margin:var(--space-1) 0}

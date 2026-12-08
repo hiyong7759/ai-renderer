@@ -37,6 +37,8 @@ export interface Bound {
   levels: number[];
   /** 글자 결일 때 보여줄 값. */
   labels: string[];
+  /** 그 글자가 숫자에서 나왔는가. 디자인 시스템에서 이름과 값은 꼴이 다르다. */
+  numeric?: boolean;
 }
 
 const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
@@ -133,9 +135,10 @@ export function resolveBinds(
         decimals: opts.decimals,
       });
       // 참·거짓만 남은 경로는 글자가 되지 않는다. 그때만 크기로 돌린다.
+      const numeric = values.some((v) => typeof v === 'number' && Number.isFinite(v));
       bound =
         labels.length > 0
-          ? { channel: 'text', levels: levelsOf(values, nodeByPath.get(b.path)), labels }
+          ? { channel: 'text', levels: levelsOf(values, nodeByPath.get(b.path)), labels, numeric }
           : { channel: 'size', levels: levelsOf(values, nodeByPath.get(b.path)), labels: [] };
     } else {
       bound = { channel: b.channel, levels: levelsOf(values, nodeByPath.get(b.path)), labels: [] };

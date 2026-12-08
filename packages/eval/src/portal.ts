@@ -104,6 +104,7 @@ export async function runPortal(caller: ModelCaller, biome: string, view: string
   const viewport = cfg.render.viewports[view] ?? cfg.render.viewports['phone']!;
   const html = documentHtml(entities, undefined, { viewport, camera: { x: 0, y: 0, scale: 1 } }, {
     cfg: cfg.render,
+    design: cfg.design,
   });
   return { html, steps, biome };
 }

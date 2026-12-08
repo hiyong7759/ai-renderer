@@ -65,7 +65,7 @@ export async function runPreview(file: string, outDir: string, viewName: string)
         continue;
       }
       const shape = describeShape(fixture.data, shapeOpts);
-      const ctx = { cfg: r, data: fixture.data, shape };
+      const ctx = { cfg: r, design: cfg.design, data: fixture.data, shape };
       const vctx = { elements: cfg.elements, binds: bindPaths(shape), maxPrimitives: 24 };
 
       // 개체를 하나씩 크게 본다. 여럿을 한 판에 띄우면 작아서 아무것도 안 보인다.
