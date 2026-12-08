@@ -44,4 +44,10 @@ describe('의미 자', () => {
     expect(r.shown).toBe(1);
     expect(r.readable).toBe(3);
   });
+
+  it('묶음 머리글로 선 이름도 그려진 글로 센다', () => {
+    const e = { ...base, bind: [{ primitive_id: 'g', path: 'items[].name', channel: 'text' as const }] };
+    const h = '<section class="rw-group" data-id="g" data-nth="0"><h3 class="rw-head">노드-01</h3></section>';
+    expect(measureMeaning('k', h, e, {}, ['items[].name']).shown).toBe(1);
+  });
 });

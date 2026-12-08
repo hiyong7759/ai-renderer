@@ -108,9 +108,13 @@ export function measureMeaning(
   const junk = texts(html).filter((t) => JUNK.has(t) || ids.has(t));
 
   // ④ 드러남 — **화면에 실제로 글이 선** 읽을 거리의 수. 걸어만 두고 안 그려진 것은 세지 않는다.
-  const drawnIds = new Set(
-    [...html.matchAll(/data-id="([^"]+)"[^>]*>([^<]+)</g)].filter((m) => m[2]!.trim() !== '').map((m) => m[1]!),
-  );
+  // 묶음의 이름은 묶음(section) 바로 안의 머리글(h3)로 선다 — 그 머리글은 data-id 를 따로 갖지 않으므로 묶음 쪽 id 로 센다.
+  const drawnIds = new Set([
+    ...[...html.matchAll(/data-id="([^"]+)"[^>]*>([^<]+)</g)].filter((m) => m[2]!.trim() !== '').map((m) => m[1]!),
+    ...[...html.matchAll(/data-id="([^"]+)"[^>]*><h3 class="rw-head">([^<]+)</g)]
+      .filter((m) => m[2]!.trim() !== '')
+      .map((m) => m[1]!),
+  ]);
   const shownPaths = new Set(
     expression.bind.filter((b) => b.channel === 'text' && drawnIds.has(b.primitive_id)).map((b) => b.path),
   );
