@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bindPaths, describe as describeShape } from '@genesis/express';
 import { loadConfig, validateExpression } from '@genesis/core';
-import { measure, measureAll } from '@genesis/render';
-import { layout, fitCamera, overlaps } from '@genesis/core';
 import { syntheticExpression } from '../src/render.js';
 
 const cfg = loadConfig();

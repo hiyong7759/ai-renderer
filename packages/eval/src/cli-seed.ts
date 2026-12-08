@@ -2,6 +2,7 @@
 import { loadConfig } from '@genesis/core';
 import { anthropicCaller } from '@genesis/express';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { codeStamp } from './stamp.js';
 import { join } from 'node:path';
 import { runSeed } from './seed.js';
 
@@ -35,10 +36,13 @@ console.log(`관계 이어받음   ${g.relations_kept.got}/${g.relations_kept.ne
 console.log(`데이터에 닿음   ${g.data_bound.got}/${g.data_bound.need}  ${mark(g.data_bound.got === g.data_bound.need)}`);
 console.log(`되돌림 없음     ${g.no_fallback.got}/${g.no_fallback.need}  ${mark(g.no_fallback.got === g.no_fallback.need)}`);
 console.log(`행위 덮음       ${g.acts_covered.got}/${g.acts_covered.need}  ${mark(g.acts_covered.got === g.acts_covered.need)}`);
+// 첫 시도 성공률 — 문턱은 아니다. 세 번 걸려 겨우 통과한 세계와 한 번에 통과한 세계를 구분해 보이려고(4차 검증).
+const first = report.rows.filter((r) => r.source === 'model').length;
+console.log(`첫 시도 성공   ${first}/${report.rows.length}  (진단)`);
 console.log(`결과: ${report.pass ? '씨앗 통과' : '씨앗 미달'}`);
 
 const dir = join(cfg.root, 'out', 'eval');
 mkdirSync(dir, { recursive: true });
-writeFileSync(join(dir, 'latest-seed.json'), JSON.stringify(report, null, 2));
+writeFileSync(join(dir, 'latest-seed.json'), JSON.stringify({ stamp: codeStamp(cfg.root), ...report }, null, 2));
 console.log(`기록: ${join(dir, 'latest-seed.json')}`);
 process.exitCode = report.pass ? 0 : 1;

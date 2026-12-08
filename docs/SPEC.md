@@ -128,7 +128,7 @@ Gathered { id, kind, data | null, from, why | null }
 | `pnpm eval:inherit` | 상속 연속성 — 자식이 부모 곁에 머무는가 (`principles.yaml` 의 `inherit.gates`) | 1 |
 | `pnpm eval:seed` | 관계 이어받음 · 데이터에 닿음 · 되돌림 없음 · 행위 덮음 | 씨앗 |
 | `pnpm eval:render` | 그릇 — 가로 넘침 0 · 글자 잘림 0 · HTML 재현 · 전부 그려짐 · 2종 창 | 2 |
-| `pnpm eval:meaning` | 뜻 — 이름 있음 · 막대 곁 값 · 헛글 0 · 숫자뿐인 줄 0 (문턱), 드러남 (진단). 저장된 구성안을 다시 번역, 모델 안 부름 | 2 |
+| `pnpm eval:meaning` | 뜻 — 이름 · 막대 곁 값 · 막대=값 · 헛글 0 · 숫자뿐인 줄 0 · 빈 카드 0 (문턱). 기록 도장이 지금 코드와 다르면 미달, 드러남 (진단). 저장된 구성안을 다시 번역, 모델 안 부름 | 2 |
 | `pnpm say` | 원문보존 · 알아들음 · 고침 · 그개체만(문서 전체 글자 비교) · 안밀림(브라우저 실측) · 요청지킴 | 4 |
 | `pnpm eval:again` | 다시 열면 중요 표시 글자 그대로 · 나머지 행위·경로·자리 유지 | 5 |
 | `pnpm portal` | 포털 시안 한 장 | 제품 |

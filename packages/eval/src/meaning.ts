@@ -22,6 +22,8 @@ export interface MeaningRow {
   junk: string[];
   /** 글이 숫자뿐인 줄 — 무엇의 숫자인지 말하는 글이 없다 */
   bare: number;
+  /** 막대가 보는 경로와 곁 값의 경로가 다른 막대 수 — "막대와 숫자가 다른 말" */
+  bars_mismatch: string[];
   readable: number;
   shown: number;
 }
@@ -106,11 +108,37 @@ export function measureMeaning(
   for (const p of idPaths) for (const v of readAll(data, p)) if (typeof v === 'string') ids.add(v);
   const junk = texts(html).filter((t) => JUNK.has(t) || ids.has(t));
 
-  // ④ 드러남
-  const textPaths = new Set(expression.bind.filter((b) => b.channel === 'text').map((b) => b.path));
-  const shown = readablePaths.filter((p) => textPaths.has(p)).length;
+  // ④ 드러남 — **화면에 실제로 글이 선** 읽을 거리의 수. 걸어만 두고 안 그려진 것은 세지 않는다.
+  const drawnIds = new Set(
+    [...html.matchAll(/data-id="([^"]+)"[^>]*>([^<]+)</g)].filter((m) => m[2]!.trim() !== '').map((m) => m[1]!),
+  );
+  const shownPaths = new Set(
+    expression.bind.filter((b) => b.channel === 'text' && drawnIds.has(b.primitive_id)).map((b) => b.path),
+  );
+  const shown = readablePaths.filter((p) => shownPaths.has(p)).length;
 
-  return { key, named, bars, bars_with_value: withValue, junk, bare, readable: readablePaths.length, shown };
+  // ⑥ 막대와 곁 값이 같은 것을 말하나 — 막대가 보는 경로(채움, 없으면 길)와 같은 묶음의 값 경로를 견준다.
+  //    발현 때 엔진(repairMeter)이 맞추지만, 자는 그 엔진이 고장 나도 알아야 한다(4차 검증).
+  const base = (p: string): string => p.replace(/\[\]/g, '');
+
+  const sized = (id: string): string | undefined =>
+    expression.bind.find((b) => b.primitive_id === id && b.channel !== 'text')?.path;
+  const mismatch: string[] = [];
+  for (const f of expression.form) {
+    if (f.slot !== 'track') continue;
+    const fill = expression.form.find((k) => k.parent === f.id && k.slot === 'fill' && sized(k.id));
+    const barPath = fill ? sized(fill.id) : sized(f.id);
+    if (!barPath || !drawnIds.has(f.id) && !html.includes(`data-id="${f.id}"`)) continue;
+    const values = expression.form
+      .filter((k) => k.slot === 'value' && (k.parent === f.parent || k.parent === f.id))
+      .flatMap((k) => expression.bind.filter((b) => b.primitive_id === k.id && b.channel === 'text').map((b) => b.path));
+    if (values.length > 0 && !values.some((v) => base(v) === base(barPath))) mismatch.push(`${f.id}: 막대 ${barPath} / 값 ${values.join(',')}`);
+  }
+
+  return {
+    key, named, bars, bars_with_value: withValue, junk, bare, bars_mismatch: mismatch,
+    readable: readablePaths.length, shown,
+  };
 }
 
 /** 자료의 읽을 거리: 걸 수 있는 잎 가운데 식별자·참거짓을 뺀 것. */

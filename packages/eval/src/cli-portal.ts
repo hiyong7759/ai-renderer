@@ -4,6 +4,7 @@ import { anthropicCaller } from '@genesis/express';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runPortal } from './portal.js';
+import { codeStamp } from './stamp.js';
 
 const argv = process.argv.slice(2);
 const get = (n: string): string | undefined => {
@@ -34,6 +35,15 @@ writeFileSync(join(dir, `${biome}-${view}.steps.json`), JSON.stringify(r.steps, 
 // 의미 자(`pnpm eval:meaning`)가 모델을 다시 부르지 않고 읽도록 구성안과 자료를 남긴다.
 writeFileSync(
   join(dir, `${biome}-${view}.entities.json`),
-  JSON.stringify(r.entities.map((e) => ({ id: e.id, expression: e.expression, data: e.data, title: e.title })), null, 2),
+  JSON.stringify(
+    {
+      stamp: codeStamp(cfg.root),
+      entities: r.entities.map((e) => ({ id: e.id, expression: e.expression, data: e.data, title: e.title })),
+    },
+    null,
+    2,
+  ),
 );
+const first = r.steps.filter((s) => s.result === 'model').length;
+console.log(`  첫 시도 성공 ${first}/${r.steps.length} (진단)`);
 console.log(`\n화면: ${join(dir, `${biome}-${view}.html`)}`);
