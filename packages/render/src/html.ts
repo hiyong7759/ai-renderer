@@ -41,8 +41,17 @@ function childrenOf(expr: Expression, parent: string | undefined): FormItem[] {
  * 모델이 낸 relations 를 버리지 않고 배치로 옮기는 자리다.
  * 여럿이면 정해진 우선순위로 하나를 고른다 — 무작위 금지(원칙 2).
  */
-function axisOf(expr: Expression, parent: string | undefined): 'order' | 'compare' | 'cause' | 'none' {
-  const ids = new Set(childrenOf(expr, parent).map((f) => f.id));
+function axisOf(
+  expr: Expression,
+  parent: string | undefined,
+): 'row' | 'order' | 'compare' | 'cause' | 'none' {
+  const kids = childrenOf(expr, parent);
+  // **한 줄**: 형제들이 서로 다른 자리(anchor)를 쓰면 한 줄에서 양끝으로 갈라선 것이다.
+  // 자리는 "한 줄 안에서 어디에 놓이나" 를 뜻하므로 세로로 쌓으면 뜻을 잃는다.
+  // 이름은 앞쪽 값은 뒤쪽 — 머티리얼 줄, 애플 지침 줄의 기본 생김새다.
+  const anchors = new Set(kids.map((f) => f.anchor).filter(Boolean));
+  if (anchors.size >= 2) return 'row';
+  const ids = new Set(kids.map((f) => f.id));
   const kinds = new Set(
     (expr.relations ?? []).filter((r) => ids.has(r.from) && ids.has(r.to)).map((r) => r.kind),
   );
@@ -165,16 +174,29 @@ function renderItem(
       `--align:${align}`,
     ].join(';');
     const label = labelAt(mine, i);
-    const text = label === null ? '' : `<span class="k">${esc(label)}</span>`;
+    // 깊이 0 의 글자는 그 묶음의 머리다. 안쪽 글자는 본문이다.
+    // 온도(warmth)가 걸린 글자는 상태를 나타낸다 -> 꼬리표로 드러낸다.
+    const kcls =
+      'k' + (depth === 0 ? ' head' : '') + (levelAt(mine, 'warmth', i) !== null ? ' chip' : '');
+    const text = label === null ? '' : `<span class="${kcls}">${esc(label)}</span>`;
     // 값이 걸려 있으면 막대로 드러낸다 — 숫자를 읽지 않아도 가늠되게(이상향 5).
     // 글자도 같이 둔다 — 정확한 값 읽기도 보장해야 한다(21장). 둘 다여야 한다.
     const hasLevel = levelAt(mine, 'size', i) !== null || levelAt(mine, 'density', i) !== null;
     const bar = hasLevel ? `<span class="bar"><i></i></span>` : '';
     const nth = own > 1 ? ` data-nth="${i}"` : '';
-    const line = text || bar ? `<span class="line">${text}${bar}</span>` : '';
-    const body = map.cls === 'rule' || map.cls === 'progress' ? inner : line + inner;
+    const line =
+      text || bar ? `<span class="line${text === '' ? ' bar-only' : ''}">${text}${bar}</span>` : '';
+    // 묶음(box)의 제 줄은 글자가 있으면 **머리**라 앞에 오고, 막대뿐이면 안엣것 아래로 간다.
+    // 목록 줄에서 이름·상태가 먼저 오고 그 아래 막대가 깔리는 보통 생김새다.
+    const body =
+      map.cls === 'rule' || map.cls === 'progress'
+        ? inner
+        : map.cls === 'box' && text === '' && inner !== ''
+          ? inner + line
+          : line + inner;
     out.push(
       `<${map.tag} class="u ${map.cls} g-${grain}" data-id="${esc(item.id)}"${nth}` +
+        (item.anchor ? ` data-anchor="${esc(item.anchor)}"` : '') +
         ` style="${esc(vars)}"${gesture}>` +
         body +
         `</${map.tag}>`,
@@ -240,9 +262,24 @@ export function baseCss(cfg: RenderConfig): string {
     `.k-meter .bar{min-width:96px}`,
     // --- 쌓임과 축 ---
     `.stack{display:flex;flex-direction:column;gap:var(--gap,${sp(2)}px);min-width:0}`,
+    // 한 줄: 양끝으로 갈라서고 가운데 것이 늘어난다. 줄 높이는 손가락이 닿는 크기에서 왔다.
+    `.axis-row{flex-direction:row;align-items:center;justify-content:space-between;` +
+      `gap:${sp(3)}px;min-height:${ui.row_min}px}`,
+    // 자리(anchor)가 한 줄 안의 차례를 정한다. 글쓰기 순서가 아니라 자리 순서다.
+    `.axis-row>[data-anchor="start"]{order:0}`,
+    `.axis-row>[data-anchor="center"],.axis-row>:not([data-anchor]){order:1}`,
+    `.axis-row>[data-anchor="end"]{order:2;text-align:end}`,
+    `.axis-row>[data-anchor="around"]{order:1;flex:1 1 auto}`,
+    `.axis-row>.value{flex:1 1 auto;min-width:64px}`,
+    `.axis-row>*{min-width:0}`,
     `.axis-compare{flex-direction:row;align-items:flex-end;flex-wrap:wrap}`,
     `.axis-compare>*{flex:1 1 0;min-width:0}`,
-    `.axis-order,.axis-cause{flex-direction:column}`,
+    `.axis-order,.axis-cause{flex-direction:column;gap:0}`,
+    // 목록의 줄 사이에는 얕은 선을 둔다. 줄이 어디서 끊기는지 보이게 한다.
+    `.axis-order>*+*{border-top:1px solid hsl(220 14% 92%)}`,
+    `.axis-order>.box{padding:${sp(2)}px 0;border:0;border-radius:0}`,
+    // 막대만 있는 줄은 손가락 크기를 지킬 까닭이 없다. 글자 줄만 그 높이를 지킨다.
+    `.line.bar-only{min-height:${ui.bar_h + 4}px}`,
     `.axis-cause>*+*{border-top:${cfg.relation.cause_line}px solid hsl(220 14% 86%);padding-top:${sp(2)}px}`,
     // --- 조각 ---
     `.u{min-width:0;opacity:var(--fade,1)}`,
@@ -254,6 +291,12 @@ export function baseCss(cfg: RenderConfig): string {
     // 글자: 숨기지 않는다. 길면 줄여 보인다 (DECISIONS 21장 — 정확한 값 읽기 보장).
     `.k{font-weight:var(--weight,400);font-size:${ui.type.body}px;` +
       `overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}`,
+    // 머리: 그 묶음이 무엇인지 먼저 읽히게 한다.
+    `.head{font-size:${ui.type.title}px;font-weight:600;letter-spacing:-0.01em}`,
+    // 꼬리표: 상태를 짧게 드러낸다. 글자와 바탕이 같은 색조에서 나와 어긋나지 않는다.
+    `.chip{flex:0 0 auto;font-size:${ui.type.small}px;font-weight:500;` +
+      `padding:2px ${sp(2)}px;border-radius:999px;` +
+      `background:hsl(var(--hue,214) 42% 94%);color:hsl(var(--hue,214) 46% 28%)}`,
     `.text .k{font-size:${ui.type.title}px;font-weight:600}`,
     `.value .k{font-variant-numeric:tabular-nums;font-size:${ui.type.number}px}`,
     // 막대: 양을 숫자 없이 가늠하게 한다 (이상향 5). 글자와 함께 쓴다.
