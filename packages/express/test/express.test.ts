@@ -163,7 +163,7 @@ describe('프롬프트', () => {
     expect(JSON.parse(strict).properties.form.items.properties.slot.enum).toBeTruthy();
   });
 
-  it('사용자 메시지는 SPEC 5.2 의 키를 담는다', () => {
+  it('사용자 메시지는 SPEC 4.2 의 키를 담는다', () => {
     const msg = JSON.parse(buildUserMessage({ ...req, utterance: '어디에 제일 많이 썼어?' }));
     expect(Object.keys(msg).sort()).toEqual(
       ['act_hint', 'adapt_axes', 'binds', 'data_shape', 'environment', 'parents', 'utterance'].sort(),

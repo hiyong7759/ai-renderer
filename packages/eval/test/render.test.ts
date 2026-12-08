@@ -7,7 +7,7 @@ import { syntheticExpression } from '../src/render.js';
 
 const cfg = loadConfig();
 
-describe('M2 평가용 구성안', () => {
+describe('관문 2 평가용 구성안', () => {
   it('같은 씨앗이면 늘 같은 구성안이다', () => {
     expect(syntheticExpression(7, cfg)).toEqual(syntheticExpression(7, cfg));
   });

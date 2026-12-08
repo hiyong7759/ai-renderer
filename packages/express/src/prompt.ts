@@ -1,7 +1,7 @@
 import type { Elements, GenesisConfig } from '@genesis/core';
 import type { DataShape } from './shape.js';
 
-/** 프롬프트 조립 (SPEC 5.2). 문구는 config/ideal.md + output_rules.md + elements.yaml 에서 온다. */
+/** 프롬프트 조립 (SPEC 4.2). 문구는 config/ideal.md + output_rules.md + elements.yaml 에서 온다. */
 
 export interface ParentForm {
   gene_id: string;

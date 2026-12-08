@@ -12,7 +12,7 @@ model:
   # 생각의 깊이. low|medium|high|xhigh|max. 명시하지 않으면 모델 기본값(medium)이 쓰인다.
   effort: low
 
-inherit:                   # M1 상속 연속성. 같은 입력 반복이 아니라 부모 -> 자식 유지율을 본다.
+inherit:                   # 관문 1 상속 연속성. 같은 입력 반복이 아니라 부모 -> 자식 유지율을 본다.
   parent_biome: phone_quick        # 부모를 낳는 기후대 (창세)
   child_biomes: [desktop_deep, extreme]   # 환경을 바꿔 자식을 낳는 기후대
   repeat: 2                        # 자식을 몇 번 낳아 볼지

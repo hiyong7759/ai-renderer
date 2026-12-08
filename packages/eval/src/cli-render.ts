@@ -1,4 +1,4 @@
-/** M2 렌더 평가 실행기: pnpm eval:render [--count 24] */
+/** 관문 2 렌더 평가 실행기: pnpm eval:render [--count 24] */
 import { join } from 'node:path';
 import { parseRenderArgs, runRender } from './render.js';
 
@@ -25,7 +25,7 @@ async function main() {
   console.log(`HTML 재현       ${g.html_stable.got ? '같음' : '다름'}  ${mark(g.html_stable.got)}`);
   console.log(`전부 그려짐     ${g.all_drawn.got ? '예' : '아니오'}  ${mark(g.all_drawn.got)}`);
   console.log(`보는 창 종류    ${g.viewports.got}종  (기준 2종)  ${mark(g.viewports.got >= 2)}`);
-  console.log(`결과: ${pass ? 'M2 렌더 통과' : 'M2 렌더 미달'}`);
+  console.log(`결과: ${pass ? '관문 2 렌더 통과' : '관문 2 렌더 미달'}`);
   console.log(`기록: ${join(dir, 'latest-render.json')}`);
   process.exitCode = pass ? 0 : 1;
 }

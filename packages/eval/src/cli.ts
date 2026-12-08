@@ -1,4 +1,4 @@
-/** M1 평가 실행기: pnpm eval:gen [--biomes a,b] [--repeat 5] [--cases 01-spend] */
+/** 관문 1 평가 실행기: pnpm eval:gen [--biomes a,b] [--repeat 5] [--cases 01-spend] */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from '@genesis/core';
@@ -36,7 +36,7 @@ async function main() {
   console.log(`재시도 후 성공  ${pct(m.final_ok_rate)} / 실패 ${m.failed_runs}회 / 평균 형태 ${m.avg_form_size.toFixed(1)}개`);
   console.log(`토큰 입력 ${report.totals.input_tokens} 출력 ${report.totals.output_tokens}`);
   if (Object.keys(report.issue_counts).length) console.log('어긋난 곳:', report.issue_counts);
-  console.log(`결과: ${pass ? 'M1 통과' : 'M1 미달'}`);
+  console.log(`결과: ${pass ? '관문 1 통과' : '관문 1 미달'}`);
   console.log(`기록: ${join(dir, 'latest.json')}`);
   process.exitCode = pass ? 0 : 1;
 }

@@ -372,7 +372,7 @@ function validateParentSpec(parent: ParentForm): Expression | null {
   };
 }
 
-/** 부모 유전자 그대로 발현 (변이 없음). SPEC 5.3 */
+/** 부모 유전자 그대로 발현 (변이 없음). SPEC 4.3 */
 /**
  * 모델이 두 번 다 틀리면 부모 형태를 그대로 쓴다. 그런데 **씨앗에는 bind 가 없다**(원칙 5).
  * 그대로 두면 데이터가 하나도 안 걸린 빈 껍데기가 그려진다.

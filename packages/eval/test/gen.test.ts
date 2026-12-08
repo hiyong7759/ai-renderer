@@ -34,7 +34,7 @@ function callerFrom(fn: (binds: string[], n: number) => unknown): ModelCaller {
   };
 }
 
-describe('M1 평가 하네스', () => {
+describe('관문 1 평가 하네스', () => {
   it('고정 세트를 입력 수 × 반복 수만큼 돈다', async () => {
     const { report } = await runGen(callerFrom((b) => shaped(b)), args);
     expect(report.totals.units).toBe(5);
@@ -49,7 +49,7 @@ describe('M1 평가 하네스', () => {
     expect(pass).toBe(true);
   });
 
-  it('매번 뼈대가 달라져도 M1 을 떨어뜨리지 않는다 (진단 지표)', async () => {
+  it('매번 뼈대가 달라져도 관문 1 을 떨어뜨리지 않는다 (진단 지표)', async () => {
     const { report, pass } = await runGen(
       callerFrom((b, n) =>
         shaped(b, {

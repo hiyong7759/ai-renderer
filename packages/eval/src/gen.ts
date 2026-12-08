@@ -1,5 +1,5 @@
 /**
- * M1 평가: 고정 세트로 생성 안정성을 잰다.
+ * 관문 1 평가: 고정 세트로 생성 안정성을 잰다.
  * 통과 기준 (SPEC 10): 스키마 유효율 ≥95%, 같은 입력 5회 핵심 구조 일치 ≥80%, 금지 어휘 0.
  */
 import { forbiddenHitsDeep, loadConfig, type Expression, type ValidationIssue } from '@genesis/core';
@@ -301,7 +301,7 @@ export async function runGen(caller: ModelCaller, args: Args) {
     },
     // 같은 입력에 모델을 여러 번 부르는 일은 설계상 일어나지 않는다 (유전자를 물려받는다).
     // 반복 일치율은 통과 기준이 아니라 모델이 얼마나 흔들리는지 보는 진단 지표로 남긴다.
-    // M1 의 안정성 기준은 pnpm eval:inherit (부모 -> 자식 유지율) 이 맡는다.
+    // 관문 1 의 안정성 기준은 pnpm eval:inherit (부모 -> 자식 유지율) 이 맡는다.
     diagnostics: {
       repeat_consistency: meanConsistency,
       repeat_consistency_valid_only: meanValidConsistency,

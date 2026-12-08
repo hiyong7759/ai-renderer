@@ -1,4 +1,4 @@
-/** M1 상속 연속성 실행기: pnpm eval:inherit [--cases 01-spend] [--repeat 2] [--concurrency 4] */
+/** 관문 1 상속 연속성 실행기: pnpm eval:inherit [--cases 01-spend] [--repeat 2] [--concurrency 4] */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from '@genesis/core';
