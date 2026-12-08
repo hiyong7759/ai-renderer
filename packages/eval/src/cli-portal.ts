@@ -31,4 +31,9 @@ const dir = join(cfg.root, 'out', 'portal');
 mkdirSync(dir, { recursive: true });
 writeFileSync(join(dir, `${biome}-${view}.html`), r.html);
 writeFileSync(join(dir, `${biome}-${view}.steps.json`), JSON.stringify(r.steps, null, 2));
+// 의미 자(`pnpm eval:meaning`)가 모델을 다시 부르지 않고 읽도록 구성안과 자료를 남긴다.
+writeFileSync(
+  join(dir, `${biome}-${view}.entities.json`),
+  JSON.stringify(r.entities.map((e) => ({ id: e.id, expression: e.expression, data: e.data, title: e.title })), null, 2),
+);
 console.log(`\n화면: ${join(dir, `${biome}-${view}.html`)}`);

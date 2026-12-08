@@ -1,4 +1,4 @@
-version: seeds-0.3
+version: seeds-0.4
 # 씨앗 = 1세대 조상 (DECISIONS 18장 "원시 개체", 24-16 "검증된 기성 형태에서 출발").
 #
 # 0.2 에서 바뀐 것 (24-28): 0.1 은 **뼈대만** 옮겼다. 자리가 두세 개뿐이고 글자 층도
@@ -275,7 +275,7 @@ seeds:
     form:
       - { id: span,   slot: track, shape: round, perception: { density: 0.3 } }
       - { id: moving, slot: fill, parent: span }
-      - { id: word,   slot: note, parent: span, anchor: start, must: true }
+      - { id: word,   slot: name, parent: span, anchor: start, must: true }   # 무엇을 기다리는지. 이름 자리다(24-39)
     relations:
       - { from: moving, to: word, kind: cause }
 

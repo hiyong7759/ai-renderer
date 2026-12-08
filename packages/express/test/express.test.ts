@@ -348,6 +348,7 @@ describe('반드시 채울 자리는 "그려질 것" 이 있어야 한다 (DECIS
     { id: 'name', slot: 'name', parent: 'meter', must: true },
     { id: 'track', slot: 'track', parent: 'meter' },
     { id: 'level', slot: 'fill', parent: 'track', must: true },
+    { id: 'figure', slot: 'value', parent: 'meter' },
   ];
   const parent = {
     gene_id: 'gauge.meter',
@@ -371,6 +372,7 @@ describe('반드시 채울 자리는 "그려질 것" 이 있어야 한다 (DECIS
     bind: [
       { primitive_id: 'name', path: '곳', channel: 'text' },
       { primitive_id: 'level', path, channel: 'size' },
+      { primitive_id: 'figure', path, channel: 'text' },
     ],
     relations: [],
     genes_used: ['gauge.meter'],
@@ -396,6 +398,56 @@ describe('반드시 채울 자리는 "그려질 것" 이 있어야 한다 (DECIS
       parents: [parent],
     });
     expect(out.source).toBe('model');
+  });
+
+  // 24-39: 길이만 있고 숫자가 없으면 "얼마" 를 못 읽는다(원칙 13 문턱).
+  it('막대 곁에 값이 없으면 되돌린다', async () => {
+    const bare = { ...child('항목[].금액'), form: seedForm.filter((f) => f.id !== 'figure') };
+    bare.bind = bare.bind.filter((b) => b.primitive_id !== 'figure');
+    const out = await express(cfg, callerOf(bare, bare), {
+      ...req,
+      act_hint: 'gauge',
+      data_shape: shaped,
+      binds: ['곳', '지금_기온', '항목[].금액'],
+      parents: [parent],
+    });
+    expect(out.attempts.some((a) => a.issues.some((i) => i.code === 'bar_alone'))).toBe(true);
+  });
+});
+
+describe('이름 자리에는 사람이 읽는 글 (DECISIONS 24-39)', () => {
+  const form = [{ id: 'g', slot: 'ground' }, { id: 'n', slot: 'name', parent: 'g' }];
+  const shaped = {
+    root: 'object' as const,
+    nodes: [
+      { path: '곳', type: 'string' as const, count: 1 },
+      { path: '값', type: 'number' as const, count: 1, min: 1, max: 1 },
+    ],
+    truncated: false,
+  };
+  const make = (path: string) => ({
+    act: 'hold', form, perception: { size: 0.5 },
+    bind: [{ primitive_id: 'n', path, channel: 'text' }], relations: [], genes_used: [],
+  });
+  it('주글에 숫자만 걸면 되돌리고, 글을 걸면 받는다', async () => {
+    const r = { ...req, act_hint: 'hold', data_shape: shaped, binds: ['곳', '값'] };
+    const bad = await express(cfg, callerOf(make('값'), make('값')), r);
+    expect(bad.attempts.some((a) => a.issues.some((i) => i.code === 'nameless'))).toBe(true);
+    const good = await express(cfg, callerOf(make('곳')), r);
+    expect(good.source).toBe('model');
+  });
+});
+
+describe('빈 부모 표기는 엔진이 지운다 (DECISIONS 24-39)', () => {
+  it('parent: "" 를 부모 없음으로 받고, 고친 것을 남긴다', async () => {
+    const e = {
+      act: 'hold', perception: { size: 0.5 }, relations: [], genes_used: [],
+      form: [{ id: 'g', slot: 'ground', parent: '' }, { id: 'n', slot: 'name', parent: 'g' }],
+      bind: [{ primitive_id: 'n', path: 'items[].name', channel: 'text' }],
+    };
+    const out = await express(cfg, callerOf(e), { ...req, act_hint: 'hold' });
+    expect(out.source).toBe('model');
+    expect(out.repairs.some((r) => r.includes('빈 부모'))).toBe(true);
   });
 });
 

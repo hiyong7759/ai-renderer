@@ -130,7 +130,9 @@ export interface ValidationIssue {
     | 'empty_must'
     | 'flat_compare'
     | 'text_lost'
-    | 'wrong_channel';
+    | 'wrong_channel'
+    | 'bar_alone'
+    | 'nameless';
   message: string;
 }
 
@@ -248,7 +250,13 @@ export function validateExpression(raw: unknown, ctx: ValidateContext): Validati
     if (!ids.has(it.primitive_id)) {
       issues.push({ code: 'interaction', message: `interaction 대상 "${it.primitive_id}" 없음` });
     }
-    if (it.effect.bind) checkPath(it.effect.bind, 'interaction.effect');
+    // 손 동작은 **묶음 전체**에도 닿는다("목록을 펼친다"). 그래서 잎 경로뿐 아니라
+    // 잎을 품은 묶음 경로(items, items[])도 받는다. 그리는 bind 는 여전히 잎만(24-39).
+    if (it.effect.bind) {
+      const p = it.effect.bind.replace(/\[\]$/, '');
+      const holds = ctx.binds.some((b) => b.startsWith(`${p}[]`) || b.startsWith(`${p}.`));
+      if (!holds) checkPath(it.effect.bind, 'interaction.effect');
+    }
   }
 
   // 값은 참조로만 (CLAUDE.md 5): 사람이 읽는 문구에 데이터 값을 적지 않는다.

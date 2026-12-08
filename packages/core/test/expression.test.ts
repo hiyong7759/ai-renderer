@@ -41,6 +41,19 @@ describe('구성안 검증', () => {
     expect(r.issues[0]!.code).toBe('act');
   });
 
+  // 24-39: 손 동작은 묶음 전체("목록을 펼친다")에도 닿는다.
+  it('손 동작은 잎을 품은 묶음 경로도 받는다. 없는 묶음은 거부한다', () => {
+    const on = (bind: string) =>
+      validateExpression(
+        { ...good, interactions: [{ primitive_id: 'heap', gesture: 'push', effect: { kind: 'detail', bind } }] },
+        ctx,
+      ).issues.filter((i) => i.code === 'bind_path');
+    expect(on('spend.items')).toEqual([]);
+    expect(on('spend.items[]')).toEqual([]);
+    expect(on('spend')).toEqual([]);
+    expect(on('spend.nope')).toHaveLength(1);
+  });
+
   it('없는 데이터 경로는 거부한다', () => {
     const r = validateExpression(
       { ...good, bind: [{ primitive_id: 'heap', path: 'spend.nope', channel: 'size' }] },

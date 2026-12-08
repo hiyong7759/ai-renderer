@@ -152,6 +152,30 @@ export function resolveBinds(
     list.push(bound);
     out.set(b.primitive_id, list);
   }
+  // **한 값을 그 한도에 대어 그린다**(24-39). 채움에 값 하나, 그 길에 한도 하나가 걸렸으면
+  // 길이 = 값 / 한도. 되풀이되지 않는 숫자도 한도가 있으면 "얼마나" 를 말할 수 있다.
+  // 이미 다른 길이(되풀이)가 있으면 건드리지 않는다.
+  const single = (id: string): number | null => {
+    const b = expr.bind.find((x) => x.primitive_id === id && x.channel !== 'text');
+    if (!b) return null;
+    const v = readPath(data, b.path);
+    return v.length === 1 && typeof v[0] === 'number' && Number.isFinite(v[0]) ? v[0] : null;
+  };
+  for (const f of expr.form) {
+    if (f.slot !== 'fill' || f.parent === undefined) continue;
+    const track = expr.form.find((x) => x.id === f.parent && x.slot === 'track');
+    if (!track) continue;
+    const has = (out.get(f.id) ?? []).some((b) => b.channel !== 'text' && b.levels.length > 0);
+    if (has) continue;
+    const value = single(f.id);
+    const limit = single(track.id);
+    if (value === null || limit === null || limit <= 0) continue;
+    const list = (out.get(f.id) ?? []).filter((b) => b.channel === 'text');
+    list.push({ channel: 'size', levels: [clamp01(value / limit)], labels: [] });
+    out.set(f.id, list);
+    // 길 자신은 한도라서 따로 길이를 갖지 않는다.
+    out.set(track.id, (out.get(track.id) ?? []).filter((b) => b.channel === 'text'));
+  }
   return out;
 }
 

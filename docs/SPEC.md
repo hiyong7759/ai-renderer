@@ -67,9 +67,12 @@ Expression {
   - `flat_compare` — 견줄 게 없는 견줌
   - `text_lost` — 글자를 그리지 않는 자리(here·track·fill·rule)에 글을 걸었다
   - `wrong_channel` — 참거짓을 온도로, 식별자를 글자로
+  - `bar_alone` — 막대에 양을 걸고 같은 묶음에 값 자리가 없다
+  - `nameless` — 이름 자리(머리글·윗글·주글)에 사람이 읽는 글이 없다
   - `inert` — 적응할 축을 받고도 부모와 똑같다
 - 엔진이 고친 것은 `repairs` 에 문장으로 남긴다(원칙 3): 살아남은 개체의 관계·동작 옮겨 적기,
-  막대 곁 값을 막대 경로에 맞추기, 자리에 맞는 경로 걸기.
+  막대 곁 값을 막대 경로에 맞추기, 자리에 맞는 경로 걸기(식별자는 고르지 않는다), 빈 부모 표기(`parent: ""`) 지우기.
+- 손 동작의 대상(`interactions[].effect.bind`)은 잎뿐 아니라 잎을 품은 묶음 경로(`items`)도 받는다.
 - 금칙어(`elements.yaml` 의 `forbidden`)는 검출 지표일 뿐 되돌리지 않는다.
 
 ### 4.4 자리잡기와 번역 (`render/`)
@@ -78,7 +81,9 @@ Expression {
 - 자리 → 부품(`.rw-*`)과 글자 층은 `render.yaml` 의 `slot` 표.
 - 지각 → 사다리: size 5칸(`data-size`), density 4칸(`data-density`).
 - 상태: 온도가 주의 문턱을 넘으면 `bad`, 지금여기가 있으면 `on`.
-- 숫자는 단위로 줄여 글자로 찍는다(`render.yaml` 의 `label`). 막대 길이는 되풀이되는 숫자의 범위에서만 낸다.
+- 자리 아래 둔 자리는 **같은 줄에 나란히** 선다(길은 채움만, 쥘자리는 제 글만 품는다). 글 없는 딱지는 세우지 않는다.
+- 숫자는 단위로 줄여 글자로 찍는다(`render.yaml` 의 `label`).
+- 막대 길이는 두 길에서만: ① 되풀이되는 숫자의 범위 ② 채움에 값 하나 · 그 길에 한도 하나 → 값 / 한도.
 - 같은 입력이면 같은 HTML. 값은 디자인 시스템 사본(`config/design/`)에서만.
 
 ### 4.5 중요 표시
@@ -121,7 +126,8 @@ Gathered { id, kind, data | null, from, why | null }
 | `pnpm eval:gen` | 양식 유효율 · 금칙어 검출 | 1 |
 | `pnpm eval:inherit` | 상속 연속성 — 자식이 부모 곁에 머무는가 (`principles.yaml` 의 `inherit.gates`) | 1 |
 | `pnpm eval:seed` | 관계 이어받음 · 데이터에 닿음 · 되돌림 없음 · 행위 덮음 | 씨앗 |
-| `pnpm eval:render` | 가로 넘침 0 · 글자 잘림 0 · HTML 재현 · 전부 그려짐 · 2종 창 | 2 |
+| `pnpm eval:render` | 그릇 — 가로 넘침 0 · 글자 잘림 0 · HTML 재현 · 전부 그려짐 · 2종 창 | 2 |
+| `pnpm eval:meaning` | 뜻 — 이름 있음 · 막대 곁 값 · 헛글 0 (문턱), 드러남 (진단). 저장된 구성안을 다시 번역, 모델 안 부름 | 2 |
 | `pnpm say` | 원문보존 · 알아들음 · 고침 · 그개체만(문서 전체 글자 비교) · 안밀림(브라우저 실측) · 요청지킴 | 4 |
 | `pnpm eval:again` | 다시 열면 중요 표시 글자 그대로 · 나머지 행위·경로·자리 유지 | 5 |
 | `pnpm portal` | 포털 시안 한 장 | 제품 |

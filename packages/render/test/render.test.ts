@@ -337,6 +337,30 @@ describe('데이터를 결로 푸는 규칙', () => {
     expect(bound('size', 'nope[].x')).toBeUndefined();
   });
 
+  // 24-39: 되풀이되지 않는 값 하나도 한도가 있으면 길이를 가진다.
+  it('채움에 값 하나, 길에 한도 하나면 길이 = 값 / 한도', () => {
+    const d = { spent: 300, budget: 400 };
+    const e = expr({
+      form: [{ id: 't', slot: 'track' }, { id: 'f', slot: 'fill', parent: 't' }],
+      bind: [
+        { primitive_id: 'f', path: 'spent', channel: 'size' },
+        { primitive_id: 't', path: 'budget', channel: 'size' },
+      ],
+    });
+    const m = resolveBinds(e, d, { nodes: [] }, opts);
+    expect(m.get('f')?.[0]!.levels).toEqual([0.75]);
+    expect(m.get('t') ?? []).toEqual([]);
+  });
+
+  it('한도가 없으면 여전히 길이가 없다', () => {
+    const d = { spent: 300 };
+    const e = expr({
+      form: [{ id: 't', slot: 'track' }, { id: 'f', slot: 'fill', parent: 't' }],
+      bind: [{ primitive_id: 'f', path: 'spent', channel: 'size' }],
+    });
+    expect(resolveBinds(e, d, { nodes: [] }, opts).get('f')).toBeUndefined();
+  });
+
   it('데이터가 없으면 결이 걸리지 않는다 (구성안만으로는 아무것도 드러나지 않는다)', () => {
     const e = expr({ bind: [{ primitive_id: 'lump', path: 'items[].amount', channel: 'size' }] });
     expect(resolveBinds(e, undefined, shape, opts).size).toBe(0);

@@ -146,7 +146,14 @@ function renderItems(
   const isBlock = (f: FormItem): boolean =>
     f.slot === 'ground' || f.slot === 'edge' || f.slot === 'rule';
   const blocks = kids.filter(isBlock);
-  const leaves = kids.filter((f) => !isBlock(f));
+  // **줄의 자리는 서로를 품지 않는다.** 자리 아래에 둔 자리(길 아래 이름, 딱지 아래 주글,
+  // 머리글 아래 값)는 그 자리와 **같은 줄**에 나란히 선다. 길은 채움만 품고, 쥘자리는 제 글을 품는다.
+  // 전에는 길·딱지 아래의 글이 화면에서 통째로 사라졌다(24-39).
+  const lift = (f: FormItem): FormItem[] =>
+    f.slot === 'grip'
+      ? [f]
+      : [f, ...childrenOf(expr, f.id).filter((k) => k.slot !== 'fill' && !isBlock(k)).flatMap(lift)];
+  const leaves = kids.filter((f) => !isBlock(f)).flatMap(lift);
 
   const parts: string[] = [];
   if (leaves.length > 0)
@@ -406,11 +413,12 @@ function renderLeaf(
         i,
       )}</${map.tag}>`;
     case 'tag':
-      return `<span class="rw-tag${tone}"${id}${at}${sty}>${text}</span>`;
+      // 글 없는 딱지는 뜻이 없다. 빈 알약을 세우지 않는다.
+      return text === '' ? '' : `<span class="rw-tag${tone}"${id}${at}${sty}>${text}</span>`;
     default: {
-      const inner = renderInner(expr, item.id, ctx, bounds, depth, i);
-      if (text === '' && inner === '') return '';
-      return `<${map.tag} class="${map.cls}${tone}"${id}${at}${sty}>${text}${inner}</${map.tag}>`;
+      // 품은 자리는 renderItems 가 같은 줄에 나란히 세운다. 여기서 또 그리지 않는다.
+      if (text === '') return '';
+      return `<${map.tag} class="${map.cls}${tone}"${id}${at}${sty}>${text}</${map.tag}>`;
     }
   }
 }

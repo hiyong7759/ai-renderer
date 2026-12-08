@@ -1,0 +1,111 @@
+/**
+ * 관문 2의 나머지 절반 — **의미 있게 그리는가** (DECISIONS 12장 2번, 24-39).
+ *
+ * "의미" 를 취향으로 재지 않는다. 사람이 화면에서 **뜻을 읽을 수 있는가** 를
+ * 기계로 셀 수 있는 넷으로만 잰다. 앞의 셋은 문턱(하나라도 어기면 미달, 원칙 13),
+ * 넷째는 진단(문턱 없음 — 얼마를 넘어야 하는지 근거가 아직 없다).
+ *
+ *   ① 이름   묶음마다 사람이 읽을 글(머리글·윗글·주글)이 하나는 있다. 숫자만 있는 글은 이름이 아니다
+ *   ② 막대   그려진 막대가 있는 줄에는 값 글자가 같이 있다(정확한 값 읽기, 원칙 13 문턱)
+ *   ③ 헛글   뜻 없는 글자가 화면에 없다 — true/false/null/undefined/NaN, 식별자 값
+ *   ④ 드러남 자료의 읽을 거리(식별자·참거짓 뺀 잎) 가운데 글자로 걸린 비율 — 진단
+ *
+ * 모델을 부르지 않는다. 저장된 구성안(씨앗 자·포털)을 그대로 번역해 HTML 을 본다.
+ */
+import type { Expression } from '@genesis/core';
+
+export interface MeaningRow {
+  key: string;
+  named: boolean;
+  bars: number;
+  bars_with_value: number;
+  junk: string[];
+  readable: number;
+  shown: number;
+}
+
+const JUNK = new Set(['true', 'false', 'null', 'undefined', 'NaN']);
+
+/** 식별자 경로: 마지막 이름이 id 이거나 _id 로 끝난다. */
+export function isIdPath(p: string): boolean {
+  const last = p.replace(/\[\]/g, '').split('.').pop() ?? '';
+  return last === 'id' || last.endsWith('_id');
+}
+
+function readAll(data: unknown, path: string): unknown[] {
+  const parts = path.split('.');
+  let cur: unknown[] = [data];
+  for (const raw of parts) {
+    const arr = raw.endsWith('[]');
+    const key = arr ? raw.slice(0, -2) : raw;
+    const next: unknown[] = [];
+    for (const c of cur) {
+      if (c === null || typeof c !== 'object') continue;
+      const v = key === '' ? c : (c as Record<string, unknown>)[key];
+      if (arr) {
+        if (Array.isArray(v)) next.push(...v);
+      } else if (v !== undefined) next.push(v);
+    }
+    cur = next;
+  }
+  return cur;
+}
+
+/** 태그 사이 글자들. 속성·스타일은 보지 않는다. */
+function texts(html: string): string[] {
+  const body = html.includes('<body') ? html.slice(html.indexOf('<body')) : html;
+  return [...body.replace(/<style[\s\S]*?<\/style>/g, '').matchAll(/>([^<]+)</g)]
+    .map((m) => m[1]!.trim())
+    .filter((s) => s !== '');
+}
+
+/**
+ * 묶음 하나의 HTML 을 잰다. `html` 은 그 묶음만의 조각이어야 한다.
+ * 포털이 붙이는 묶음 제목(`<h2 class="rw-head">`)은 모델이 낸 것이 아니므로 이름으로 치지 않는다.
+ */
+export function measureMeaning(
+  key: string,
+  html: string,
+  expression: Expression,
+  data: unknown,
+  readablePaths: readonly string[],
+): MeaningRow {
+  // ① 이름: data-id 가 붙은(구성안에서 온) 머리글·윗글·주글 가운데 글자가 든 것
+  const named = [...html.matchAll(/class="rw-(?:name|head|over)[^"]*"[^>]*data-id="[^"]*"[^>]*>([^<]*)</g)]
+    .map((m) => m[1]!.trim())
+    // 숫자 하나("4", "260만")는 이름이 아니다. 날짜·시각처럼 읽히는 글은 이름이 된다.
+    .some((t) => t !== '' && !/^[-+]?[\d.,]+\s*[\p{L}%]?$/u.test(t));
+
+  // ② 막대: 끝을 모르는 기다림(waiting)은 양을 말하지 않으므로 빼고 센다.
+  //    줄(rw-line) 단위로 끊어, 막대가 있는 줄에 값 글자가 있는지 본다.
+  const lines = html.split(/(?=<div class="rw-line)/);
+  let bars = 0;
+  let withValue = 0;
+  for (const seg of lines) {
+    const n = [...seg.matchAll(/class="rw-meter(?![^"]*waiting)[^"]*"/g)].length;
+    if (n === 0) continue;
+    bars += n;
+    if (/class="rw-value[^"]*"[^>]*>[^<]*\d/.test(seg)) withValue += n;
+  }
+
+  // ③ 헛글
+  const ids = new Set<string>();
+  const idPaths = expression.bind.map((b) => b.path).filter(isIdPath);
+  for (const p of idPaths) for (const v of readAll(data, p)) if (typeof v === 'string') ids.add(v);
+  const junk = texts(html).filter((t) => JUNK.has(t) || ids.has(t));
+
+  // ④ 드러남
+  const textPaths = new Set(expression.bind.filter((b) => b.channel === 'text').map((b) => b.path));
+  const shown = readablePaths.filter((p) => textPaths.has(p)).length;
+
+  return { key, named, bars, bars_with_value: withValue, junk, readable: readablePaths.length, shown };
+}
+
+/** 자료의 읽을 거리: 걸 수 있는 잎 가운데 식별자·참거짓을 뺀 것. */
+export function readableOf(binds: readonly string[], data: unknown): string[] {
+  return binds.filter((p) => {
+    if (isIdPath(p)) return false;
+    const vs = readAll(data, p);
+    return vs.length > 0 && !vs.every((v) => typeof v === 'boolean');
+  });
+}
