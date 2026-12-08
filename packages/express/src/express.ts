@@ -65,6 +65,16 @@ function tidyParents(raw: unknown): { raw: unknown; notes: string[] } {
   return { raw: { ...r, form }, notes: [`빈 부모 표기를 지웠다: ${fixed.join(', ')}`] };
 }
 
+/** 식별자 경로에 건 글자 줄을 뺀다. 뺀 사실을 남긴다(원칙 3). */
+function dropIdText(e: Expression): { expression: Expression; notes: string[] } {
+  const gone = e.bind.filter((b) => b.channel === 'text' && isIdPath(b.path));
+  if (gone.length === 0) return { expression: e, notes: [] };
+  return {
+    expression: { ...e, bind: e.bind.filter((b) => !gone.includes(b)) },
+    notes: [`식별자 글자를 걷어냈다: ${gone.map((b) => `${b.primitive_id}<-${b.path}`).join(', ')}`],
+  };
+}
+
 /**
  * **빠뜨린 관계·손 동작을 엔진이 물려준다**(24-37). 되돌리지 않는다.
  *
@@ -571,7 +581,11 @@ export async function express(
     // 표기만 어긋난 것은 엔진이 맞춘다: 부모 없음을 빈 글자(parent: "")로 적은 것(24-39).
     const tidy = tidyParents(raw);
     raw = tidy.raw;
-    const v = validateExpression(raw, ctx);
+    const v0 = validateExpression(raw, ctx);
+    // 식별자를 글자로 건 줄은 엔진이 걷어낸다 — 지워도 잃을 뜻이 없다(24-39).
+    // 되돌리면 모델이 그걸 고치다 딴 데서 어긋나는 일이 잦았다(일정·메일이 세 번 다 실패).
+    const ided = v0.ok ? dropIdText(v0.value) : { expression: null, notes: [] as string[] };
+    const v = v0.ok ? { ...v0, value: ided.expression! } : v0;
     const issues = v.ok
         ? [
             ...inertIssues(req, v.value),
@@ -591,6 +605,7 @@ export async function express(
       const fixed = repairMeter(carried.expression);
       const repairs = [
         ...tidy.notes,
+        ...ided.notes,
         ...carried.notes,
         ...(fixed.note === null ? [] : [fixed.note]),
       ];

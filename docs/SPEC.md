@@ -66,7 +66,7 @@ Expression {
   - `empty_must` — 반드시 채울 자리에 그려질 것이 없다
   - `flat_compare` — 견줄 게 없는 견줌
   - `text_lost` — 글자를 그리지 않는 자리(here·track·fill·rule)에 글을 걸었다
-  - `wrong_channel` — 참거짓을 온도로, 식별자를 글자로
+  - `wrong_channel` — 참거짓을 온도로 (식별자 글자는 되돌리지 않고 엔진이 걷어낸다)
   - `bar_alone` — 막대에 양을 걸고 같은 묶음에 값 자리가 없다
   - `nameless` — 이름 자리(머리글·윗글·주글)에 사람이 읽는 글이 없다
   - `inert` — 적응할 축을 받고도 부모와 똑같다

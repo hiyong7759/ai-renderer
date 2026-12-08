@@ -451,6 +451,16 @@ describe('빈 부모 표기는 엔진이 지운다 (DECISIONS 24-39)', () => {
   });
 });
 
+describe('식별자 글자는 엔진이 걷어낸다 (DECISIONS 24-39)', () => {
+  it('되돌리지 않고 빼며, 뺀 것을 남긴다', async () => {
+    const e = { ...good, bind: [...good.bind, { primitive_id: 'label', path: 'items[].id', channel: 'text' }] };
+    const out = await express(cfg, callerOf(e), { ...req, binds: [...binds, 'items[].id'] });
+    expect(out.source).toBe('model');
+    expect(out.expression!.bind.some((b) => b.path === 'items[].id')).toBe(false);
+    expect(out.repairs.some((r) => r.includes('식별자'))).toBe(true);
+  });
+});
+
 describe('빠뜨린 관계·손 동작은 엔진이 물려준다 (DECISIONS 24-37)', () => {
   // CLAUDE.md 작업 방식: 흔들림이 보이면 프롬프트를 조이기 전에 상속·엔진에서 흡수한다.
   it('되돌리지 않고 메우며, 메운 것을 남긴다', async () => {
