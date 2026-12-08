@@ -480,9 +480,10 @@ function renderItem(
     const sty = style ? ` style="${esc(style)}"` : '';
     // 머리는 가장 바깥 묶음만 가진다. 안쪽마다 머리가 붙으면 줄마다 제목이 선 꼴이 된다.
     // 머리는 가장 바깥 묶음이 갖는다 — 안쪽마다 **같은** 머리가 붙으면 줄마다 제목이 선 꼴이 된다.
-    // 다만 **되풀이마다 이름이 다른** 안쪽 묶음(서버마다 이름)은 제 이름을 단다. 전에는 버려졌다(24-39).
+    // 그러니 버리는 것은 **되풀이되는 묶음 안의, 되풀이되지 않는 머리**뿐이다. 되풀이마다 이름이 다른 안쪽 묶음(서버마다 이름)과
+    // 한 번만 서는 안쪽 묶음은 제 이름을 단다. 전에는 버려졌다(24-39).
     const head =
-      label === null || (depth > 0 && own <= 1) ? '' : `<h3 class="rw-head">${esc(label)}</h3>`;
+      label === null || (depth > 0 && own <= 1 && parentTimes > 1) ? '' : `<h3 class="rw-head">${esc(label)}</h3>`;
     const cls = ['rw-group', map.mod ?? '', act ? 'rw-touch' : ''].filter(Boolean).join(' ');
     const rungs = depth === 0 ? rungAttrs(expr.perception, cfg) : '';
     out.push(

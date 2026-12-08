@@ -7,7 +7,7 @@ const args = { biomes: ['phone_quick'], repeat: 3, cases: ['01-spend'], concurre
 
 function shaped(binds: string[], extra: Partial<Expression> = {}): Expression {
   return {
-    act: 'gauge',
+    act: 'wait', // 하네스를 재는 시험이다. 글 하나가 전부인 행위로 두어 빈 카드 검사(24-39)에 걸리지 않게 한다
     why: '쌓인 정도를 한눈에 가늠하기 위해',
     form: [
       { id: 'floor', slot: 'ground' },

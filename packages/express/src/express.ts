@@ -318,6 +318,40 @@ function rowUnnamedIssues(req: ExpressRequest, child: Expression): ValidationIss
 }
 
 /**
+ * **빈 카드는 되돌린다**(24-39). 의미 자의 빈 카드 문턱과 같은 기준을 발현 때도 쓴다 —
+ * 자와 엔진이 다른 기준을 쓰면 엔진을 통과한 것이 자에서 떨어진다.
+ * 글을 그리는 자리에 걸린 사람이 읽는 경로가 `meaning.min_shown` 보다 적으면(자료가 그만큼 있는데) 어긋난 것이다.
+ * 글 하나가 그 부품의 전부인 행위(`meaning.single_text_acts`)는 묻지 않는다.
+ */
+function thinIssues(cfg: GenesisConfig, req: ExpressRequest, child: Expression): ValidationIssue[] {
+  const m = cfg.principles.meaning;
+  if (m.single_text_acts.includes(child.act)) return [];
+  const typeOf = new Map(req.data_shape.nodes.map((n) => [n.path, n.type]));
+  const readable = req.binds.filter(
+    (p) => !isIdPath(p) && (typeOf.get(p) === 'string' || typeOf.get(p) === 'number'),
+  );
+  const need = Math.min(m.min_shown, readable.length);
+  const slotOf = new Map(child.form.map((f) => [f.id, f.slot]));
+  const drawn = new Set(
+    child.bind
+      .filter((b) => {
+        const s = slotOf.get(b.primitive_id) ?? '';
+        return b.channel === 'text' && !TEXTLESS.has(s) && !isIdPath(b.path) && readable.includes(b.path);
+      })
+      .map((b) => b.path),
+  );
+  if (drawn.size >= need) return [];
+  return [
+    {
+      code: 'thin',
+      message:
+        `글로 서는 읽을 거리가 ${drawn.size}개뿐이다(${need}개 이상). 무엇인지 하나와 그것에 대해 하나는 있어야 정보가 된다. ` +
+        `다음 가운데서 더 건다: ${readable.filter((p) => !drawn.has(p)).slice(0, 6).join(', ')}.`,
+    },
+  ];
+}
+
+/**
  * **이름은 글이다**(24-39). 머리글·윗글·주글 자리가 있으면 그 가운데 하나는 사람이 읽는
  * 글(식별자 아닌 글자 경로)을 건다. 주글에 "8천" 만 서면 무엇의 8천인지 모른다.
  * 자료에 그런 글이 아예 없으면 묻지 않는다.
@@ -406,9 +440,10 @@ function meterMismatch(child: Expression): { bars: string[]; values: string[] } 
   // 길/채움이 보는 경로
   const bars: string[] = [];
   // 채움이 걸린 길은 **한도**다(24-39). 막대가 말하는 값은 채움의 경로이므로 길은 빼고 본다.
+  const sized = new Set(child.bind.filter((b) => b.channel !== 'text').map((b) => b.primitive_id));
   const limits = new Set(
     child.form
-      .filter((f) => f.slot === 'fill' && f.parent !== undefined && pathOf.has(f.id))
+      .filter((f) => f.slot === 'fill' && f.parent !== undefined && sized.has(f.id))
       .map((f) => f.parent!),
   );
   for (const f of child.form) {
@@ -554,8 +589,12 @@ function bindBySlot(
   const nums = pool('number');
   const taken = new Set<string>();
   const next = (xs: string[]): string | undefined => xs.find((x) => !taken.has(x));
-  // 반드시 채울 자리부터. 그다음 나머지 글·값 자리.
-  const order = [...form].sort((a, b) => Number(b.must ?? false) - Number(a.must ?? false));
+  // 막대(채움·길)를 먼저 건다. 값 자리는 **막대와 같은 경로**를 건다 — 다른 숫자를 걸면 막대와 값이
+  // 다른 말을 한다(24-39). 그다음 반드시 채울 자리, 나머지 글 자리.
+  const rank = (f: { slot?: string; must?: boolean }): number =>
+    f.slot === 'fill' || f.slot === 'track' ? 0 : f.slot === 'value' ? 1 : f.must ? 2 : 3;
+  const order = [...form].sort((a, b) => rank(a) - rank(b));
+  let barPath: string | undefined;
   const out: { primitive_id: string; path: string; channel: string }[] = [];
   for (const f of order) {
     const slot = f.slot ?? '';
@@ -563,13 +602,19 @@ function bindBySlot(
     let channel = 'text';
     if (slot === 'name' || slot === 'note' || slot === 'over' || slot === 'head') {
       path = next(texts) ?? next(nums);
+    } else if (slot === 'value' && barPath !== undefined) {
+      path = barPath;
+      channel = 'text';
     } else if (slot === 'value' || slot === 'tag' || slot === 'count') {
       path = next(nums) ?? next(texts);
     } else if (slot === 'fill' || slot === 'track') {
       // 곁에 값 자리가 없는 막대에는 양을 걸지 않는다 — 숫자 없는 길이가 된다(24-39).
       // 끝을 모르는 기다림(wait.pulse)은 그대로 오가는 길로 남는다.
       if (!form.some((x) => x.slot === 'value')) continue;
-      path = next(nums);
+      // 채움이 있으면 길에는 걸지 않는다 — 막대 하나에 경로 하나.
+      if (slot === 'track' && form.some((x) => x.slot === 'fill')) continue;
+      path = barPath ?? next(nums);
+      barPath = path;
       channel = 'size';
     }
     if (!path) continue;
@@ -646,6 +691,7 @@ export async function express(
             ...barAloneIssues(v.value),
             ...namelessIssues(req, v.value),
             ...rowUnnamedIssues(req, v.value),
+            ...thinIssues(cfg, req, v.value),
           ]
         : v.issues;
     attempts.push({ kind, raw, issues, usage });

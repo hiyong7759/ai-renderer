@@ -7,7 +7,7 @@ const cfg = loadConfig();
 
 function expr(form: Expression['form'], extra: Partial<Expression> = {}): Expression {
   return {
-    act: 'gauge',
+    act: 'wait', // 하네스를 재는 시험이다. 글 하나가 전부인 행위로 두어 빈 카드 검사(24-39)에 걸리지 않게 한다
     form,
     perception: { size: 0.5 },
     bind: [{ primitive_id: form[0]!.id, path: 'items[].amount', channel: 'size' }],
@@ -107,7 +107,13 @@ describe('상속 연속성 측정', () => {
         // 앞 5건이 창세(부모), 그 뒤가 자식이다. 자식은 부모를 버린다.
         tool_input: n <= 5
           ? expr([{ id: 'a', slot: 'ground' }, { id: 'b', slot: 'sign', parent: 'a' }])
-          : expr([{ id: 'x', slot: 'name' }], { act: 'find', bind: [{ primitive_id: 'x', path: 'month', channel: 'text' }] }),
+          : expr([{ id: 'x', slot: 'name' }, { id: 'y', slot: 'note' }], {
+              act: 'find',
+              bind: [
+                { primitive_id: 'x', path: 'month', channel: 'text' },
+                { primitive_id: 'y', path: 'items[].name', channel: 'text' },
+              ],
+            }),
         stop_reason: 'tool_use',
         usage: { input_tokens: 10, output_tokens: 5 },
         model_id: 'stub',

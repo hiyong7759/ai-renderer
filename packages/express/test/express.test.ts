@@ -416,7 +416,7 @@ describe('반드시 채울 자리는 "그려질 것" 이 있어야 한다 (DECIS
 });
 
 describe('이름 자리에는 사람이 읽는 글 (DECISIONS 24-39)', () => {
-  const form = [{ id: 'g', slot: 'ground' }, { id: 'n', slot: 'name', parent: 'g' }];
+  const form = [{ id: 'g', slot: 'ground' }, { id: 'n', slot: 'name', parent: 'g' }, { id: 'v', slot: 'value', parent: 'g' }];
   const shaped = {
     root: 'object' as const,
     nodes: [
@@ -427,7 +427,11 @@ describe('이름 자리에는 사람이 읽는 글 (DECISIONS 24-39)', () => {
   };
   const make = (path: string) => ({
     act: 'hold', form, perception: { size: 0.5 },
-    bind: [{ primitive_id: 'n', path, channel: 'text' }], relations: [], genes_used: [],
+    bind: [
+      { primitive_id: 'n', path, channel: 'text' },
+      { primitive_id: 'v', path: '값', channel: 'text' },
+    ],
+    relations: [], genes_used: [],
   });
   it('주글에 숫자만 걸면 되돌리고, 글을 걸면 받는다', async () => {
     const r = { ...req, act_hint: 'hold', data_shape: shaped, binds: ['곳', '값'] };
@@ -484,6 +488,26 @@ describe('되풀이 숫자 줄에는 이름 (DECISIONS 24-39)', () => {
       { primitive_id: 'v', path: 'days[].steps', channel: 'text' },
     ]);
     expect((await express(cfg, callerOf(ok), r)).source).toBe('model');
+  });
+});
+
+describe('빈 카드는 되돌린다 (DECISIONS 24-39)', () => {
+  it('읽을 거리가 있는데 글 하나만 걸면 thin 으로 되돌린다', async () => {
+    const one = {
+      act: 'hold', perception: { size: 0.5 }, relations: [], genes_used: [],
+      form: [{ id: 'g', slot: 'ground' }, { id: 'n', slot: 'name', parent: 'g' }],
+      bind: [{ primitive_id: 'n', path: 'items[].name', channel: 'text' }],
+    };
+    const data_shape = {
+      root: 'object' as const,
+      nodes: [
+        { path: 'items[].name', type: 'string' as const, count: 3 },
+        { path: 'items[].amount', type: 'number' as const, count: 3, min: 1, max: 9 },
+      ],
+      truncated: false,
+    };
+    const out = await express(cfg, callerOf(one, one, one), { ...req, act_hint: 'hold', data_shape });
+    expect(out.attempts.flatMap((a) => a.issues.map((i) => i.code))).toContain('thin');
   });
 });
 
