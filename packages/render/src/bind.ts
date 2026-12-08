@@ -106,8 +106,6 @@ function labelsOf(values: unknown[], opts: LabelOpts): string[] {
   return out.map((s) => (s.length > opts.maxLen ? `${s.slice(0, opts.maxLen)}…` : s));
 }
 
-const NAME_SLOTS = new Set(['head', 'over', 'name']);
-
 /** 경로 끝 이름을 사람이 읽게. "지금_기온" -> "지금 기온". */
 export function keyName(path: string): string {
   const last = path.split('.').pop() ?? path;
@@ -148,31 +146,15 @@ export function resolveBinds(
       });
       // 참·거짓만 남은 경로는 글자가 되지 않는다. 그때만 크기로 돌린다.
       const numeric = values.some((v) => typeof v === 'number' && Number.isFinite(v));
-      // **홀로 선 숫자에는 이름을 붙인다**(24-39). "7" 만 서면 무엇의 7인지 모른다.
-      // 되풀이되지 않는 숫자 하나는 자료의 이름(경로 끝 이름)을 앞에 단다 — "안 읽음 7".
-      // 값이 아니라 자료의 **구조**에서 오므로 원칙 5(값은 참조로만)에 걸리지 않는다.
-      // 되풀이되는 숫자는 줄의 다른 글이 이름 노릇을 한다.
-      // 이름 자리(머리글·윗글·주글)에 선 숫자도 마찬가지다 — 되풀이되어도 "36" 은 이름이 아니다.
-      const slot = expr.form.find((f) => f.id === b.primitive_id)?.slot ?? '';
-      const allNum = values.every((v) => typeof v === 'number' && Number.isFinite(v));
-      // 되풀이되는 숫자인데 같은 되풀이 안에 **글 이름이 하나도 걸리지 않았으면** 이것도 이름을 단다.
-      // 자료에 글 이름이 아예 없는 목록(주별 평균)은 검사가 물을 곳이 없다 — 번역기가 맡는다.
-      const arr = b.path.includes('[]') ? b.path.slice(0, b.path.lastIndexOf('[]') + 2) : null;
-      const rowNamed =
-        arr !== null &&
-        expr.bind.some(
-          (x) =>
-            x !== b &&
-            x.channel === 'text' &&
-            x.path.startsWith(arr) &&
-            readPath(data, x.path).some((v) => typeof v === 'string'),
-        );
+      // **숫자 글자에는 늘 자료의 이름을 붙인다**(24-39). "7" 만 서면 무엇의 7인지 모른다.
+      // 줄에 이름(아침 정리)이 있어도 그 줄의 "30" 이 무엇인지는 말하지 않는다 — "길이 30".
+      // 이름은 값이 아니라 자료의 **구조**(경로 끝 이름)에서 오므로 원칙 5(값은 참조로만)에 걸리지 않는다.
+      // 개수알림(count)만은 예외다 — 이름 곁에 붙는 작은 알약이라 숫자 하나가 그 뜻이다.
+      const slot = expr.form.find((f) => f.id === b.primitive_id)?.slot;
       const lone =
+        slot !== 'count' &&
         labels.length > 0 &&
-        allNum &&
-        ((labels.length === 1 && !b.path.includes('[]')) ||
-          NAME_SLOTS.has(slot) ||
-          (arr !== null && !rowNamed));
+        values.every((v) => typeof v === 'number' && Number.isFinite(v));
       const named = lone ? labels.map((l) => `${keyName(b.path)} ${l}`) : labels;
       bound =
         labels.length > 0

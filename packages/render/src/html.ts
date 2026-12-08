@@ -404,8 +404,11 @@ function renderLeaf(
       const means = text !== '' || tone !== '' || (item.perception?.warmth ?? 0) > cfg.tone.caution_above;
       return means ? `<span class="rw-sign${tone}"${id}${at}>${text}</span>` : '';
     }
-    case 'face':
-      return text === '' ? '' : `<span class="${map.cls}"${id}${at}>${text}</span>`;
+    case 'face': {
+      // 얼굴은 40px 원이다. 글은 **첫 글자 하나**만 — 머티리얼 avatar 의 머리글자(24-39).
+      const first = label === null ? '' : esc(Array.from(label.trim())[0] ?? '');
+      return first === '' ? '' : `<span class="${map.cls}"${id}${at} title="${text}">${first}</span>`;
+    }
     case 'grip':
       return `<${map.tag} class="rw-grip"${id}${at}${sty}${gesture}>${text}${renderInner(
         expr,

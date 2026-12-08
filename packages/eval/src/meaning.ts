@@ -20,7 +20,7 @@ export interface MeaningRow {
   bars: number;
   bars_with_value: number;
   junk: string[];
-  /** 글이 숫자뿐인 줄 — 무엇의 숫자인지 말하는 글이 없다 */
+  /** 숫자만 든 글자 조각 수 — 무엇의 숫자인지 말하는 글이 없다 */
   bare: number;
   /** 막대가 보는 경로와 곁 값의 경로가 다른 막대 수 — "막대와 숫자가 다른 말" */
   bars_mismatch: string[];
@@ -92,15 +92,13 @@ export function measureMeaning(
     if (/class="rw-value[^"]*"[^>]*>[^<]*\d/.test(seg)) withValue += n;
   }
 
-  // ⑤ 이름 없는 숫자: 줄 안의 글이 전부 숫자뿐이면 무엇의 숫자인지 모른다("할일 / 5").
+  // ⑤ 이름 없는 숫자: 숫자만 든 **글자 조각**을 센다(5차 검증 — 줄 단위로는 "0 … 0.8" 을 놓쳤다).
+  //    개수알림(rw-count)은 이름 곁의 알약이라 숫자 하나가 그 뜻이므로 뺀다.
+  //    번역기가 숫자에 자료 이름을 먼저 붙이므로, 이 칸은 "번역기가 아직 안 고장 났다" 를 재는 그물이다.
   const isNum = (s: string): boolean => /^[-+]?[\d.,]+\s*[\p{L}%]?$/u.test(s);
-  let bare = 0;
-  for (const seg of lines) {
-    if (!seg.startsWith('<div class="rw-line')) continue;
-    const own = seg.split(/<\/div>/)[0] ?? seg;
-    const ts = texts(own);
-    if (ts.length > 0 && ts.every(isNum)) bare++;
-  }
+  const bare = [...html.matchAll(/class="rw-(?!count)[a-z]+[^"]*"[^>]*>([^<]+)</g)]
+    .map((m) => m[1]!.trim())
+    .filter((s) => s !== '' && isNum(s)).length;
 
   // ③ 헛글
   const ids = new Set<string>();

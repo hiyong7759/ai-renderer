@@ -71,6 +71,9 @@
 /* 막대: 양을 숫자 없이 가늠 + 또렷한 숫자를 곁에. 둘 다여야 한다 */
 .rw-meter{flex:1 1 auto;min-width:96px;height:var(--size-bar);
           background:var(--line);border-radius:var(--radius-pill);overflow:hidden}
+/* 글과 값이 같이 선 줄의 막대는 늘 아래 행에 선다 — 줄마다 들쭉날쭉하면 같은 자로 견줄 수 없다
+   (머티리얼 linear progress 가 글 아래 서는 방식). 글만 없는 줄은 막대가 값 곁에 그대로 선다 */
+.rw-line:has(>.rw-body):has(>.rw-value)>.rw-meter{flex-basis:100%;order:9}
 .rw-meter>i{display:block;height:100%;width:calc(var(--fill,0)*100%);
             background:var(--sky);border-radius:var(--radius-pill)}
 .rw-meter.grown>i{background:var(--leaf)}
@@ -117,14 +120,14 @@
    표식 · 윗글 · 주글 · 보조글 · 뒤값 · 개수알림, 그리고 왼쪽 끝의 지금여기.
    높이는 든 줄 수가 정한다 (머티리얼 56 / 72 / 88).
    ───────────────────────────────────────────────────────────────────────── */
-.rw-line{display:flex;align-items:center;gap:var(--space-4);min-width:0;
+.rw-line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-4);min-width:0;
          min-height:var(--size-line-1);padding:var(--space-3) var(--space-4);
          position:relative;box-sizing:border-box}
 .rw-line.two{min-height:var(--size-line-2)}
 .rw-line.three{min-height:var(--size-line-3)}
 /* 글 묶음: 윗글·주글·보조글이 세로로 쌓인다. 줄 안에서 늘어나는 쪽은 여기뿐 */
 .rw-body{display:flex;flex-direction:column;justify-content:center;
-         gap:2px;min-width:0;flex:1 1 auto}
+         gap:2px;min-width:0;max-width:100%;flex:1 0 auto}
 
 /* 표식: 글 아닌 표시. 글자 색을 따라간다 — 혼자 색을 갖지 않는다 */
 .rw-sign{flex:none;width:var(--size-sign);height:var(--size-sign);color:var(--ink-soft);

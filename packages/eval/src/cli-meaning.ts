@@ -98,8 +98,8 @@ console.log(`막대=값 같은 말 ${rows.length - mism.length}/${rows.length}  
 for (const r of mism) console.log(`  다른 말  ${r.key}: ${r.bars_mismatch.join('; ')}`);
 console.log(`헛글 없음      ${rows.length - junk.length}/${rows.length}  ${mark(junk.length === 0)}  (엔진이 식별자를 걷어낸 뒤를 잰다 — 엔진이 고장 나면 잡는 그물)`);
 for (const r of junk) console.log(`  헛글  ${r.key}: ${r.junk.slice(0, 4).join(', ')}`);
-console.log(`숫자에 이름    ${rows.length - bare.length}/${rows.length}  ${mark(bare.length === 0)}`);
-for (const r of bare) console.log(`  숫자뿐인 줄  ${r.key}: ${r.bare}줄`);
+console.log(`숫자에 이름    ${rows.length - bare.length}/${rows.length}  ${mark(bare.length === 0)}  (번역기가 이름을 붙인 뒤를 잰다 — 그물)`);
+for (const r of bare) console.log(`  이름 없는 숫자  ${r.key}: ${r.bare}조각`);
 console.log(`빈 카드 없음   ${rows.length - thin.length}/${rows.length}  ${mark(thin.length === 0)}  (묶음마다 읽을 거리 ${minShown}개 이상이 글로 선다)`);
 for (const r of thin) console.log(`  빈 카드  ${r.key}: ${r.shown}/${r.readable}`);
 console.log(`드러남(진단)   ${shown}/${readable}  읽을 거리 가운데 화면에 글로 선 것`);

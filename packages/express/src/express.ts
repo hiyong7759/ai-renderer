@@ -234,7 +234,8 @@ function flatCompareIssues(req: ExpressRequest, child: Expression): ValidationIs
  * 거기에 글을 걸면 자료는 걸렸는데 화면에는 없다 — 모델도 사람도 그걸 모른다.
  * 실제로 메일의 제목이 그렇게 사라졌다. 걸린 것은 **반드시 보여야 한다.**
  */
-const TEXTLESS = new Set(['here', 'track', 'fill', 'rule']);
+// 표식(sign)은 "글 아닌 표시" 다(디자인 시스템 Slots). 20px 원에 "법무" 가 찌그러졌다(24-39, 5차 검증).
+const TEXTLESS = new Set(['here', 'track', 'fill', 'rule', 'sign']);
 
 /**
  * **참·거짓을 온도에 거는 것**과 **식별자를 글자로 거는 것**을 막는다 (24-36).

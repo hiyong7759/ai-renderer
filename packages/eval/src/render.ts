@@ -9,7 +9,8 @@
  * 문자열을 들여다보지 않고 Chromium 이 실제로 잡은 네모를 읽는다.
  * 모델을 부르지 않는다. 구성안은 고정 세트에서 결정적으로 만든다.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { codeStamp } from './stamp.js';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import {
@@ -141,6 +142,30 @@ export function syntheticExpression(
   };
 }
 
+
+/** 글자를 담는 부품들. 디자인 시스템 세계 안 부품 가운데 글이 서는 것. */
+const TEXT_PARTS = '.rw-name,.rw-note,.rw-over,.rw-value,.rw-tag,.rw-head,.rw-sign,.rw-face,.rw-count,.rw-grip';
+
+/** 글자가 제 칸을 넘친 곳(가로로 말줄임, 세로로 찌그러짐). "묶음/자리 글자" 로 돌려준다. */
+async function textClipped(page: PageLike): Promise<string[]> {
+  return (await page.$$eval(TEXT_PARTS, (nodes: Element[]) => {
+    const bad: string[] = [];
+    for (const k of nodes) {
+      const el = k as HTMLElement;
+      if ((el.textContent ?? '').trim() === '') continue;
+      const lh = parseFloat(getComputedStyle(el).lineHeight) || 0;
+      const wide = el.scrollWidth > el.clientWidth + 1;
+      // 한 줄짜리 부품이 두 줄 넘게 높아졌으면 찌그러진 것이다(좁은 칸에 글이 접혔다).
+      const squashed = lh > 0 && el.getBoundingClientRect().height > lh * 1.6 && el.clientWidth < 48;
+      if (wide || squashed) {
+        const ent = (el.closest('[data-entity]') as HTMLElement | null)?.dataset['entity'] ?? '?';
+        bad.push(`${ent}/${el.dataset['id'] ?? el.className}: "${(el.textContent ?? '').trim().slice(0, 20)}"`);
+      }
+    }
+    return bad;
+  })) as string[];
+}
+
 export async function runRender(args: RenderArgs) {
   const cfg = loadConfig();
   const r = cfg.render;
@@ -174,6 +199,7 @@ export async function runRender(args: RenderArgs) {
   let clipTotal = 0;
   let innerClipTotal = 0;
   let htmlStable = true;
+  const portalProblems: string[] = [];
 
   try {
     for (const [name, viewport] of Object.entries(r.viewports)) {
@@ -200,21 +226,10 @@ export async function runRender(args: RenderArgs) {
           };
         }),
       )) as Rect[];
-      // 글자 잘림: 글자가 제 칸을 넘쳐 읽히지 않는지. (DECISIONS 21장 — 정확한 값 읽기 보장)
-      // 줄여 보이는 것(...)은 잘림으로 본다. 끝까지 읽히지 않기 때문이다.
-      const innerClipped = (await page.$$eval('.e', (nodes: Element[]) => {
-        const bad: string[] = [];
-        for (const e of nodes) {
-          const id = (e as HTMLElement).dataset['entity'] ?? '';
-          for (const k of Array.from(e.querySelectorAll('.k'))) {
-            if (k.scrollWidth > k.clientWidth + 1) {
-              bad.push(`${id}/${(k.closest('[data-id]') as HTMLElement | null)?.dataset['id'] ?? '?'}`);
-              break;
-            }
-          }
-        }
-        return bad;
-      })) as string[];
+      // 글자 잘림: 글자가 제 칸을 넘쳐 읽히지 않는지. (원칙 13 문턱 — 정확한 값 읽기)
+      // 줄여 보이는 것(...)도, 좁은 칸에서 두 줄로 찌그러진 것도 잘림으로 본다.
+      // (24-39) 전에는 옛 번역기의 `.k` 를 찾고 있어 늘 0이었다 — 죽은 자였다.
+      const innerClipped = await textClipped(page);
 
       // 가로 넘침: 보통 화면은 세로로만 흐른다. 가로로 넘치면 읽을 수 없다.
       const sideOverflow = (
@@ -259,12 +274,42 @@ export async function runRender(args: RenderArgs) {
         html_bytes: html.length,
       };
     }
+    // **실제 포털 출력도 잰다**(24-39, 5차 검증). 합성 구성안만 재서 포털의 잘림 넷을 놓쳤다.
+    // 지금 코드의 기록(도장)만 잰다. 없거나 낡았으면 그 사실을 미달로 적는다.
+    const portalDir = join(cfg.root, 'out', 'portal');
+    const pages = existsSync(portalDir) ? readdirSync(portalDir).filter((f) => f.endsWith('.html')).sort() : [];
+    const stamp = codeStamp(cfg.root);
+    if (pages.length === 0) portalProblems.push('포털 출력이 없다 — pnpm portal 을 먼저 돌린다');
+    for (const f of pages) {
+      const base = f.replace(/\.html$/, '');
+      const viewName = base.split('-').pop() ?? '';
+      const viewport = r.viewports[viewName];
+      if (!viewport) continue;
+      const ents = join(portalDir, `${base}.entities.json`);
+      const st = existsSync(ents) ? (JSON.parse(readFileSync(ents, 'utf8')) as { stamp?: string }).stamp : undefined;
+      if (st !== stamp) portalProblems.push(`${f} 가 지금 코드의 것이 아니다 (기록 ${st ?? '도장 없음'} / 지금 ${stamp})`);
+      const page = await browser.newPage({ viewport: { width: viewport.w, height: viewport.h }, deviceScaleFactor: 1 });
+      await page.setContent(readFileSync(join(portalDir, f), 'utf8'), { waitUntil: 'load' });
+      const clippedText = await textClipped(page);
+      const side = ((await page.$$eval('html', (n: Element[]) => [n[0]!.scrollWidth - n[0]!.clientWidth])) as number[])[0]!;
+      await page.close();
+      innerClipTotal += clippedText.length;
+      if (side > 1) clipTotal++;
+      views[`포털 ${base}`] = {
+        viewport,
+        drawn: -1,
+        overlaps: 0,
+        clipped: side > 1 ? 1 : 0,
+        inner_clipped: clippedText.length,
+        inner_clipped_ids: clippedText.slice(0, 10),
+      };
+    }
   } finally {
     await browser.close();
   }
 
   const drawnAll = Object.values(views).every(
-    (v) => (v as { drawn: number }).drawn === entities.length,
+    (v) => (v as { drawn: number }).drawn === entities.length || (v as { drawn: number }).drawn === -1,
   );
 
   const report = {
@@ -279,6 +324,7 @@ export async function runRender(args: RenderArgs) {
       html_stable: { need: true, got: htmlStable },
       all_drawn: { need: true, got: drawnAll },
       viewports: { need: 2, got: Object.keys(r.viewports).length },
+      portal: { need: 0, got: portalProblems.length, problems: portalProblems },
     },
     views,
   };
@@ -289,6 +335,7 @@ export async function runRender(args: RenderArgs) {
     innerClipTotal === 0 &&
     htmlStable &&
     drawnAll &&
+    portalProblems.length === 0 &&
     Object.keys(r.viewports).length >= 2;
 
   const dir = join(cfg.root, args.out);
