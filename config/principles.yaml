@@ -60,3 +60,60 @@ forgetting:
 observation:
   observe_debounce_ms: 600
   influence_threshold: 0.15
+
+# ---------------------------------------------------------------------------
+# 적합도 (2026-12-08 신설, DECISIONS 9장 원리 2 / 24-16)
+# "내가 있어서 세계가 잘 돌았는가". 손 닿음만이 아니다.
+# 수치는 전부 초기값. 세대 비교로 조정한다.
+fitness:
+  version: fitness-0.1
+
+  # 세 통로의 비중. 그리기 단위마다 다르다. 합은 1.0
+  # direct=나에게 일어난 일, share=연결로 받은 몫, ablate=빼봐야 알 수 있는 몫
+  channels:
+    handle: { direct: 0.70, share: 0.20, ablate: 0.10 }   # 쥘 수 있는 지점
+    glyph:  { direct: 0.60, share: 0.30, ablate: 0.10 }   # 글자·기호
+    mark:   { direct: 0.35, share: 0.40, ablate: 0.25 }   # 점·덩어리
+    path:   { direct: 0.10, share: 0.60, ablate: 0.30 }   # 선·흐름: 잇고 안내함
+    flow:   { direct: 0.10, share: 0.60, ablate: 0.30 }   # 움직임 연결
+    region: { direct: 0.00, share: 0.40, ablate: 0.60 }   # 담고 받치는 영역
+  backdrop_channels:                                       # 아무것도 안 담는 영역(배경)
+    { direct: 0.00, share: 0.00, ablate: 1.00 }            # 빼봐야만 알 수 있다
+
+  # 분배: 다리 수가 아니라 묶음 경계까지
+  share:
+    to_container: 0.5      # 담긴 것 -> 담은 묶음 으로 올라가는 비율
+    to_sibling: 0.3        # 연결된 옆 묶음 으로 가는 비율 (order/compare/cause)
+    stop_at_group: true    # 묶음 경계에서 멈춘다. 무한 전파 금지
+
+  # 직접 통로에서 재는 것 (기기마다 따로 잰다)
+  direct_signals:
+    - reach_time           # 보고 나서 손대기까지 걸린 시간
+    - misgrab              # 잘못 집었다 놓음
+    - undo                 # 하고 나서 되돌림
+    - abandon              # 아무것도 안 하고 떠남
+    - dwell                # 머문 시간 (읽고 있었을 수 있다)
+    - revisit              # 다시 찾아옴
+  per_device:
+    phone:   [thumb_reach, one_hand]      # 엄지 닿는 범위 / 한 손으로 되나
+    desktop: [pointer_travel, scroll]     # 포인터 이동 거리 / 스크롤 양
+    large:   [gaze_distance]              # 시선이 가야 하는 거리
+
+  # 빼보기 (ablation): 연결 없는 것을 재는 유일한 길
+  ablation:
+    enabled: true
+    mode: weaken           # 지우지 않고 약화시킨다 (원칙 6과 어긋나지 않게)
+    concurrent: 1          # 한 번에 하나만
+    exposure_share: 0.05   # 전체 노출의 이 비율에서만
+    skip_important: true   # 중요 표시한 것에는 하지 않는다
+    observe: neighbors     # 그 요소가 아니라 이웃의 지표를 본다
+
+  # 지연 (지렁이 문제): 즉시 성과로 매기면 기반 요소가 먼저 죽는다
+  delay:
+    settle_generations: 2  # 이만큼 지난 뒤에 점수를 확정
+    grace_generations: 3   # 갓 난 것 / 기반 노릇을 하는 것의 유예
+
+  # 판정하되 낯선 것의 자리를 남긴다 (DECISIONS 13장)
+  diversity:
+    explore_share: 0.10    # 매 세대 이 비율은 적합도와 무관하게 내보낸다
+    niche_keep_min: 1      # 비슷한 것끼리 묶어 각 묶음에서 최소 이만큼은 살린다

@@ -113,215 +113,251 @@ section{margin-top:3.4rem}
 .doc b{display:block;font-weight:500;font-family:var(--display);font-size:1rem}
 .doc span{font-size:.85rem;color:var(--muted)}
 .foot{margin-top:3rem;padding-top:1.2rem;border-top:1px solid var(--line);font-size:.83rem;color:var(--muted)}
+
+/* 진화 구간 구분 */
+.divider{display:flex;align-items:center;gap:.8rem;margin:.4rem 0 1.2rem;padding-left:62px}
+.divider::before,.divider::after{content:"";height:1px;background:var(--line);flex:1}
+.divider span{font-size:.78rem;letter-spacing:.12em;color:var(--leaf);white-space:nowrap}
+.step.evo .num{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+.step.evo .card{border-color:var(--leaf);background:var(--leaf-soft)}
+.evoflag{display:inline-block;background:var(--leaf);color:#fff;font-size:.72rem;padding:.12rem .55rem;border-radius:99px}
+/* 표 */
+table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:1rem}
+th,td{text-align:left;padding:.55rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase}
+td b{font-weight:500}
+.tw{overflow-x:auto}
+.big{font-variant-numeric:tabular-nums;font-weight:700;color:var(--leaf)}
+.zero{color:var(--muted);opacity:.5}
+/* 전환 */
+.turn{display:grid;grid-template-columns:1fr auto 1fr;gap:1rem;align-items:center;margin-top:1.2rem}
+.turn .was,.turn .is{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.9rem 1rem}
+.turn .was{opacity:.55} .turn .is{border-color:var(--leaf)}
+.turn .arrow{font-size:1.4rem;color:var(--leaf)}
+.turn b{display:block;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem}
+@media(max-width:560px){.turn{grid-template-columns:1fr;gap:.5rem}.turn .arrow{transform:rotate(90deg);justify-self:center}}
+/* 비유 */
+.fable{background:var(--leaf-soft);border-radius:14px;padding:1.2rem 1.3rem;margin-top:1.2rem;font-size:1.02rem}
+.fable b{color:var(--leaf)}
 </style>
 
 <div class="wrap">
 
 <div class="hero">
   <p class="eyebrow">AI 랜더러 · 프로젝트 코드명 genesis</p>
-  <h1>화면을 미리 만들지 않는다.<br>그때그때 자라게 한다.</h1>
-  <p class="lede">보통 웹사이트는 틀을 먼저 만들고 데이터를 붓는다. 이 프로젝트는 틀이 없다.
-  AI가 지금의 데이터·요청·환경을 보고 그때마다 모습을 짓고, 그 모습은 다음 세대에 <b>물려진다</b>.
-  아래는 그 일이 실제로 어떻게 돌아가는지, 지금 어디까지 됐는지 한 장으로 본 것이다.</p>
+  <h1>잘 만들어진 것에서 출발해<br>세대를 거쳐 더 나아지게 한다.</h1>
+  <p class="lede">백지에서 새 UI를 창조하지 않는다. 인류가 이미 검증한 형태에서 출발하고,
+  AI가 끊임없이 <b>개선안</b>을 내고, <b>실제로 제 구실을 한 것이 살아남는다.</b>
+  아래는 그게 어떻게 돌아가는지, 지금 어디까지 됐는지 한 장으로 본 것이다.</p>
 </div>
 
 <section>
-  <h2>무엇이 다른가</h2>
-  <p class="sub">한 문장으로: <b>붕어빵 틀</b>이 아니라 <b>씨앗</b>이다.</p>
-  <div class="two">
-    <div class="panel now">
-      <span class="tag">보통 웹사이트</span>
-      <h3>붕어빵 틀</h3>
-      <p>사람이 <strong>화면을 먼저 그려둔다.</strong> 데이터가 바뀌어도 틀은 그대로다.
-      폰에서 보든 큰 화면에서 보든, 급하든 느긋하든 같은 틀이 나온다.</p>
-    </div>
-    <div class="panel">
-      <span class="tag">이 프로젝트</span>
-      <h3>씨앗</h3>
-      <p>틀이 없다. <strong>지금 상황에 맞는 모습을 그때 짓는다.</strong>
-      잘 자란 모습은 자식에게 물려주고, 안 쓰이는 모습은 잊혀진다. 현실의 생명처럼.</p>
-    </div>
+  <h2>방향이 바뀌었다 (2026-12-08)</h2>
+  <p class="sub">전에는 백지에서 시작했다. 그 결과 나온 건 똑같이 생긴 네모 격자뿐이었다.
+  <b>당연한 결과였다</b> — AI에게 30년치 설계 지식을 몇백 낱말로 다시 발견하라고 시킨 셈이니까.</p>
+  <div class="turn">
+    <div class="was"><b>전</b>백지에서 <b>창조</b>한다<br><span style="font-size:.88rem;color:var(--muted)">아무도 고르지 않는다. 좋아지지 않는다.</span></div>
+    <div class="arrow">→</div>
+    <div class="is"><b>지금</b>검증된 것에서 출발해 <b>진화</b>한다<br><span style="font-size:.88rem;color:var(--muted)">AI는 개선안을 내고, 실제 쓰임이 고른다.</span></div>
+  </div>
+  <div class="fable">
+    <b>자연은 도약하지 않는다.</b> 백지에서 완성형을 내는 건 진화가 아니라 창조다.
+    그동안 우리는 AI에게 <b>창조</b>를 시키면서 <b>진화</b>라고 불렀다. 이제야 진짜 생명 모델이다.
   </div>
 </section>
 
 <section>
-  <h2>한 번 그려지기까지 — 일곱 걸음</h2>
-  <p class="sub">사람이 뭘 묻거나 데이터가 바뀌면 이 순서로 세계가 생긴다.
-  걸음마다 따로 떨어진 부품이라, 하나가 고장나면 그것만 고치면 된다.
-  <b>AI는 ③번에서만 일한다</b> — 나머지는 전부 계산기처럼 정해진 대로 돈다.</p>
+  <h2>한 바퀴 도는 데 열 걸음</h2>
+  <p class="sub">①~⑦은 한 번 그리는 과정, ⑧~⑩은 진화하는 과정이다.
+  <b>AI는 ③번에서만 일한다.</b> 그것도 창조가 아니라 개선안 내기다.</p>
 
   <div class="flow">
 
-    <div class="step">
-      <div class="num">1</div>
-      <div class="card">
-        <h3>환경을 읽는다 <span class="dot ok">됨</span></h3>
-        <p class="says">지금 <b>누가</b>, <b>어떤 기기에서</b>, <b>무엇을</b> 보려 하나?
-        손바닥만 한 폰에서 급하게 보는 건지, 큰 책상에서 깊이 파는 건지.</p>
-        <p class="where">쓰는 재료 — <code>biomes.yaml</code>(환경) · <code>personas.yaml</code>(관찰자)</p>
-      </div>
-    </div>
+    <div class="step"><div class="num">1</div><div class="card">
+      <h3>환경을 읽는다 <span class="dot ok">됨</span></h3>
+      <p class="says">지금 <b>누가</b>, <b>어떤 기기에서</b>, <b>무엇을</b> 보려 하나?
+      손바닥만 한 폰에서 급하게인지, 큰 책상에서 깊이인지.</p>
+      <p class="where">재료 — <code>biomes.yaml</code> · <code>personas.yaml</code></p></div></div>
 
-    <div class="step">
-      <div class="num">2</div>
-      <div class="card">
-        <h3>부모를 찾는다 <span class="dot half">반쪽</span></h3>
-        <p class="says">비슷한 상황에서 <b>이미 잘 살던 형</b>이 있나? 있으면 그 형을 닮게 만든다.
-        매번 처음부터 짓지 않는 이유가 이것이다. 그래야 볼 때마다 딴판이 되지 않는다.</p>
-        <p class="where">지금은 자(평가 도구) 안에서만 돈다. 실제 세계에는 아직 안 붙었다.</p>
-      </div>
-    </div>
+    <div class="step"><div class="num">2</div><div class="card">
+      <h3>부모를 찾는다 <span class="dot half">반쪽</span></h3>
+      <p class="says">비슷한 상황에서 <b>이미 잘 살던 것</b>이 있나? 있으면 그걸 물려받는다.
+      <b>1세대 조상은 기성 형태다</b> — 머티리얼, 애플 지침, 게임엔진에서 뽑는다.</p>
+      <p class="where">상속은 자(평가 도구) 안에서만 돈다. 씨앗 집단은 아직 없다.</p></div></div>
 
-    <div class="step ai">
-      <div class="num">3</div>
-      <div class="card">
-        <h3>모습을 짓는다 <span class="aiflag">AI는 여기서만 일한다</span> <span class="dot ok">됨</span></h3>
-        <p class="says">AI가 <b>설계도</b>를 그린다. 그림을 그리는 게 아니라
-        “무엇을 하려는가(행위) → 어떤 모양인가(형태) → 어떻게 느껴지는가(지각)”를 적는다.
-        AI는 HTML을 직접 쓰지 않고, 숫자 값도 직접 쓰지 않는다. <b>데이터가 있는 자리만 가리킨다.</b></p>
-        <p class="where">쓰는 재료 — <code>ideal.md</code>(방향) · <code>elements.yaml</code>(쓸 수 있는 말) · <code>output_rules.md</code>(지킬 것) · <code>expression.schema.json</code>(채울 빈칸 44개)</p>
-      </div>
-    </div>
+    <div class="step ai"><div class="num">3</div><div class="card">
+      <h3>개선안을 낸다 <span class="aiflag">AI는 여기서만</span> <span class="dot ok">됨</span></h3>
+      <p class="says">AI가 <b>설계도</b>를 그린다. 백지에서가 아니라 <b>지금 살아 있는 것을 받아 개선안 여러 개</b>를 낸다.
+      창조자가 아니라 <b>변이 생성기</b>다. 숫자 값은 직접 쓰지 않고 데이터가 있는 자리만 가리킨다.</p>
+      <p class="where">재료 — <code>ideal.md</code> · <code>elements.yaml</code> · <code>output_rules.md</code> · <code>expression.schema.json</code></p></div></div>
 
-    <div class="step">
-      <div class="num">4</div>
-      <div class="card">
-        <h3>말이 되는지 본다 <span class="dot ok">됨</span></h3>
-        <p class="says">설계도에 빠진 칸은 없나? 쓰면 안 되는 말(카드·버튼·탭 같은)을 쓰진 않았나?
-        그리고 <b>형을 그대로 베끼진 않았나?</b> 상황이 달라졌는데 똑같이 그렸으면 돌려보내고 다시 시킨다.</p>
-        <p class="where">AI에게 다시 물어보지 않고 <b>기계가 판정한다.</b> 살고 죽는 판단을 AI에게 맡기지 않는 게 원칙이다.</p>
-      </div>
-    </div>
+    <div class="step"><div class="num">4</div><div class="card">
+      <h3>말이 되는지 본다 <span class="dot ok">됨</span></h3>
+      <p class="says">빠진 칸은 없나? 부모를 <b>그대로 베끼진 않았나?</b> 베꼈으면 돌려보내고 다시 시킨다.
+      AI에게 다시 묻지 않고 <b>기계가 판정한다.</b></p></div></div>
 
-    <div class="step">
-      <div class="num">5</div>
-      <div class="card">
-        <h3>자리를 잡는다 <span class="dot ok">됨</span></h3>
-        <p class="says">누가 어디에 얼마나 크게 앉을지 정한다. 서로 <b>겹치지 않게</b>, 화면 밖으로 <b>삐져나가지 않게</b>.
-        여기에 AI는 끼어들지 않는다. 같은 입력이면 늘 같은 자리가 나온다.</p>
-        <p class="where">순수 계산. 주사위를 굴리지 않는다.</p>
-      </div>
-    </div>
+    <div class="step"><div class="num">5</div><div class="card">
+      <h3>자리를 잡는다 <span class="dot ok">됨</span></h3>
+      <p class="says">누가 어디에 얼마나 크게 앉을지. 겹치지 않게, 삐져나가지 않게.
+      같은 입력이면 늘 같은 자리. 주사위를 굴리지 않는다.</p></div></div>
 
-    <div class="step">
-      <div class="num">6</div>
-      <div class="card">
-        <h3>눈에 보이게 한다 <span class="dot half">반쪽</span></h3>
-        <p class="says">설계도를 진짜 그림으로 바꾼다. 번역기 역할이다.
-        <b>지금 여기가 제일 약하다</b> — AI가 보낸 정보의 절반을 버리고 있다. 아래 “왜 심심한가” 참고.</p>
-        <p class="where">쓰는 재료 — <code>render.yaml</code>(크기·색·재질 표). AI는 이 표에 관여하지 않는다.</p>
-      </div>
-    </div>
+    <div class="step"><div class="num">6</div><div class="card">
+      <h3>눈에 보이게 한다 <span class="dot half">반쪽</span></h3>
+      <p class="says">설계도를 진짜 그림으로. <b>여기가 제일 약하다</b> — 행위와 생김새 사이를 잇는
+      <b>해법이 비어 있어서</b> 다 네모로 나온다. 기성 해법을 수입해 채울 자리다.</p>
+      <p class="where">재료 — <code>render.yaml</code> (지금 빈약하다)</p></div></div>
 
-    <div class="step">
-      <div class="num">7</div>
-      <div class="card">
-        <h3>왜 이렇게 됐는지 적는다 <span class="dot">뼈대만</span></h3>
-        <p class="says">일기장이다. <b>고칠 수도 지울 수도 없게</b> 쌓는다.
-        나중에 “왜 이렇게 생겼어?” 하고 물으면 답하기 위해서다. 족보이자 증거다.</p>
-        <p class="where">아직 안 쌓인다. 이게 없어서 아래 원리 4개를 못 돌린다.</p>
-      </div>
-    </div>
+    <div class="step"><div class="num">7</div><div class="card">
+      <h3>왜 이렇게 됐는지 적는다 <span class="dot">뼈대만</span></h3>
+      <p class="says">일기장. <b>고칠 수도 지울 수도 없게</b> 쌓는다.
+      "왜 이렇게 생겼어?" 에 답하기 위해서다.</p></div></div>
+
+    <div class="divider"><span>여기까지가 한 번 그리기 · 아래가 진화</span></div>
+
+    <div class="step evo"><div class="num">8</div><div class="card">
+      <h3>무슨 구실을 했나 <span class="evoflag">새 부품</span> <span class="dot">없음</span></h3>
+      <p class="says">세 가지로 잰다 — <b>직접</b> 나에게 일어난 일, <b>이웃</b>에게서 흘러온 몫,
+      그리고 <b>빼보기</b>. 아래 "적합도" 절이 이 걸음의 전부다.</p></div></div>
+
+    <div class="step evo"><div class="num">9</div><div class="card">
+      <h3>몫을 나눈다 <span class="evoflag">새 부품</span> <span class="dot">없음</span></h3>
+      <p class="says">점수를 연결선을 타고 흘려보낸다. 과실이 받은 몫이 가지로, 줄기로, 뿌리로.
+      <b>시차를 둔다</b> — 지렁이의 공은 한 계절 뒤에 나오기 때문이다.</p></div></div>
+
+    <div class="step evo"><div class="num">10</div><div class="card">
+      <h3>누가 살아남을지 정한다 <span class="evoflag">새 부품</span> <span class="dot">없음</span></h3>
+      <p class="says">적합도로 고른다. 다만 <b>낯선 것의 자리를 강제로 남긴다</b> —
+      탐험 몫 10%, 비슷한 것 묶음마다 최소 하나, 갓 난 것은 3세대 유예.</p></div></div>
 
   </div>
 </section>
 
 <section>
-  <h2>재료 — 코드보다 먼저 고치는 것</h2>
-  <p class="sub">숫자와 어휘는 코드에 박아넣지 않고 전부 설정 파일에 둔다.
-  방향을 바꾸고 싶으면 코드가 아니라 여기를 고친다.</p>
+  <h2>적합도 — "내가 있어서 세계가 잘 돌았나"</h2>
+  <div class="fable">
+    <b>개미는 아무도 개미를 쓰지 않는다.</b> 그래도 청소를 한다.
+    지렁이는 흙을 비옥하게 한다. 우리 눈에 보이는 건 <b>과실</b>이지만,
+    과실만 점수를 받으면 뿌리와 흙이 먼저 죽고 — <b>다음 해에 과실도 안 열린다.</b>
+    상호작용은 손 닿음이 아니다. 보이게 하는 것, 받쳐주는 것, 길을 안내하는 것 전부다.
+  </div>
+
+  <h3 style="margin-top:2rem;font-size:1.1rem">재는 길 세 가지</h3>
   <div class="grid3">
-    <div class="mat"><b>이상향</b><span>AI에게 주는 방향 원칙. 모양을 지시하지 않고 “사람이 겪어야 할 결과”만 적는다.</span><em>③ 모습을 짓는다</em></div>
-    <div class="mat"><b>원소</b><span>쓸 수 있는 말의 목록. 행위·형태·지각·관계·재질. 카드·버튼 같은 웹 용어는 금지.</span><em>③ 모습을 짓는다</em></div>
-    <div class="mat"><b>출력 규칙</b><span>AI가 지켜야 할 양식. 어긴 답은 ④에서 돌려보낸다.</span><em>③ → ④</em></div>
-    <div class="mat"><b>구성안 양식</b><span>AI가 채워야 할 빈칸 44개의 정의. 여기 설명을 채웠더니 통과율이 84%→94%가 됐다.</span><em>③ 모습을 짓는다</em></div>
-    <div class="mat"><b>환경</b><span>기기·공간 여유·시야 거리·목적을 숫자로 적어둔 표.</span><em>① 환경을 읽는다</em></div>
-    <div class="mat"><b>관찰자</b><span>가상의 사람들. 급한 사람, 깊이 보는 사람, 처음 온 사람.</span><em>① 환경을 읽는다</em></div>
-    <div class="mat"><b>번역 표</b><span>재질·크기·색의 숫자. 렌더러만 읽는다.</span><em>⑥ 눈에 보이게 한다</em></div>
+    <div class="mat"><b>직접</b><span>나에게 일어난 일. 닿음·읽힘·머묾·헛손질·되돌림·포기</span><em>쥘 지점, 글자</em></div>
+    <div class="mat"><b>분배</b><span>연결이 있는 것끼리 몫을 나눈다. 범위는 다리 수가 아니라 <b>묶음 경계</b>까지</span><em>선·흐름·덩어리</em></div>
+    <div class="mat"><b>빼보기</b><span>잠시 약하게 하고 <b>이웃이 더 헤매는지</b> 본다. 지우는 게 아니라 약화</span><em>배경·여백·바탕</em></div>
   </div>
-</section>
+  <p class="sub" style="margin-top:1rem"><b>빼보기가 없으면 배경은 영원히 0점이다.</b>
+  연결이 없으니 점수가 흘러올 길이 없다. 빼봐야만 안다.</p>
 
-<section>
-  <h2>세계를 움직이는 원리 여섯 개</h2>
-  <p class="sub">개별 상황마다 규칙을 붙이지 않는다. 이 여섯 개만 두고 나머지는 저절로 나오게 한다.
-  <b>여섯 개 모두 기계가 계산한다.</b> AI에게 맡기지 않는다.</p>
-  <div>
-    <div class="law"><b>적응</b><span>지금 환경에 맞는 유전자일수록 모습으로 드러난다</span><span class="dot">안 돎</span></div>
-    <div class="law"><b>경쟁</b><span>자리가 모자라면 값어치 낮은 것부터 작아진다</span><span class="dot">안 돎</span></div>
-    <div class="law"><b>전파</b><span>변화는 가까운 이웃에게 번진다</span><span class="dot">안 돎</span></div>
-    <div class="law"><b>상속</b><span>새로 생긴 것은 가장 비슷한 선배에게서 물려받는다</span><span class="dot ok">돈다</span></div>
-    <div class="law"><b>변이</b><span>부모와 환경이 다른 만큼만 달라진다</span><span class="dot ok">돈다</span></div>
-    <div class="law"><b>망각</b><span>오래 안 쓰인 유전자는 약해지다 사라진다</span><span class="dot">안 돎</span></div>
-  </div>
-  <p class="sub" style="margin-top:1rem">안 도는 네 개는 전부 <b>⑦ 일기장</b>이 없어서다. 원인이 안 쌓이면 적응도 경쟁도 계산할 수 없다.</p>
-</section>
+  <h3 style="margin-top:2rem;font-size:1.1rem">요소마다 비중이 다르다</h3>
+  <div class="tw"><table>
+    <tr><th>그리기 단위</th><th>구실</th><th>직접</th><th>분배</th><th>빼보기</th></tr>
+    <tr><td><b>쥘 수 있는 지점</b></td><td>조작받음</td><td class="big">0.70</td><td>0.20</td><td>0.10</td></tr>
+    <tr><td><b>글자·기호</b></td><td>읽힘</td><td class="big">0.60</td><td>0.30</td><td>0.10</td></tr>
+    <tr><td><b>점·덩어리</b></td><td>양을 보임</td><td>0.35</td><td>0.40</td><td>0.25</td></tr>
+    <tr><td><b>선·흐름</b></td><td>잇고 안내함</td><td>0.10</td><td class="big">0.60</td><td>0.30</td></tr>
+    <tr><td><b>움직임</b></td><td>변화를 보임</td><td>0.10</td><td class="big">0.60</td><td>0.30</td></tr>
+    <tr><td><b>영역</b></td><td>담고 받침</td><td class="zero">0.00</td><td>0.40</td><td class="big">0.60</td></tr>
+    <tr><td><b>배경</b> (안 담는 영역)</td><td>특정 요소를 돋보이게</td><td class="zero">0.00</td><td class="zero">0.00</td><td class="big">1.00</td></tr>
+  </table></div>
+  <p class="sub" style="margin-top:.8rem">수치는 전부 초기값이다. <code style="background:var(--sunk);padding:.1rem .4rem;border-radius:5px">principles.yaml</code> 에서 고친다.</p>
 
-<section>
-  <h2>지금 어디까지 왔나</h2>
-  <p class="sub">설계(DECISIONS 12장)가 정해둔 여섯 개의 관문이다.
-  <b>1~3번을 통과하면 “이게 현실에서 된다”</b>고 보기로 했고, 4~6번을 통과하면 생명 모델로 확장할 수 있다고 봤다.</p>
-  <div>
-    <div class="goal"><span class="n">1</span><span><b>생성</b><span>AI가 설계도를 제대로 내는가</span></span><span class="dot ok">통과</span></div>
-    <div class="goal"><span class="n">2</span><span><b>렌더</b><span>그걸 의미 있게 그리는가 — 안 겹치고 안 잘린다. “의미 있게”는 못 쟀다</span></span><span class="dot half">반쪽</span></div>
-    <div class="goal key"><span class="n">3</span><span><b>차이 — 매번 다른 모습이 고정 화면보다 나은가</b><span>이 프로젝트가 존재할 이유 그 자체다. 그런데 <b>재는 방법조차 아직 없다.</b></span></span><span class="dot">안 함</span></div>
-    <div class="goal"><span class="n">4</span><span><b>대화형 수정</b><span>“이거 좀 크게” 라고 말하면 그것만 바뀌는가</span></span><span class="dot">안 함</span></div>
-    <div class="goal"><span class="n">5</span><span><b>재현</b><span>중요 표시한 건 똑같이, 나머지는 비슷하게 다시 나오는가</span></span><span class="dot">안 함</span></div>
-    <div class="goal"><span class="n">6</span><span><b>유전</b><span>원리대로 물려지고 족보로 설명되는가 — 상속만 쟀다</span></span><span class="dot half">부분</span></div>
-  </div>
-</section>
+  <h3 style="margin-top:2rem;font-size:1.1rem">주변 요소는 "내 이웃"에서 잰다</h3>
+  <div class="tw"><table>
+    <tr><th>요소</th><th>구실</th><th>재는 법</th></tr>
+    <tr><td><b>구분선</b></td><td>묶음을 갈라줌</td><td>옆엣것을 잘못 집는 일이 줄었나</td></tr>
+    <tr><td><b>여백</b></td><td>숨 쉴 자리</td><td>헛손질이 줄었나</td></tr>
+    <tr><td><b>바탕</b></td><td>앞의 것이 읽히게 함</td><td>읽는 데 걸린 시간이 짧아졌나</td></tr>
+    <tr><td><b>안내하는 것</b></td><td>길잡이</td><td>찾기까지 헤맨 거리가 줄었나</td></tr>
+    <tr><td><b>배경</b></td><td>전체를 앉힐 땅</td><td>떠나버리는 일이 줄었나</td></tr>
+  </table></div>
+  <p class="sub" style="margin-top:.8rem">전부 <b>"나"가 아니라 "내 이웃"</b>에서 잰다.
+  지렁이는 자기가 뭘 한 걸로 재지 않는다. <b>흙이 좋아졌는지로 잰다.</b></p>
 
-<section>
-  <h2>지금 그림이 심심한 이유</h2>
-  <p class="sub">만들어보니 모양이 다 비슷하게 나온다. 원인은 네 가지고, 셋은 <b>설계를 어긴 것</b>이라 되돌리기로 이미 정해져 있다.</p>
+  <h3 style="margin-top:2rem;font-size:1.1rem">두 가지 함정</h3>
   <ul class="why">
-    <li><b>AI가 보낸 정보의 절반을 버린다</b><span>개체끼리의 <b>관계</b>, 손으로 하는 <b>동작</b>, <b>입력</b>을 번역기가 안 쓰고 버린다. “유전자가 따로 논다”는 느낌의 직접 원인이다. (설계 22장 위반 → 되돌릴 것)</span></li>
-    <li><b>안쪽을 네모 칸으로 똑같이 나눠놨다</b><span>삐져나가는 걸 막으려고 그랬다. 덕분에 잘림은 사라졌지만 <b>무엇을 하려는지가 달라도 그림이 같아졌다.</b> 다른 길을 찾아야 한다.</span></li>
-    <li><b>재질이 색깔로만 쓰인다</b><span>땅·물·하늘·종이·유리·실이 다 똑같이 생겼다. 설계는 재질마다 다른 표현을 갖자고 했다. (설계 21장 위반 → 되돌릴 것)</span></li>
-    <li><b>숫자와 글자를 거의 안 찍는다</b><span>“숫자 없이도 양을 느끼게 하자”를 잘못 읽어 아예 안 찍었다. 설계는 <b>지도의 지명처럼 또렷한 글자 층을 따로 두라</b>고 했다. 둘 다여야 한다. (설계 21장 위반 → 되돌릴 것)</span></li>
+    <li><b>지렁이 문제 — 즉시 성과만 보면 기반이 먼저 죽는다</b><span>지렁이의 공은 한 계절 뒤에 과실로 나온다. 즉시 재면 매번 꼴찌다. 먼저 멸종하고, 몇 세대 뒤 과실이 안 열리고, <b>그때는 왜인지도 모른다.</b> → 시차를 두고 매기고 유예를 준다</span></li>
+    <li><b>지역 최적 — 익숙한 것만 살면 더 높은 산에 못 간다</b><span>주변에서 제일 나은 언덕에 올라가 갇히는 것. 낯선 건 처음엔 늘 성적이 나쁘다. → 탐험 몫 10% 고정, 비슷한 것 묶음마다 최소 하나 살림, 갓 난 것 3세대 유예</span></li>
   </ul>
 </section>
 
 <section>
+  <h2>인류가 쌓은 걸 어디서 쓰나</h2>
+  <p class="sub">"쓸 거냐 말 거냐" 가 아니라 <b>"어느 층에서 쓸 거냐"</b> 가 맞는 질문이었다.</p>
+  <div class="tw"><table>
+    <tr><th>층</th><th>무엇</th><th>쓰나</th></tr>
+    <tr><td><b>원리</b></td><td>지각·인지 — 베르탱 시각 변수, 게슈탈트</td><td>✔ 쓴다. 우리 지각 단위 8개가 <b>이미 베르탱을 어설프게 재발명</b>한 것이다</td></tr>
+    <tr><td><b>번역</b></td><td>머티리얼·애플 지침의 수치 — 글자 크기 단계, 간격, 고도, 움직임 곡선, 대비</td><td>✔ 쓴다. <b>번역기가 읽는 것</b>이라 AI는 영향받지 않는다</td></tr>
+    <tr><td><b>엔진</b></td><td>게임엔진 — 장면 나무, 경계 상자, 거리별 간략화, PBR 재질, 카메라</td><td>✔ 쓴다. 우리가 <b>이미 9가지를 어설프게 다시 만들고</b> 있었다</td></tr>
+    <tr><td><b>이름</b></td><td>AI에게 "card" 라는 단어를 주기</td><td>아직 안 준다. 다만 <b>가설이지 측정 결과가 아니다</b> — 나중에 A/B</td></tr>
+  </table></div>
+
+  <h3 style="margin-top:2rem;font-size:1.1rem">금지했던 8개 중 6개는 사실 답안지였다</h3>
+  <div class="tw"><table>
+    <tr><th>금지했던 것</th><th>우리 행위</th><th></th></tr>
+    <tr><td>카드</td><td><b>담다</b> — 흩어진 것을 하나로 묶어 지님</td><td>행위 이름만 있고 해법이 없었다</td></tr>
+    <tr><td>버튼</td><td><b>잡다</b> — 조작할 지점을 쥠</td><td>〃</td></tr>
+    <tr><td>표</td><td><b>비교하다</b></td><td>〃</td></tr>
+    <tr><td>리스트</td><td><b>순서</b></td><td>〃</td></tr>
+    <tr><td>드롭다운</td><td><b>열다</b> — 감춘 것을 열다</td><td>〃</td></tr>
+    <tr><td>모달</td><td><b>알리다</b> — 주의가 필요한 상태</td><td>〃</td></tr>
+    <tr><td>탭 · 내비바</td><td>—</td><td><b>화면 단위를 전제함</b> → 이 둘만 진짜 안 맞는다</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>지금 어디까지 왔나</h2>
+  <div>
+    <div class="goal"><span class="n">1</span><span><b>생성</b><span>AI가 설계도를 제대로 내는가</span></span><span class="dot ok">통과</span></div>
+    <div class="goal"><span class="n">2</span><span><b>렌더</b><span>의미 있게 그리는가 — 안 겹치고 안 잘린다. "의미 있게"는 못 쟀다</span></span><span class="dot half">반쪽</span></div>
+    <div class="goal key"><span class="n">3</span><span><b>차이 — 세대가 갈수록 적합도가 올라가는가</b><span>전에는 "고정 화면보다 나은가" 였고 <b>뭘로 재는지에서 막혀 있었다.</b> 이제 곡선 하나면 된다. <b>1세대가 기성 형태라 기준선도 공짜다.</b></span></span><span class="dot">안 함</span></div>
+    <div class="goal"><span class="n">4</span><span><b>대화형 수정</b><span>"이거 좀 크게" 라고 말하면 그것만 바뀌는가</span></span><span class="dot">안 함</span></div>
+    <div class="goal"><span class="n">5</span><span><b>재현</b><span>중요 표시한 건 똑같이, 나머지는 비슷하게</span></span><span class="dot">안 함</span></div>
+    <div class="goal"><span class="n">6</span><span><b>유전</b><span>원리대로 물려지고 족보로 설명되는가 — 상속만 쟀다</span></span><span class="dot half">부분</span></div>
+  </div>
+  <p class="sub" style="margin-top:1.2rem"><b>3번이 풀린 것이 이번 전환의 가장 큰 소득이다.</b>
+  이 프로젝트가 존재할 이유 그 자체였는데 재는 방법이 없었다.</p>
+
+  <h3 style="margin-top:2rem;font-size:1.1rem">원리 여섯 개 중 둘만 돈다</h3>
+  <div>
+    <div class="law"><b>적응</b><span>지금 환경에 맞는 것일수록 드러난다</span><span class="dot">안 돎</span></div>
+    <div class="law"><b>경쟁</b><span>자리가 모자라면 기여 낮은 것부터 작아진다 — <b>기여 = 적합도. 이제 정의가 생겼다</b></span><span class="dot">안 돎</span></div>
+    <div class="law"><b>전파</b><span>변화는 가까운 이웃에게 번진다 — <b>점수도 이 길로 흐른다</b></span><span class="dot">안 돎</span></div>
+    <div class="law"><b>상속</b><span>새로 생긴 것은 가장 비슷한 선배에게서 물려받는다</span><span class="dot ok">돈다</span></div>
+    <div class="law"><b>변이</b><span>부모와 환경이 다른 만큼만 달라진다 — <b>AI의 일이 이것으로 바뀌었다</b></span><span class="dot ok">돈다</span></div>
+    <div class="law"><b>망각</b><span>오래 안 쓰인 것은 약해지다 사라진다</span><span class="dot">안 돎</span></div>
+  </div>
+</section>
+
+<section>
   <h2>지금 정해야 할 것</h2>
-  <p class="sub">셋 다 내가 혼자 정하면 안 되는 것들이다.</p>
-
-  <div class="fork">
-    <b>가. 다음에 뭘 할까</b>
-    <ul>
-      <li><strong>① 3번(차이)을 잴 방법부터 만든다</strong> — 제일 중요한 관문인데 비어 있다. 다만 “낫다”를 어떻게 재는지부터 정해야 해서 품이 든다.</li>
-      <li><strong>② 되돌릴 것 세 개를 먼저 되돌린다</strong> — 그림이 바로 달라진다. 설계대로 돌아가는 일이라 논쟁이 없다.</li>
-      <li><strong>③ 일기장(⑦)을 세워 원리 네 개를 돌린다</strong> — 이 프로젝트의 핵심인 “진화”가 비로소 돈다. 가장 크고 오래 걸린다.</li>
-    </ul>
-  </div>
-
-  <div class="fork">
-    <b>나. 폴더를 설계대로 옮길까, 설계를 지금 모양에 맞출까</b>
-    <ul>
-      <li>번역기와 자리잡기를 설계가 정한 자리가 아닌 곳에 만들어놨다.</li>
-      <li><strong>옮기면</strong> 하루. <strong>설계를 고치면</strong> 10분. 둘 다 말은 된다.</li>
-    </ul>
-  </div>
-
-  <div class="fork">
-    <b>다. 네모 칸 나누기를 걷어낼까</b>
-    <ul>
-      <li><strong>걷어내면</strong> 모양이 다양해진다. 대신 삐져나가 잘리는 문제가 돌아올 수 있다.</li>
-      <li><strong>두면</strong> 안전하지만 계속 비슷하게 생긴다.</li>
-    </ul>
-  </div>
+  <div class="fork"><b>가. 다음에 뭘 할까</b><ul>
+    <li><strong>① 번역 층 수입</strong> — 행위와 생김새 사이의 빈칸을 기성 해법으로 채운다. 그림이 바로 달라진다. <b>제일 싸다</b></li>
+    <li><strong>② 씨앗 집단</strong> — 1세대 조상을 기성 형태에서 뽑는다. 진화의 출발점</li>
+    <li><strong>③ 적합도 부품(⑧⑨⑩)</strong> — 진화가 비로소 돈다. 가장 크고 오래 걸린다</li>
+    <li><strong>④ 되돌릴 것 3개</strong> — 설계를 어긴 것들. 논쟁 없음</li>
+  </ul></div>
+  <div class="fork"><b>나. 폴더를 설계대로 옮길까, 설계를 지금 모양에 맞출까</b><ul>
+    <li><strong>옮기면</strong> 하루. <strong>설계를 고치면</strong> 10분.</li>
+  </ul></div>
+  <div class="fork"><b>다. 사용자가 없는 동안 적합도를 어떻게 얻나</b><ul>
+    <li><strong>① 가상 관찰자</strong> — 빨리 돌릴 수 있다. 대신 <b>AI의 취향이 적합도가 될 위험</b></li>
+    <li><strong>② 기다린다</strong> — 실제 사용자가 생길 때까지 ⑧⑨⑩을 안 돌린다. 정확하지만 멈춘다</li>
+  </ul></div>
 </section>
 
 <section>
   <h2>문서 네 개가 각각 답하는 질문</h2>
   <div class="docs">
-    <div class="doc"><b>SCENARIO</b><span>사람이 <b>무엇을 겪는가</b><br>만들 게 맞는지 감 잡을 때</span></div>
-    <div class="doc"><b>DECISIONS</b><span><b>왜</b> 이렇게 정했나<br>바꾸자는 말이 나올 때</span></div>
-    <div class="doc"><b>SPEC</b><span><b>어떻게</b> 만드나<br>개발자가 구현할 때</span></div>
-    <div class="doc"><b>MAP</b><span><b>지금 뭐가 있나</b><br>방향을 판단할 때 — 이 그림의 글자판</span></div>
+    <div class="doc"><b>SCENARIO</b><span>사람이 <b>무엇을 겪는가</b></span></div>
+    <div class="doc"><b>DECISIONS</b><span><b>왜</b> 이렇게 정했나</span></div>
+    <div class="doc"><b>SPEC</b><span><b>어떻게</b> 만드나</span></div>
+    <div class="doc"><b>MAP</b><span><b>지금 뭐가 있나</b> — 이 그림의 글자판</span></div>
   </div>
 </section>
 
-<p class="foot">이 그림은 <b>MAP·DECISIONS·SPEC</b>을 그대로 옮긴 것이다. 구조가 바뀌면 같은 커밋에서 둘 다 고친다.
+<p class="foot">이 그림은 <b>MAP·DECISIONS</b>을 그대로 옮긴 것이다. 구조가 바뀌면 같은 커밋에서 둘 다 고친다.
 모르는 말이 나오면 그 말이 잘못된 것이니 지적해달라.</p>
 
 </div>

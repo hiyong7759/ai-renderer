@@ -42,7 +42,11 @@ relations:
   - compare
   - cause
 
-forbidden:       # 기존 웹 UI 어휘 (출력·프롬프트 금지, 유사도 지표에 사용)
+# 2026-12-08: 금지 목록이 아니다. 모델 출력에서 검출하는 지표이자 A/B 대상.
+# 6개는 우리 행위의 기성 해법이다 -- card=hold, button=grasp, table=compare,
+# list=order, dropdown=open, modal=warn. 해법은 render.yaml 로 수입하고
+# 이름만 모델에게 주지 않는다. tab/navbar 둘만 화면 단위를 전제해 원칙 1에 걸린다.
+forbidden:
   - card
   - button
   - table
